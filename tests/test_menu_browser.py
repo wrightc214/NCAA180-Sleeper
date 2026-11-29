@@ -113,6 +113,41 @@ class MenuBrowser(unittest.TestCase):
         self.assertEqual(self.errors, [])
         pg.close()
 
+    def test_shared_dev_only_controls(self):
+        pg = self.page("about.html")
+        pg.add_style_tag(content="button { display:inline-flex!important }")
+        pg.evaluate("""() => {
+          const button = document.createElement('button');
+          button.id = 'shared-dev-control';
+          button.dataset.devOnly = '';
+          button.dataset.devAvailable = 'true';
+          button.hidden = true;
+          button.textContent = 'Run preview';
+          document.body.appendChild(button);
+          NCAA180.menu.syncDevControls();
+        }""")
+        control = pg.locator("#shared-dev-control")
+        self.assertTrue(control.is_hidden())
+        self.assertEqual(control.evaluate("el => getComputedStyle(el).display"), "none")
+        control.evaluate("el => el.focus()")
+        self.assertNotEqual(pg.evaluate("document.activeElement.id"), "shared-dev-control")
+
+        pg.evaluate("NCAA180.menu.setDev(true)")
+        self.assertTrue(control.is_visible())
+        self.assertIn("DEV", control.inner_text())
+        self.assertEqual(control.locator(".n180-devtag").inner_text(), "DEV")
+        self.assertEqual(control.evaluate("el => el.classList.contains('n180-dev-control')"), True)
+        self.assertEqual(control.evaluate("el => getComputedStyle(el).borderTopStyle"), "dashed")
+
+        control.evaluate("el => { el.dataset.devAvailable = 'false'; NCAA180.menu.syncDevControls(); }")
+        self.assertTrue(control.is_hidden())
+        control.evaluate("el => { el.dataset.devAvailable = 'true'; NCAA180.menu.syncDevControls(); }")
+        self.assertTrue(control.is_visible())
+        pg.evaluate("NCAA180.menu.setDev(false)")
+        self.assertTrue(control.is_hidden())
+        self.assertEqual(self.errors, [])
+        pg.close()
+
     def test_guillotine_replay(self):
         # 2025 replay (CW, 2026-11-24): Dev-only page; public viewers never see the Seasons row.
         pg = self.page("special.html")

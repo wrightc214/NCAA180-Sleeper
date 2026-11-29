@@ -105,8 +105,12 @@
   };
   function syncDraftButton() {
     const button=$('sw-discord-draft');
-    button.hidden=Boolean(preview)||!devView();
-    button.disabled=button.hidden||!discordDraft;
+    button.dataset.devAvailable=String(!preview);
+    const dev=devView();
+    button.disabled=Boolean(preview)||!dev||!discordDraft;
+    const menu=window.NCAA180?.menu;
+    if(typeof menu?.syncDevControls==='function')menu.syncDevControls();
+    else button.hidden=Boolean(preview)||!dev;
   }
   // The HTML starts hidden. Reassert that before asynchronous initialization so a
   // missing or unavailable Dev API cannot expose the control during startup.
@@ -483,9 +487,7 @@
       paint();
     });
     $('sw-reset-picks').addEventListener('click',()=>{picks.clear();paint();});
-    window.addEventListener?.('storage',event=>{
-      if(event.key==='ncaa180.dev'||event.key===null)syncDraftButton();
-    });
+    window.addEventListener?.('ncaa180:devchange',syncDraftButton);
     $('sw-discord-draft').addEventListener('click',async()=>{
       if(!devView()||!discordDraft)return;
       const button=$('sw-discord-draft');button.disabled=true;

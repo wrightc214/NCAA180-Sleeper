@@ -22,8 +22,7 @@ def test_page_is_generated_and_menu_wired():
         assert f'data-save="{name}"' in html
     assert 'selection-watch-core.js' in html
     assert 'selection-watch.js' in html
-    assert 'id="sw-discord-draft" type="button" data-dev-only hidden disabled' in html
-    assert '[data-dev-only][hidden]{display:none!important}' in html
+    assert 'id="sw-discord-draft" type="button" data-dev-only data-dev-available="false" hidden disabled' in html
     assert 'scoreboard-overview-model.js' in html
     assert "page_head(" in src and "menu_html(" in src
 
