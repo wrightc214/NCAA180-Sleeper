@@ -305,6 +305,11 @@ class SelectionWatchBrowser(unittest.TestCase):
                 self.assertTrue(page.locator("#sw-board button.sw-save").is_enabled())
                 draft = page.locator("#sw-discord-draft")
                 self.assertFalse(draft.is_visible())
+                page.add_style_tag(content="button { display:inline-flex!important }")
+                self.assertEqual(draft.evaluate("el => getComputedStyle(el).display"), "none")
+                self.assertEqual(draft.evaluate("el => el.getBoundingClientRect().width"), 0)
+                draft.evaluate("el => el.focus()")
+                self.assertNotEqual(page.evaluate("document.activeElement.id"), "sw-discord-draft")
                 for enabled in (True, False):
                     page.evaluate("""enabled => {
                         window.NCAA180.menu.setDev(enabled);
@@ -319,6 +324,33 @@ class SelectionWatchBrowser(unittest.TestCase):
                 page.wait_for_function("document.getElementById('sw-error').textContent.includes('last verified data')")
                 self.assertEqual(page.locator("#sw-board-rows").inner_html(), verified)
                 self.assertEqual(page.locator("body").get_attribute("data-snap-time"), verified_timestamp)
+                active_base = base
+
+                page.evaluate("""() => {
+                    window.NCAASnap.save = async options => { window.__savedDraft = options; };
+                    window.NCAA180.menu.setDev(true);
+                    window.dispatchEvent(new StorageEvent('storage', {key: 'ncaa180.dev'}));
+                }""")
+                self.assertTrue(draft.is_enabled())
+                draft.click()
+                page.wait_for_function("window.__savedDraft && window.__savedDraft.name.endsWith('-discord-draft')")
+                self.assertIn("Held for owner approval", page.evaluate("window.__savedDraft.html"))
+                page.evaluate("""() => {
+                    window.NCAA180.menu.setDev(false);
+                    window.dispatchEvent(new StorageEvent('storage', {key: 'ncaa180.dev'}));
+                }""")
+                page.reload()
+                page.wait_for_function("document.getElementById('sw-updated').textContent.startsWith('Updated')", timeout=90000)
+                self.assertFalse(draft.is_visible())
+                self.assertEqual(draft.evaluate("el => getComputedStyle(el).display"), "none")
+                page.evaluate("""() => {
+                    window.NCAA180.menu.setDev(true);
+                    window.dispatchEvent(new StorageEvent('storage', {key: 'ncaa180.dev'}));
+                }""")
+                self.assertTrue(draft.is_visible())
+                page.click("#sw-refresh")
+                page.wait_for_function("document.getElementById('sw-updated').textContent.startsWith('Updated')", timeout=90000)
+                self.assertTrue(draft.is_visible())
                 browser.close()
         finally:
             server.shutdown()

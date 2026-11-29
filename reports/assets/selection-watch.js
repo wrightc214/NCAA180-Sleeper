@@ -99,12 +99,19 @@
   }
   const picks=new Map();
   let discordDraft=null;
-  const devView=()=>window.NCAA180?.menu?.dev?.()===true;
+  const devView=()=>{
+    try {return window.NCAA180?.menu?.dev?.()===true;}
+    catch (_) {return false;}
+  };
   function syncDraftButton() {
     const button=$('sw-discord-draft');
     button.hidden=Boolean(preview)||!devView();
     button.disabled=button.hidden||!discordDraft;
   }
+  // The HTML starts hidden. Reassert that before asynchronous initialization so a
+  // missing or unavailable Dev API cannot expose the control during startup.
+  $('sw-discord-draft').hidden=true;
+  $('sw-discord-draft').disabled=true;
   const pickText=()=>[...picks.values()].map(k=>team(k).name+' wins');
   function paintPicks() {
     const controls=$('sw-whatif'), options=[];
