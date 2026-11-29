@@ -316,6 +316,8 @@ class SelectionWatchBrowser(unittest.TestCase):
                         window.dispatchEvent(new StorageEvent('storage', {key: 'ncaa180.dev'}));
                     }""", enabled)
                     self.assertEqual(draft.is_visible(), enabled)
+                self.assertEqual(draft.locator(".n180-devtag").inner_text(), "DEV")
+                self.assertEqual(draft.evaluate("el => getComputedStyle(el).borderTopStyle"), "dashed")
                 verified = page.locator("#sw-board-rows").inner_html()
                 verified_timestamp = page.locator("body").get_attribute("data-snap-time")
 

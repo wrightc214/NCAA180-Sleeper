@@ -28,6 +28,12 @@ page title 5 times within 3 seconds. With it on, `hidden-dev` items show and a "
 sits above the menu on any non-public page. The same panel has **Tester notifications**: the push
 `test` flag (`app.js` `NCAA180.setTester`), the same flag as the notifications page's own title-tap trick.
 
+For page controls, mark the element `data-dev-only hidden`. The shared `menu.js` applies the Dev
+visibility setting, amber dashed styling, and a `DEV` badge to buttons and links. Set
+`data-dev-available="false"` until page-specific data makes the control available; call
+`NCAA180.menu.syncDevControls()` after changing that attribute. Dev changes in this tab and other
+tabs update marked controls through the shared script.
+
 ## Page markup
 ```html
 <nav class="weeks" aria-label="Pages" data-current="standings"></nav>
