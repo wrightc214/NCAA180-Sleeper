@@ -56,7 +56,10 @@ function setup(baseline, settings = {}, {search='', fixtureURL, fixtureData={}, 
   let summary = {live: false, probability: null, pregame: null, final: false, status: 'Upcoming',
     models: [{actual: 0}, {actual: 0}]};
   const ready = vm.runInNewContext(page, {
-    window: {NCAA180: {menu: {dev: () => settings.dev === true}}, SelectionWatchGames: scores?{load: async()=>({scores})}:Games, ScoreboardCore: {statsMap: x => x}, ScoreboardOverview: {summarize: () => summary},
+    window: {NCAA180: settings.menu === false ? {} : {menu: {dev: () => {
+      if (settings.devError) throw new Error('Dev state unavailable');
+      return settings.dev === true;
+    }}}, SelectionWatchGames: scores?{load: async()=>({scores})}:Games, ScoreboardCore: {statsMap: x => x}, ScoreboardOverview: {summarize: () => summary},
       SelectionWatchCore: {...Core, odds(d, p) { seen.push(p.ccg); return Core.odds(d, p); }}},
     document, location: {search}, URLSearchParams, AbortController,
     NCAASnap: {async save(options) { exports.push(options); }},
@@ -245,6 +248,19 @@ test('what-if uses a reversible probability and stamps it into saves', async () 
   const count=h.exports.length;
   await h.element('sw-discord-draft').listeners.click();
   assert.equal(h.exports.length,count);
+});
+
+test('dev-only Discord button starts hidden and fails closed when Dev state is unavailable', async () => {
+  for (const settings of [{dev:true, menu:false}, {dev:true, devError:true}]) {
+    const h=setup({odds:[]},settings);
+    // Check before the first async request resolves to catch initialization flashes.
+    assert.equal(h.element('sw-discord-draft').hidden,true);
+    assert.equal(h.element('sw-discord-draft').disabled,true);
+    await h.ready;
+    assert.equal(h.element('sw-discord-draft').hidden,true);
+    await h.element('sw-discord-draft').listeners.click();
+    assert.equal(h.exports.length,0);
+  }
 });
 
 test('What-if shows a held pair or placard while the natural team is leading, then a Saved final', async () => {

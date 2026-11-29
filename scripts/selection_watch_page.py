@@ -21,6 +21,8 @@ CSS = """
 .sw-odds th,.sw-odds td{white-space:normal;overflow-wrap:anywhere}
 .sw-season{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .sw-season[hidden]{display:none}
+/* Dev-only controls must stay out of layout even if a button rule overrides UA [hidden]. */
+[data-dev-only][hidden]{display:none!important}
 .sw-season select,.sw-season button{border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);padding:7px 10px}
 .sw-archive-section .sw-odds{table-layout:fixed}.sw-archive-section .sw-odds th:first-child{width:22%}
 .sw-archive-section .sw-odds td:last-child{font:inherit;text-align:left}
@@ -152,7 +154,7 @@ def main():
 <div id="sw-content" hidden>
 <p id="sw-whatif-banner" class="sw-whatif-banner" role="status" hidden></p>
 <div class="sw-top"><div class="sw-actions">
-<button id="sw-collapse" type="button">Collapse all</button><button id="sw-refresh" type="button">Refresh</button><button id="sw-discord-draft" type="button" hidden>Save Discord draft</button></div>
+<button id="sw-collapse" type="button">Collapse all</button><button id="sw-refresh" type="button">Refresh</button><button id="sw-discord-draft" type="button" data-dev-only hidden disabled>Save Discord draft</button></div>
 <span id="sw-updated" class="sw-progress">Loading…</span></div>
 <details id="sw-status-section" class="sw-section" open><summary>Status <button class="sw-save" type="button" data-save="sw-status-section">Save image</button></summary><div id="sw-status" class="sw-status" aria-live="polite">Loading selection data…</div></details>
 <details id="sw-board" class="sw-section" open><summary>Steal Board <button class="sw-save" type="button" data-save="sw-board">Save image</button></summary>
