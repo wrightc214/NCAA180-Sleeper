@@ -106,7 +106,34 @@ footer{font-size:12px;color:var(--mute)}
 .cf-swing{border-top:1px solid var(--line);margin-top:8px;padding-top:7px;font-size:12px;color:var(--mute)}
 .cf-swing-value{display:block}.cf-swing-value .up{color:var(--good,#1a7f37)}.cf-swing-value .down{color:var(--bad,#b42318)}
 .cf-game-link{display:inline-block;margin-top:7px;font-size:12px;font-weight:700;color:var(--accent)}
+.cf-all-controls{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:10px 0}
+.cf-all-controls label{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700}
+.cf-all-controls select{max-width:150px;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+.cf-all-columns{padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--panel)}
+.cf-all-columns label{display:inline-flex;gap:5px;align-items:center;margin:4px 8px 4px 0;font-size:12px}
+.cf-total{font-weight:700;background:var(--panel)}
+.cf-active-events{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;margin:10px 0}
+.cf-event{padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.cf-event h3{margin:0 0 4px;font:700 20px var(--disp)}
+.cf-event ul{padding-left:20px;margin:8px 0 0}.cf-event li{margin:4px 0}
+.cf-trophy-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px;border-bottom:1px solid var(--line)}
+.cf-trophy-row figure{margin:0}.cf-trophy-meta{font-size:13px}.cf-trophy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cf-ccg-feature{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);margin:10px 0}
+.cf-ccg-feature figure{margin:0}.cf-matrix-note{font-size:12px;color:var(--mute)}
 @media(max-width:640px){.cf-head img{width:52px;height:52px}.cf-table th,.cf-table td{padding:7px 8px}}
+
+@font-face{font-family:"Barlow Trophy";font-weight:700;font-display:block;src:url("../assets/fonts/barlow-latin-700-normal.woff2") format("woff2"),url("../assets/fonts/barlow-latin-700-normal.woff") format("woff")}
+@font-face{font-family:"Barlow Trophy";font-weight:400;font-display:block;src:url("../assets/fonts/barlow-latin-400-normal.woff2") format("woff2"),url("../assets/fonts/barlow-latin-400-normal.woff") format("woff")}
+.trophy{margin:0;width:min(var(--tw,180px),100%);flex:none}
+.trophy-art{position:relative;container-type:inline-size;line-height:0}
+.trophy-art>img{display:block;width:100%;height:auto;aspect-ratio:1}
+.trophy-plaque{position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;overflow:hidden;font-family:"Barlow Trophy","Barlow",sans-serif;letter-spacing:-.02em;line-height:1.15;white-space:nowrap}
+.trophy-plaque span{display:block;max-width:100%}
+.trophy-plaque .tp-1{font-weight:700;color:inherit}.trophy-plaque .tp-2{font-weight:400;color:inherit}
+.trophy-plaque .tp-up{text-transform:uppercase}
+.trophy.fallback .trophy-art{aspect-ratio:auto;display:flex;flex-direction:column;align-items:center;gap:6%;padding:6% 4%;box-sizing:border-box;border:1px solid var(--line,#d5dbe5);border-radius:10px;background:var(--panel,#fff)}
+.trophy.fallback .trophy-art>img{width:46%;aspect-ratio:1;object-fit:contain}
+.trophy.fallback .trophy-plaque{position:relative;inset:auto;width:100%;aspect-ratio:4/1;background:#CFD4D8;border:2px solid #222934;border-radius:4px;box-sizing:border-box}
 </style>
 </head><body><a href="#" class="totop" aria-label="Back to top" hidden>&#8593;</a><script>(function(){var b=document.currentScript.previousElementSibling;function f(){b.hidden=window.scrollY<window.innerHeight*0.9;}window.addEventListener("scroll",f,{passive:true});window.addEventListener("load",f);b.addEventListener("click",function(ev){ev.preventDefault();var r=window.matchMedia("(prefers-reduced-motion: reduce)").matches;window.scrollTo({top:0,behavior:r?"auto":"smooth"});});})();</script>
 <div class="wrap">
@@ -116,7 +143,7 @@ footer{font-size:12px;color:var(--mute)}
   <label for="cf-season">Season <select id="cf-season" aria-label="Season"></select></label>
 </div>
 <header class="cf-head" id="cf-head"><img id="cf-logo" alt="" hidden><div><div class="eyebrow" id="cf-eyebrow">Conference</div><h1 id="cf-name">Loading…</h1><div class="summary" id="cf-summary"></div></div></header>
-<nav class="cf-jump" aria-label="Conference page sections"><a href="#cf-standings">Standings</a><a href="#cf-matchups">Matchups</a><a href="#cf-activity">Team activity</a></nav>
+<nav class="cf-jump" aria-label="Conference page sections"><a href="#cf-standings">Standings</a><a href="#cf-matchups">Matchups</a><a href="#cf-events">Active events</a><a href="#cf-activity">Team activity</a><a href="#cf-all-time">All-time standings</a><a href="#cf-trophies">Trophy case</a><a href="#cf-ccg-history">Championship history</a></nav>
 <main id="cf-page" hidden>
   <section id="cf-standings"><h2>Regular-season standings</h2>
     <p class="cf-note" id="cf-standings-note"></p>
@@ -135,9 +162,31 @@ footer{font-size:12px;color:var(--mute)}
     <div class="cf-table"><table id="cf-activity-table"><thead><tr><th data-sort="team"><button type="button">Team</button></th><th class="n" data-sort="trades"><button type="button">Trades</button></th><th class="n" data-sort="transactions"><button type="button">Transactions</button></th><th class="n" data-sort="waiverAdds"><button type="button">Waiver acquisitions</button></th><th class="n" data-sort="freeAgentAdds"><button type="button">Free-agent acquisitions</button></th><th class="n" data-sort="lineupChanges"><button type="button">Lineup slot changes</button></th><th data-sort="lineupChangeWeeks"><button type="button">Weeks with changes</button></th><th data-sort="lastLineupChangeWeek"><button type="button">Last lineup change</button></th><th data-sort="lastTransactionWeek"><button type="button">Last transaction</button></th></tr></thead><tbody></tbody></table></div>
     <p class="cf-note">Activity follows conference roster ID. Team transactions count completed Sleeper events involving that team, including commissioner events; conference totals count each event once. Acquisition columns count added players in waiver and free-agent events, not drops. Last transaction week retains Sleeper's reported week (offseason activity is currently labeled Week 1). Lineup changes compare finalized ordered starter slots from consecutive weeks; Week 1 is the baseline. Missing or incomplete source coverage is shown as —, not zero.</p>
   </section>
+  <section id="cf-events" hidden><h2>Active events</h2><p class="cf-note" id="cf-events-note"></p><div class="cf-active-events" id="cf-active-events"></div></section>
+  <section id="cf-all-time"><h2>All-time team standings</h2>
+    <p class="cf-note" id="cf-all-time-note"></p>
+    <div class="cf-all-controls"><label>From <select id="cf-all-start"></select></label><label>Through <select id="cf-all-end"></select></label>
+      <details class="cf-all-columns"><summary>Optional columns</summary><div id="cf-all-column-options"></div></details>
+    </div>
+    <div class="cf-table"><table id="cf-all-table"><thead><tr>
+      <th data-sort="team"><button type="button">Team</button></th><th class="n" data-sort="overallWins"><button type="button">Overall</button></th>
+      <th class="n" data-sort="regularWins"><button type="button">Regular season</button></th><th class="n optional" data-col="bowl" data-sort="bowlWins"><button type="button">Bowl</button></th>
+      <th class="n optional" data-col="ccg" data-sort="ccgWins"><button type="button">CCG</button></th><th class="n optional" data-col="cfp" data-sort="cfpWins"><button type="button">CFP</button></th>
+      <th class="n optional" data-col="nit" data-sort="nitWins"><button type="button">NIT</button></th><th class="n" data-sort="winPct"><button type="button">Win %</button></th>
+      <th class="n optional" data-col="championships" data-sort="conferenceTitles"><button type="button">Conf. titles</button></th><th class="n optional" data-col="national" data-sort="nationalTitles"><button type="button">National titles</button></th>
+      <th class="n optional" data-col="pf" data-sort="pf"><button type="button">Points for</button></th><th class="n optional" data-col="pa" data-sort="pa"><button type="button">Points against</button></th>
+      <th class="n optional" data-col="ppg" data-sort="ppg"><button type="button">Points/game</button></th><th class="n" data-sort="seasons"><button type="button">Seasons</button></th>
+    </tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+  </section>
+  <section id="cf-trophies"><h2>Conference trophy case</h2><p class="cf-note" id="cf-trophy-note"></p><div id="cf-national-trophies"></div><div id="cf-trophy-collections"></div></section>
+  <section id="cf-ccg-history"><h2>Conference Championship History</h2><div class="cf-all-controls"><label>Featured trophy season <select id="cf-ccg-season"></select></label></div>
+    <div class="cf-ccg-feature" id="cf-ccg-feature" hidden></div><p class="cf-note" id="cf-ccg-note"></p>
+    <div class="cf-table"><table id="cf-ccg-table"><thead><tr><th>Season</th><th>Champion</th><th>Runner-up</th><th>Final score</th><th class="n">Championships</th></tr></thead><tbody></tbody></table></div>
+  </section>
 </main>
 <p class="cf-empty" id="cf-error" role="status" hidden></p>
 </div>
-<script src="assets/conference.js"></script>
+<script id="cf-trophy-points" type="application/json">{"CCG": 5, "NIT": 4, "Bowl": 2, "DwightFight": 0, "Guillotine": 0, "PlayoffRound": {"Sweet 16": 4, "Second Round": 4, "Elite 8": 6, "Final Four": 8}}</script>
+<script src="assets/trophy.js"></script><script src="assets/conference.js"></script>
 <script src="assets/snapshot.js"></script><script src="assets/sections.js"></script>
 </body></html>

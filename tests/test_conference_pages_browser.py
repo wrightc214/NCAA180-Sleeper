@@ -133,6 +133,30 @@ class ConferencePageBrowser(unittest.TestCase):
         page.wait_for_function("document.querySelector('#cf-matchups-note').textContent.includes('Week 11')")
         self.assertIn("go bowling: 63.0% with a loss → 67.0% with a win · +4 pts", page.inner_text("#cf-games"))
 
+    def test_all_time_records_events_and_championship_trophies_render(self):
+        page = self.open("reports/conference.html?conference=ncaa-acc&season=2026", width=390)
+        self.assertEqual(page.locator("#cf-all-table tbody tr").count(), 12)
+        self.assertGreater(page.locator("#cf-active-events .cf-event").count(), 0)
+        page.wait_for_function("document.querySelectorAll('#cf-ccg-season option').length > 0")
+        self.assertGreater(page.locator("#cf-ccg-table tbody tr").count(), 0)
+        self.assertIn("conference championship history", page.inner_text("#cf-ccg-history").lower())
+        page.select_option("#cf-all-start", "2025")
+        page.select_option("#cf-all-end", "2025")
+        self.assertIn("2025 through 2025", page.inner_text("#cf-all-time-note"))
+        self.assertEqual(page.locator("#cf-all-table tbody tr").count(), 12)
+        page.locator(".cf-all-columns summary").click()
+        page.locator("#cf-all-column-options input[data-column='pf']").check()
+        self.assertFalse(page.locator("#cf-all-table th[data-col='pf']").evaluate("el => el.hidden"))
+        self.assertIn("fold", page.get_attribute("#cf-all-time", "class"))
+        self.assertGreaterEqual(page.locator("#cf-all-time > .snap-btn").count(), 1)
+        self.assertEqual(page.locator(".weeks a").filter(has_text="Conferences").count(), 0)
+        page.select_option("#cf-conference", "ncaa-pac-12")
+        page.wait_for_function("document.querySelector('#cf-name').textContent === 'Pac-12'")
+        self.assertEqual(page.locator("#cf-all-table tfoot [data-col='national']").inner_text(), "1")
+        page.select_option("#cf-all-start", "")
+        page.select_option("#cf-all-end", "")
+        self.assertEqual(page.locator("#cf-all-table tfoot [data-col='national']").inner_text(), "2")
+
 
 if __name__ == "__main__":
     unittest.main()

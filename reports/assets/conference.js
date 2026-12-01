@@ -9,6 +9,7 @@
   const indexUrl = 'data/conferences/index.json';
   let INDEX, DATA, sortKey = 'recordSort', sortDirection = -1, myTeam = null, renderToken = 0;
   let activitySortKey = 'team', activitySortDirection = 1;
+  let allTimeSortKey = 'overallWins', allTimeSortDirection = -1, TROPHIES = [], trophyPoints = {};
 
   function storedMyTeam() {
     try {
@@ -62,7 +63,8 @@
     const isMine = myTeam && myTeam.short.toLowerCase() === DATA.conference.name.toLowerCase() && myTeam.roster === String(team.roster);
     const logo = team.logo ? `<img src="${esc(team.logo)}" alt="" loading="lazy">` : '';
     const style = `--team-bg:${esc(team.bg || '#14213a')};--team-ink:${esc(team.ink || '#ffffff')}`;
-    const label = `<span class="cf-team${isMine ? ' is-mine' : ''}" style="${style}"${isMine ? ' aria-label="My Team"' : ''}>${logo}<a href="${esc(team.href)}">${esc(team.team)}</a>${isMine ? '<span class="sr-only">My Team</span>' : ''}</span>`;
+    const teamName = team.href ? `<a href="${esc(team.href)}">${esc(team.team)}</a>` : `<span>${esc(team.team)}</span>`;
+    const label = `<span class="cf-team${isMine ? ' is-mine' : ''}" style="${style}"${isMine ? ' aria-label="My Team"' : ''}>${logo}${teamName}${isMine ? '<span class="sr-only">My Team</span>' : ''}</span>`;
     return label;
   }
 
@@ -107,6 +109,226 @@
     }).join('');
     $('cf-matchups-note').textContent = games.length ? `Completed ${season.year} regular-season and postseason results available in the published history.` :
       `No matchup history is available for ${season?.year || 'this season'} in the published source data.`;
+  }
+
+  function renderActiveEvents(season) {
+    const section = $('cf-events'), box = $('cf-active-events');
+    const jump = document.querySelector('.cf-jump a[href="#cf-events"]');
+    const events = season?.activeEvents || [];
+    if (!events.length) { section.hidden = true; if(jump) jump.hidden=true; box.innerHTML = ''; return; }
+    section.hidden = false;
+    if(jump) jump.hidden=false;
+    const teamsByRoster = new Map((season.teams || []).map(t => [String(t.roster), t]));
+    const groups = new Map();
+    events.forEach(e => {
+      const key = `${e.name}|${e.status}`;
+      if (!groups.has(key)) groups.set(key, {name:e.name, status:e.status, teams:[]});
+      const team = teamsByRoster.get(String(e.roster));
+      if (team) groups.get(key).teams.push({team, detail:e.detail});
+    });
+    box.innerHTML = [...groups.values()].filter(g => g.teams.length).map(g =>
+      `<article class="cf-event"><h3>${esc(g.name)}</h3><div class="cf-note">${esc(g.status)}</div><ul>${g.teams.map(x => `<li>${teamMarkup(x.team)} <span>${esc(x.detail || '')}</span></li>`).join('')}</ul></article>`
+    ).join('');
+    if (!box.innerHTML) { section.hidden = true; if(jump) jump.hidden=true; }
+    $('cf-events-note').textContent = 'Team participation and status come from the published event snapshots. Conference championship and postseason matchups are shown in Matchups.';
+  }
+
+  function yearsInRange() {
+    let start = $('cf-all-start').value ? +$('cf-all-start').value : -Infinity;
+    let end = $('cf-all-end').value ? +$('cf-all-end').value : Infinity;
+    if (end < start) [start,end]=[end,start];
+    return DATA.seasons.filter(s => s.year >= start && s.year <= end);
+  }
+
+  function resultFor(game, side) {
+    const winner = String(game.winner || '').trim().toLowerCase();
+    if (winner && winner === String(side.team || '').trim().toLowerCase()) return 'win';
+    if (winner && winner === String((side === game.a ? game.b : game.a)?.team || '').trim().toLowerCase()) return 'loss';
+    if (game.a?.score == null || game.b?.score == null || side.score == null) return null;
+    const a = Number(game.a.score), b = Number(game.b.score);
+    if (Number.isFinite(a) && Number.isFinite(b)) {
+      if (a === b) return 'tie';
+      return Number(side.score) > Number((side === game.a ? game.b : game.a)?.score) ? 'win' : 'loss';
+    }
+    return null;
+  }
+
+  function recordText(w, l, t=0) { return `${w}-${l}${t ? `-${t}` : ''}`; }
+
+  function uniqueTrophies(rows) {
+    const seen=new Set();
+    return rows.filter(t=>{
+      const key=[t.Season,t.EventType,t.Event,t.Round,t.Conference,t.RosterID].join('|');
+      if(seen.has(key)) return false;
+      seen.add(key); return true;
+    });
+  }
+
+  function aggregateAllTime(seasons, trophies) {
+    const rows = new Map();
+    const nationalTitles = new Map();
+    const short = String(DATA.conference.name || '').trim().toLowerCase();
+    const includedYears = new Set(seasons.map(s => String(s.year)));
+    for (const t of uniqueTrophies(trophies)) {
+      if (t.EventType === 'NationalTitle' && String(t.Conference || '').trim().toLowerCase() === short &&
+          includedYears.has(String(t.Season)) && ['Final','Complete','Completed',''].includes(t.Status)) {
+        const k = String(t.RosterID || '');
+        nationalTitles.set(k, (nationalTitles.get(k) || 0) + 1);
+      }
+    }
+    for (const season of seasons) {
+      for (const t of season.teams || []) {
+        const k = String(t.roster);
+        if (!rows.has(k)) rows.set(k, {team:t, roster:k, seasons:0, regularWins:0, regularLosses:0, regularTies:0,
+          overallWins:0, overallLosses:0, overallTies:0, bowlWins:0, bowlLosses:0, bowlTies:0,
+          ccgWins:0, ccgLosses:0, ccgTies:0, cfpWins:0, cfpLosses:0, cfpTies:0,
+          nitWins:0, nitLosses:0, nitTies:0, conferenceTitles:0, nationalTitles:0, pf:0, pa:0, totalGames:0});
+        const r = rows.get(k);
+        // Later seasons provide the current franchise label, logo and team-page link.
+        r.team = t;
+        r.seasons++;
+        const w=Number(t.wins)||0, l=Number(t.losses)||0, tie=Number(t.ties)||0;
+        r.regularWins+=w; r.regularLosses+=l; r.regularTies+=tie;
+        r.overallWins+=w; r.overallLosses+=l; r.overallTies+=tie;
+        const regGames=w+l+tie; r.totalGames+=regGames;
+        if (t.pf != null && Number.isFinite(Number(t.pf))) r.pf+=Number(t.pf);
+        if (t.pa != null && Number.isFinite(Number(t.pa))) r.pa+=Number(t.pa);
+      }
+      for (const game of season.matchups || []) {
+        if (game.kind !== 'postseason' || !game.a || !game.b) continue;
+        for (const side of [game.a, game.b]) {
+          if (String(side.conferenceKey || '').toLowerCase() !== String(DATA.conference.leagueName || '').toLowerCase()) continue;
+          const r = rows.get(String(side.roster));
+          if (!r) continue;
+          const result = resultFor(game, side);
+          if (!result) continue;
+          const isThirdPlace = game.event === 'Playoff' && String(game.label || '').toLowerCase().includes('third place');
+          const category = game.event === 'CCG' ? 'ccg' : game.event === 'Playoff' ? (isThirdPlace ? 'bowl' : 'cfp') : game.event === 'NIT' ? 'nit' : game.event === 'Bowl' ? 'bowl' : null;
+          r.overallWins += result === 'win' ? 1 : 0; r.overallLosses += result === 'loss' ? 1 : 0; r.overallTies += result === 'tie' ? 1 : 0;
+          r.totalGames++;
+          if (category) {
+            r[category+'Wins'] += result === 'win' ? 1 : 0;
+            r[category+'Losses'] += result === 'loss' ? 1 : 0;
+            r[category+'Ties'] += result === 'tie' ? 1 : 0;
+            if (category === 'ccg' && result === 'win') r.conferenceTitles++;
+          }
+          const own = Number(side.score), opp = Number((side === game.a ? game.b : game.a).score);
+          if (Number.isFinite(own) && Number.isFinite(opp)) { r.pf += own; r.pa += opp; }
+        }
+      }
+    }
+    for (const [k, r] of rows) {
+      const currentTeam=(DATA.seasons.find(s=>s.year===INDEX.currentSeason)?.teams||[]).find(t=>String(t.roster)===k);
+      if (currentTeam) r.team=currentTeam;
+      else r.team={...r.team,href:''};
+      r.nationalTitles = nationalTitles.get(k) || 0;
+      const games = r.overallWins+r.overallLosses+r.overallTies;
+      r.winPct = games ? (r.overallWins + .5*r.overallTies) / games : null;
+      r.ppg = games ? r.pf / games : null;
+    }
+    return [...rows.values()];
+  }
+
+  function initAllTimeFilters() {
+    const years = INDEX.seasons.slice().sort((a,b)=>a-b);
+    for (const id of ['cf-all-start','cf-all-end']) {
+      const el = $(id); el.innerHTML = `<option value="">All</option>` + years.map(y=>`<option value="${y}">${y}</option>`).join('');
+      el.value = '';
+    }
+    const optional = [['bowl','Bowl'],['ccg','CCG'],['cfp','CFP'],['nit','NIT'],['championships','Conf. titles'],['national','National titles'],['pf','Points for'],['pa','Points against'],['ppg','Points/game']];
+    $('cf-all-column-options').innerHTML = optional.map(([key,label]) => `<label><input type="checkbox" data-column="${key}" ${['bowl','ccg','cfp','nit','championships','national'].includes(key)?'checked':''}> ${label}</label>`).join('');
+    document.querySelectorAll('#cf-all-column-options input').forEach(input => input.addEventListener('change', () => {
+      document.querySelectorAll(`[data-col="${input.dataset.column}"]`).forEach(el => { el.hidden = !input.checked; });
+    }));
+    document.querySelectorAll('#cf-all-column-options input').forEach(input => { if (!input.checked) document.querySelectorAll(`[data-col="${input.dataset.column}"]`).forEach(el=>el.hidden=true); });
+  }
+
+  function renderAllTime() {
+    const seasons = yearsInRange();
+    const rows = aggregateAllTime(seasons, TROPHIES).sort((a,b) => {
+      const av=a[allTimeSortKey], bv=b[allTimeSortKey];
+      if (allTimeSortKey === 'team') return String(av.team).localeCompare(String(bv.team),undefined,{numeric:true})*allTimeSortDirection;
+      return ((Number(av)||0)-(Number(bv)||0))*allTimeSortDirection;
+    });
+    const body = $('cf-all-table').tBodies[0];
+    body.innerHTML = rows.map(r => `<tr><td>${teamMarkup(r.team)}</td><td class="n">${recordText(r.overallWins,r.overallLosses,r.overallTies)}</td>
+      <td class="n">${recordText(r.regularWins,r.regularLosses,r.regularTies)}</td><td class="n" data-col="bowl">${recordText(r.bowlWins,r.bowlLosses,r.bowlTies)}</td>
+      <td class="n" data-col="ccg">${recordText(r.ccgWins,r.ccgLosses,r.ccgTies)}</td><td class="n" data-col="cfp">${recordText(r.cfpWins,r.cfpLosses,r.cfpTies)}</td>
+      <td class="n" data-col="nit">${recordText(r.nitWins,r.nitLosses,r.nitTies)}</td><td class="n">${pct(r.winPct)}</td>
+      <td class="n" data-col="championships">${fmt(r.conferenceTitles)}</td><td class="n" data-col="national">${fmt(r.nationalTitles)}</td>
+      <td class="n" data-col="pf">${fmt(r.pf)}</td><td class="n" data-col="pa">${fmt(r.pa)}</td><td class="n" data-col="ppg">${fmt(r.ppg)}</td><td class="n">${fmt(r.seasons)}</td></tr>`).join('');
+    const sum=key=>rows.reduce((n,r)=>n+(Number(r[key])||0),0);
+    const titles=sum('conferenceTitles'), national=sum('nationalTitles'), pf=sum('pf'), pa=sum('pa'), seasonsPlayed=sum('seasons');
+    const totalGames=sum('overallWins')+sum('overallLosses')+sum('overallTies');
+    const extRecord=key=>recordText(sum(key+'Wins'),sum(key+'Losses'),sum(key+'Ties'));
+    $('cf-all-table').tFoot.innerHTML = `<tr class="cf-total"><td>Conference totals</td><td>—</td><td>—</td><td data-col="bowl">${extRecord('bowl')}</td><td data-col="ccg">—</td><td data-col="cfp">${extRecord('cfp')}</td><td data-col="nit">${extRecord('nit')}</td><td>—</td><td data-col="championships">${fmt(titles)}</td><td data-col="national">${fmt(national)}</td><td data-col="pf">${fmt(pf)}</td><td data-col="pa">${fmt(pa)}</td><td data-col="ppg">${fmt(totalGames?pf/totalGames:null)}</td><td>${fmt(seasonsPlayed)}</td></tr>`;
+    document.querySelectorAll('#cf-all-column-options input').forEach(input => document.querySelectorAll(`[data-col="${input.dataset.column}"]`).forEach(el => {el.hidden=!input.checked;}));
+    document.querySelectorAll('#cf-all-table th[data-sort]').forEach(th => th.setAttribute('aria-sort', th.dataset.sort===allTimeSortKey ? (allTimeSortDirection>0?'ascending':'descending'):'none'));
+    $('cf-all-time-note').textContent = `${rows.length} franchises · ${$('cf-all-start').value || 'all seasons'} through ${$('cf-all-end').value || 'latest season'}. Overall includes each regular-season game once plus recorded postseason games. Playoff bowls are classified as CFP and are not also counted as bowls. Conference totals include additive points and titles; balanced wins/losses are intentionally not totaled.`;
+  }
+
+  function trophyImpact(t) {
+    const points = t.EventType === 'PlayoffRound' ? (trophyPoints.PlayoffRound || {})[t.Round] : trophyPoints[t.EventType];
+    return Number(points) || 0;
+  }
+
+  function trophyRow(t) {
+    const card = NCAATrophy.html(t, null, null, null, {width:160, prefix:'../'});
+    const manager = t.ManagerName ? ` · ${esc(t.ManagerName)}` : '';
+    const label = t.EventType === 'PlayoffRound' ? `${t.Event} · ${t.Round}` : t.Event;
+    return `<div class="cf-trophy-row">${card}<div class="cf-trophy-meta"><strong>${esc(t.Team)}</strong><br>${esc(t.Season)} · ${esc(label)}${manager}</div></div>`;
+  }
+
+  function conferenceTrophies() {
+    const conf = String(DATA.conference.name || '').trim().toLowerCase();
+    const rows = uniqueTrophies(TROPHIES.filter(t => String(t.Conference || '').trim().toLowerCase() === conf && ['Final','Complete','Completed',''].includes(t.Status)));
+    const rank = arr => arr.slice().sort((a,b)=>trophyImpact(b)-trophyImpact(a)||Number(b.Season)-Number(a.Season)||String(a.Event).localeCompare(String(b.Event)));
+    const national = rank(rows.filter(t=>t.EventType==='NationalTitle'));
+    $('cf-national-trophies').innerHTML = national.length ? `<h3>National championships · ${national.length}</h3><div class="cf-trophy-grid">${national.map(trophyRow).join('')}</div>` : '<p class="cf-note">No national championship trophies are recorded for this conference.</p>';
+    const sets = [
+      ['NIT championships', rows.filter(t=>t.EventType==='NIT')],
+      ['Playoff bowl victories', rows.filter(t=>t.EventType==='PlayoffRound')],
+      ['Other bowl victories', rows.filter(t=>t.EventType==='Bowl')],
+      ['Other event trophies', rows.filter(t=>!['NationalTitle','CCG','NIT','PlayoffRound','Bowl'].includes(t.EventType))]
+    ].filter(([,items])=>items.length);
+    $('cf-trophy-collections').innerHTML = sets.map(([label,items])=>`<details><summary>${esc(label)} · ${items.length}</summary><div class="cf-trophy-grid">${rank(items).map(trophyRow).join('')}</div></details>`).join('');
+    $('cf-trophy-note').textContent = 'Trophies are sourced from the shared trophy ledger and engraved with the original NCAA 180 assets. CCG trophies are reserved for Conference Championship History. Trophy collections sort by the configured Legend Score impact; each ledger trophy is shown once.';
+  }
+
+  function conferenceChampionshipHistory() {
+    const games=[];
+    for (const season of DATA.seasons) for (const g of season.matchups||[]) if (g.kind==='postseason' && g.event==='CCG') {
+      const a=g.a||{}, b=g.b||{};
+      const conferenceKey = season.teams?.[0]?.conferenceKey;
+      if (!conferenceKey || (a.conferenceKey!==conferenceKey && b.conferenceKey!==conferenceKey)) continue;
+      if (a.conferenceKey!==b.conferenceKey || !g.winner) continue;
+      const winner=String(g.winner).toLowerCase();
+      const champion=winner===String(a.team).toLowerCase()?a:winner===String(b.team).toLowerCase()?b:null;
+      if (!champion) continue;
+      const runner=champion===a?b:a;
+      const currentTeams=DATA.seasons.find(s=>s.year===INDEX.currentSeason)?.teams||[];
+      const currentChampion=currentTeams.find(t=>String(t.roster)===String(champion.roster));
+      const currentRunner=currentTeams.find(t=>String(t.roster)===String(runner.roster));
+      games.push({year:season.year,champion:currentChampion||{...champion,href:''},runner:currentRunner||{...runner,href:''},score:`${fmt(champion.score)}–${fmt(runner.score)}`});
+    }
+    games.sort((a,b)=>b.year-a.year);
+    const conf=String(DATA.conference.name||'').trim().toLowerCase();
+    const ccgTrophies=TROPHIES.filter(t=>t.EventType==='CCG' && String(t.Conference||'').trim().toLowerCase()===conf && ['Final','Complete','Completed',''].includes(t.Status));
+    const options=[...new Set(ccgTrophies.map(t=>String(t.Season)))].sort((a,b)=>Number(b)-Number(a));
+    const select=$('cf-ccg-season'), previous=select.value;
+    select.innerHTML=options.map(y=>`<option value="${esc(y)}">${esc(y)}</option>`).join('');
+    if (options.includes(previous)) select.value=previous; else if(options.length) select.value=options[0];
+    const featured=ccgTrophies.find(t=>String(t.Season)===select.value);
+    $('cf-ccg-feature').hidden=!featured;
+    $('cf-ccg-feature').innerHTML=featured ? `${NCAATrophy.html(featured,null,null,null,{width:190,prefix:'../'})}<div><strong>${esc(featured.Team)}</strong><br>${esc(featured.Season)} ${esc(featured.Event)}${featured.ManagerName?` · ${esc(featured.ManagerName)}`:''}</div>` : '';
+    const titles=new Map(); games.forEach(g=>{const k=String(g.champion.roster);titles.set(k,(titles.get(k)||0)+1);});
+    $('cf-ccg-table').tBodies[0].innerHTML=games.map(g=>`<tr><td>${g.year}</td><td>${teamMarkup(g.champion)}</td><td>${teamMarkup(g.runner)}</td><td>${esc(g.score)}</td><td class="n">${fmt(titles.get(String(g.champion.roster)))}</td></tr>`).join('');
+    $('cf-ccg-note').textContent=games.length?`${games.length} completed championship games are present in matchup history. A missing trophy can reflect missing ledger or source coverage; it is not inferred from a standings row.`:'No completed CCG results are available in the published matchup history.';
+  }
+
+  function renderHistoricalSections() {
+    if (!DATA) return;
+    renderAllTime(); conferenceTrophies(); conferenceChampionshipHistory();
   }
 
   async function renderCurrentMatchups(conf, season, request) {
@@ -246,6 +468,8 @@
       renderTable(season);
       renderCurrentMatchups(conf, season, request);
       renderActivity(season);
+      renderActiveEvents(season);
+      renderHistoricalSections();
       $('cf-page').hidden = false;
       $('cf-error').hidden = true;
       updateUrl(conf, requestedYear);
@@ -318,6 +542,13 @@
     const season = DATA && DATA.seasons.find(s => s.year === +$('cf-season').value);
     renderActivity(season);
   }));
+  document.querySelectorAll('#cf-all-table th button').forEach(button => button.addEventListener('click', () => {
+    const key=button.closest('th').dataset.sort;
+    allTimeSortDirection=key===allTimeSortKey?-allTimeSortDirection:(key==='team'?1:-1);
+    allTimeSortKey=key; renderAllTime();
+  }));
+  ['cf-all-start','cf-all-end'].forEach(id=>$(id).addEventListener('change',renderAllTime));
+  $('cf-ccg-season').addEventListener('change',conferenceChampionshipHistory);
   $('cf-conference').addEventListener('change', () => render($('cf-conference').value, +$('cf-season').value));
   $('cf-season').addEventListener('change', () => render($('cf-conference').value, +$('cf-season').value));
 
@@ -326,10 +557,15 @@
     return response.json();
   }).then(index => {
     INDEX = index;
+    initAllTimeFilters();
+    try { trophyPoints = JSON.parse($('cf-trophy-points').textContent || '{}'); } catch (_) { trophyPoints = {}; }
     myTeam = storedMyTeam();
     const conf = conferenceForDefault();
     const year = INDEX.seasons.includes(+params.get('season')) ? +params.get('season') : INDEX.currentSeason;
     render(conf.slug, year);
+    if (window.NCAATrophy) NCAATrophy.load('../').then(()=>NCAATrophy.ledger('../')).then(rows=>{
+      TROPHIES=rows; renderHistoricalSections();
+    }).catch(()=>{ TROPHIES=[]; renderHistoricalSections(); });
   }).catch(error => {
     $('cf-error').textContent = error.message;
     $('cf-error').hidden = false;
