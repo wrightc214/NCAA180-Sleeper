@@ -8,6 +8,7 @@
   const params = new URLSearchParams(location.search);
   const indexUrl = 'data/conferences/index.json';
   let INDEX, DATA, sortKey = 'recordSort', sortDirection = -1, myTeam = null, renderToken = 0;
+  let activitySortKey = 'team', activitySortDirection = 1;
 
   function storedMyTeam() {
     try {
@@ -244,6 +245,7 @@
         (conf.knownSeasons.includes(+requestedYear) ? `The ${conf.name} competed in ${requestedYear}, but standings are unavailable in the published source data.` : `The ${conf.name} was not an NCAA 180 conference in ${requestedYear}.`);
       renderTable(season);
       renderCurrentMatchups(conf, season, request);
+      renderActivity(season);
       $('cf-page').hidden = false;
       $('cf-error').hidden = true;
       updateUrl(conf, requestedYear);
@@ -256,12 +258,65 @@
     });
   }
 
+  function renderActivity(season) {
+    const summary = season && season.activity;
+    const notes = $('cf-activity-note'), cards = $('cf-activity-summary');
+    const body = $('cf-activity-table').tBodies[0];
+    if (!season) {
+      notes.textContent = `No team standings to associate with activity for ${$('cf-season').value}.`;
+      cards.innerHTML = ''; body.innerHTML = ''; return;
+    }
+    if (!summary || summary.coverage !== 'available') {
+      notes.textContent = 'Conference transaction data is unavailable for this season; zero totals are not inferred.';
+      cards.innerHTML = '';
+    } else {
+      notes.textContent = 'Conference cumulative raw totals. Ranks compare conferences with reported data for the same season; the denominator can be smaller than total conference count. Lineup changes also show a per-team average.';
+      const ordinal = n => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({1:'st',2:'nd',3:'rd'}[n % 10] || 'th')}`;
+      cards.innerHTML = [['Completed trades','trades'],['Transaction events','transactions'],['Waiver acquisitions','waiverAdds'],['Free-agent acquisitions','freeAgentAdds']]
+        .map(([label,key]) => `<span><strong>${label}:</strong> ${fmt(summary[key])} · ${ordinal(summary[key+'Rank'].rank)}/${summary[key+'Rank'].denominator}</span>`).join('');
+      if (summary.lineupChanges != null && summary.lineupChangesRank) {
+        cards.innerHTML += `<span><strong>Lineup slot changes:</strong> ${fmt(summary.lineupChanges)} · ${ordinal(summary.lineupChangesRank.rank)}/${summary.lineupChangesRank.denominator} <small>(raw total; ${fmt(summary.lineupChangesPerTeam)} per team)</small></span>`;
+      }
+    }
+    const teams = season.teams.slice().sort((a, b) => {
+      const av = activitySortKey === 'team' ? a.team : (a.activity || {})[activitySortKey];
+      const bv = activitySortKey === 'team' ? b.team : (b.activity || {})[activitySortKey];
+      if (av == null && bv == null) return 0;
+      if (av == null) return 1;
+      if (bv == null) return -1;
+      if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * activitySortDirection;
+      return String(av).localeCompare(String(bv), undefined, {numeric:true}) * activitySortDirection;
+    });
+    body.innerHTML = teams.map(team => {
+      const a = team.activity || {};
+      const transactionAvailable = summary && summary.coverage === 'available' && a.transactionCoverage !== 'unavailable';
+      const lineupAvailable = a.lineupCoverage === 'available';
+      const display = (value, available) => available ? fmt(value) : '—';
+      return `<tr><td>${teamMarkup(team)}</td><td class="n">${display(a.trades,transactionAvailable)}</td>
+        <td class="n">${display(a.transactions,transactionAvailable)}</td><td class="n">${display(a.waiverAdds,transactionAvailable)}</td>
+        <td class="n">${display(a.freeAgentAdds,transactionAvailable)}</td><td class="n">${display(a.lineupChanges,lineupAvailable)}</td>
+        <td>${display(a.lineupChangeWeeks,lineupAvailable)}</td><td>${a.lastLineupChangeWeek == null ? (lineupAvailable ? 'No change observed' : '—') : `Week ${esc(a.lastLineupChangeWeek)}`}</td>
+        <td>${a.lastTransactionWeek == null ? (transactionAvailable ? 'None recorded' : '—') : `Week ${esc(a.lastTransactionWeek)}`}</td></tr>`;
+    }).join('');
+    document.querySelectorAll('#cf-activity-table th').forEach(th => {
+      th.setAttribute('aria-sort', th.dataset.sort === activitySortKey ? (activitySortDirection > 0 ? 'ascending' : 'descending') : 'none');
+    });
+  }
+
+
   document.querySelectorAll('#cf-table th button').forEach(button => button.addEventListener('click', () => {
     const key = button.closest('th').dataset.sort;
     sortDirection = key === sortKey ? -sortDirection : (key === 'team' ? 1 : -1);
     sortKey = key;
     const season = DATA && DATA.seasons.find(s => s.year === +$('cf-season').value);
     renderTable(season);
+  }));
+  document.querySelectorAll('#cf-activity-table th button').forEach(button => button.addEventListener('click', () => {
+    const key = button.closest('th').dataset.sort;
+    activitySortDirection = key === activitySortKey ? -activitySortDirection : (key === 'team' ? 1 : -1);
+    activitySortKey = key;
+    const season = DATA && DATA.seasons.find(s => s.year === +$('cf-season').value);
+    renderActivity(season);
   }));
   $('cf-conference').addEventListener('change', () => render($('cf-conference').value, +$('cf-season').value));
   $('cf-season').addEventListener('change', () => render($('cf-conference').value, +$('cf-season').value));
