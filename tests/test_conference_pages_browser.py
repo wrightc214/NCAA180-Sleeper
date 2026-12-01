@@ -144,6 +144,7 @@ class ConferencePageBrowser(unittest.TestCase):
         page.select_option("#cf-all-end", "2025")
         self.assertIn("2025 through 2025", page.inner_text("#cf-all-time-note"))
         self.assertEqual(page.locator("#cf-all-table tbody tr").count(), 12)
+        page.locator(".cf-all-columns summary").click()
         page.locator("#cf-all-column-options input[data-column='pf']").check()
         self.assertFalse(page.locator("#cf-all-table th[data-col='pf']").evaluate("el => el.hidden"))
         self.assertIn("fold", page.get_attribute("#cf-all-time", "class"))
