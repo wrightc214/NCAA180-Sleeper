@@ -1,5 +1,6 @@
 import sys
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import pandas as pd
@@ -105,6 +106,51 @@ class ConferencePayloadTests(unittest.TestCase):
         self.assertTrue(new["active"])
         self.assertEqual(new["currentMembers"], 8)
         self.assertEqual(pages["ncaa-new-conference"]["seasons"], [])
+
+    def test_activity_payload_ranks_only_conferences_with_data_and_preserves_unavailable(self):
+        acc, big10 = norm_league("NCAA ACC"), norm_league("NCAA BIG TEN")
+        activity = ({(2026, acc, "1"): {"trades": 0, "transactions": 0,
+                    "transactionCoverage": "available", "lineupChanges": None,
+                    "lineupCoverage": "unavailable"}}, {2026},
+                    {(2026, acc): {"trades": 0, "transactions": 0, "waiverAdds": 0, "freeAgentAdds": 0},
+                     (2026, big10): {"trades": 3, "transactions": 8, "waiverAdds": 4, "freeAgentAdds": 5}})
+        _, pages = C.build_payload(self.rows, current_year=2026, activity=activity)
+        season = pages["ncaa-acc"]["seasons"][-1]
+        team = next(t for t in season["teams"] if t["roster"] == "1")
+        self.assertEqual(season["activity"]["tradesRank"], {"rank": 2, "denominator": 2})
+        self.assertEqual(team["activity"]["trades"], 0)
+        self.assertIsNone(team["activity"]["lineupChanges"])
+
+    def test_activity_counts_ordered_slot_changes_and_dedupes_conference_trade(self):
+        league_rows = pd.DataFrame([{"Year":"2025", "LeagueID":"lg", "LeagueName":"NCAA ACC",
+                                    "RosterPositions":"QB,WR,BN"}])
+        transactions = pd.DataFrame([
+            {"Year":"2025", "LeagueName":"NCAA ACC", "Status":"complete", "Type":"free_agent",
+             "RosterIDs":"[1]", "Adds":"{'p3': 1}", "Week":"4", "Created":"100"},
+            {"Year":"2025", "LeagueName":"NCAA ACC", "Status":"complete", "Type":"trade",
+             "RosterIDs":"[1, 2]", "Adds":"{}", "Week":"5", "Created":"200"},
+        ])
+        scores = pd.DataFrame([
+            {"LeagueYear":"2025", "league_id":"lg", "weekNum":str(w), "roster_id":"1",
+             "array_index":str(slot), "starter":player}
+            for w, players in ((1, ("a", "b")), (2, ("b", "a")), (3, ("b",)) )
+            for slot, player in enumerate(players, 1)
+        ])
+        with patch.object(C, "_read_many", side_effect=[league_rows, transactions, scores]), \
+             patch.object(C, "_read", return_value=pd.DataFrame()):
+            teams, years, conferences = C._activity_lookup()
+        team = teams[(2025, norm_league("NCAA ACC"), "1")]
+        other = teams[(2025, norm_league("NCAA ACC"), "2")]
+        conf = conferences[(2025, norm_league("NCAA ACC"))]
+        self.assertEqual(team["lineupChanges"], 2)
+        self.assertEqual(team["lastLineupChangeWeek"], 2)
+        self.assertEqual(team["freeAgentAdds"], 1)
+        self.assertEqual(team["lastTransactionWeek"], 5)
+        self.assertEqual(other["trades"], 1)
+        self.assertEqual(conf["trades"], 1)
+        self.assertEqual(conf["transactions"], 2)
+        self.assertEqual(conf["freeAgentAdds"], 1)
+        self.assertIn(2025, years)
 
 
 if __name__ == "__main__":

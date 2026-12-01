@@ -52,6 +52,7 @@ CSS = """
 .cf-team img{width:28px;height:28px;object-fit:contain}.cf-team a{color:inherit;text-decoration:none}.cf-team a:hover{text-decoration:underline}
 .cf-team.is-mine{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
 .cf-note{color:var(--mute);font-size:13px}.cf-empty{padding:14px;border:1px dashed var(--line);border-radius:8px;color:var(--mute)}
+.cf-activity-summary{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.cf-activity-summary span{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 .cf-games{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px;margin:10px 0}
 .cf-game{padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);min-width:0}
 .cf-game-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px;color:var(--mute);font-size:12px}
@@ -363,9 +364,166 @@ def _standings_rows():
     return result.drop_duplicates(["Year", "LeagueName", "RosterID"], keep="last")
 
 
+def _literal(value, fallback):
+    import ast
+    try:
+        return ast.literal_eval(value) if value else fallback
+    except (ValueError, SyntaxError, TypeError):
+        return fallback
+
+
+def _activity_lookup():
+    """Team-attributed transactions and observed finalized lineup changes.
+
+    Rows are keyed by (year, normalized conference, roster ID). Historical scores
+    are usable only when every configured starter slot is present in both adjacent
+    weeks; current data uses Sleeper's lineup_slot field. Missing coverage stays null.
+    """
+    league_rows = _read_many(("data/backfill/LeagueIDs_2019_2020.csv", "data/LeagueIDs_AllYears.csv"))
+    slot_counts = {}
+    for row in league_rows.to_dict("records"):
+        slots = [s for s in str(row.get("RosterPositions", "")).split(",") if s and s not in ("BN", "IR", "TAXI")]
+        if row.get("Year") and row.get("LeagueID") and slots:
+            slot_counts[(int(float(row["Year"])), str(row["LeagueID"]))] = len(slots)
+
+    metrics = {}
+    tx_files = ("data/backfill/Transactions_2019_2020.csv", "data/Transactions_Historic.csv", "data/Transactions_Season.csv")
+    tx = _read_many(tx_files)
+    if not tx.empty and {"Year", "LeagueName", "TransactionID"}.issubset(tx.columns):
+        tx["_eventKey"] = tx.apply(lambda row: (str(row["Year"]), norm_league(row["LeagueName"]), str(row["TransactionID"])), axis=1)
+        tx = tx.drop_duplicates("_eventKey", keep="last").drop(columns=["_eventKey"])
+    tx_coverage = set()
+    for year in sorted({int(float(v)) for v in tx.get("Year", pd.Series(dtype=str)).dropna().unique()}):
+        tx_coverage.add(year)
+    for row in tx.to_dict("records"):
+        if str(row.get("Status", "")).lower() != "complete":
+            continue
+        try:
+            year = int(float(row["Year"]))
+            roster_ids = _literal(row.get("RosterIDs"), [])
+            adds = _literal(row.get("Adds"), {})
+            involved = {rid(x) for x in roster_ids}
+            involved.update(rid(x) for x in adds.values())
+        except (ValueError, TypeError, KeyError):
+            continue
+        league = norm_league(row.get("LeagueName"))
+        typ = str(row.get("Type", "")).lower()
+        for roster in involved:
+            key = (year, league, roster)
+            item = metrics.setdefault(key, {"trades": 0, "transactions": 0, "waiverAdds": 0, "freeAgentAdds": 0,
+                                           "lastTransactionWeek": None, "lastTransactionAt": None})
+            item["transactions"] += 1
+            if typ == "trade":
+                item["trades"] += 1
+            elif typ == "waiver":
+                item["waiverAdds"] += sum(1 for target in adds.values() if rid(target) == roster)
+            elif typ == "free_agent":
+                item["freeAgentAdds"] += sum(1 for target in adds.values() if rid(target) == roster)
+            try:
+                week = int(float(row.get("Week")))
+                stamp = int(float(row.get("Created")))
+                previous_stamp = int(float(item["lastTransactionAt"])) if item["lastTransactionAt"] else None
+                if previous_stamp is None or stamp > previous_stamp:
+                    item["lastTransactionWeek"] = week
+                    item["lastTransactionAt"] = str(stamp)
+            except (ValueError, TypeError):
+                pass
+
+    # Conference totals use unique completed events and distinct player additions.
+    conference_totals = {}
+    for year in tx_coverage:
+        conference_totals[(year, "__coverage__")] = True
+    for row in tx.to_dict("records"):
+        if str(row.get("Status", "")).lower() != "complete":
+            continue
+        try:
+            year = int(float(row["Year"]))
+        except (ValueError, TypeError, KeyError):
+            continue
+        league = norm_league(row.get("LeagueName"))
+        item = conference_totals.setdefault((year, league), {"trades": 0, "transactions": 0,
+            "waiverAdds": 0, "freeAgentAdds": 0})
+        item["transactions"] += 1
+        typ = str(row.get("Type", "")).lower()
+        if typ == "trade":
+            item["trades"] += 1
+        adds = _literal(row.get("Adds"), {})
+        if typ == "waiver":
+            item["waiverAdds"] += len(adds)
+        elif typ == "free_agent":
+            item["freeAgentAdds"] += len(adds)
+    for row in league_rows.to_dict("records"):
+        try:
+            year = int(float(row.get("Year")))
+            if year in tx_coverage and row.get("LeagueName"):
+                conference_totals.setdefault((year, norm_league(row["LeagueName"])),
+                    {"trades": 0, "transactions": 0, "waiverAdds": 0, "freeAgentAdds": 0})
+        except (ValueError, TypeError):
+            continue
+
+    # Ordered finalized slots: source rows with absent/incomplete configured slots
+    # are unavailable, never treated as zero activity. Week 1 is a baseline only.
+    lineup_by_team = {}
+    historic = _read_many(("data/backfill/Scores_2019_2020.csv", "data/Scores_Historic.csv"))
+    current = _read("data/Scores_Season.csv")
+    if not historic.empty:
+        for row in historic.to_dict("records"):
+            try:
+                year, week = int(float(row["LeagueYear"])), int(float(row["weekNum"]))
+                league_id, roster = str(row["league_id"]), rid(row["roster_id"])
+                slot, player = int(float(row["array_index"])), str(row["starter"])
+            except (ValueError, TypeError, KeyError):
+                continue
+            expected = slot_counts.get((year, league_id))
+            if expected:
+                lineup_by_team.setdefault((year, league_id, roster), {}).setdefault(week, {})[slot] = player
+    if not current.empty:
+        for row in current.to_dict("records"):
+            try:
+                if str(row.get("is_starter", "")).lower() not in ("true", "1"):
+                    continue
+                year, week = int(float(row["LeagueYear"])), int(float(row["weekNum"]))
+                league_id, roster = str(row["league_id"]), rid(row["roster_id"])
+                slot, player = int(float(row["lineup_slot"])), str(row["player_id"])
+            except (ValueError, TypeError, KeyError):
+                continue
+            lineup_by_team.setdefault((year, league_id, roster), {}).setdefault(week, {})[slot] = player
+
+    # Map league ID to conference and configured number of slots.
+    lid_info = {}
+    for row in league_rows.to_dict("records"):
+        if row.get("Year") and row.get("LeagueID"):
+            lid_info[(int(float(row["Year"])), str(row["LeagueID"]))] = (norm_league(row.get("LeagueName")), slot_counts.get((int(float(row["Year"])), str(row["LeagueID"]))))
+    for (year, league_id, roster), weeks in lineup_by_team.items():
+        league, expected = lid_info.get((year, league_id), (None, None))
+        if not league or not expected:
+            continue
+        valid = {w: lineup for w, lineup in weeks.items() if len(lineup) == expected and set(lineup) == set(range(1, expected + 1))}
+        changes, changed_weeks, compared = 0, [], 0
+        for week in sorted(valid):
+            if week <= 1 or week - 1 not in valid:
+                continue
+            delta = sum(valid[week][slot] != valid[week - 1][slot] for slot in range(1, expected + 1))
+            compared += 1
+            if delta:
+                changes += delta
+                changed_weeks.append(week)
+        key = (year, league, roster)
+        item = metrics.setdefault(key, {})
+        item.update({"lineupChanges": changes if compared else None,
+                     "lastLineupChangeWeek": max(changed_weeks) if changed_weeks else None,
+                     "lineupChangeWeeks": len(changed_weeks), "lineupWeeksCompared": compared,
+                     "lineupCoverage": "available" if compared else "unavailable"})
+    # Populate explicit nulls for teams lacking a source row; the page distinguishes
+    # unavailable from confirmed zero using the coverage flags below.
+    return metrics, tx_coverage, conference_totals
+
+
+
+
 def build_payload(standings, current_year=None, ranks=None, max_points=None, trophy_counts=None,
                   display=None, colors=None, postseason=None, complete_postseason_years=None,
-                  conference_meta=None, current_members=None, all_seasons=None, matchups=None):
+                  conference_meta=None, current_members=None, all_seasons=None, matchups=None, activity=None):
     """Build the client contract; extracted for fixture-based regression tests."""
     ranks, max_points, trophy_counts = ranks or {}, max_points or {}, trophy_counts or {}
     display, colors = display or {}, colors or {}
@@ -373,6 +531,8 @@ def build_payload(standings, current_year=None, ranks=None, max_points=None, tro
     complete_postseason_years = complete_postseason_years or set()
     conference_meta, current_members = conference_meta or {}, current_members or {}
     matchups = matchups or {}
+    activity = activity or ({}, set(), {})
+    activity_teams, activity_tx_years, activity_conferences = activity
     years = sorted(int(y) for y in standings["Year"].dropna().unique()) if not standings.empty else []
     current_year = int(current_year if current_year is not None else (max(years) if years else lcfg.season()))
     groups = {}
@@ -409,6 +569,12 @@ def build_payload(standings, current_year=None, ranks=None, max_points=None, tro
             "ccgChampion": postseason.get((year, norm, roster), {}).get("ccgChampion", False),
             "href": f"team.html?league={quote(league_id)}&roster={quote(roster)}",
             "logo": logo, "bg": bg, "ink": ink,
+            "activity": ({"trades": 0, "transactions": 0, "waiverAdds": 0, "freeAgentAdds": 0,
+                          "lineupChanges": None, "lastLineupChangeWeek": None, "lineupChangeWeeks": None,
+                          "lastTransactionWeek": None, "lastTransactionAt": None,
+                          "transactionCoverage": "available" if year in activity_tx_years else "unavailable",
+                          "lineupCoverage": "unavailable"}
+                         | activity_teams.get((year, norm, roster), {})),
         })
     for norm, meta in conference_meta.items():
         group = groups.setdefault(norm, {"name": meta["name"], "leagueName": meta["leagueName"],
@@ -422,8 +588,48 @@ def build_payload(standings, current_year=None, ranks=None, max_points=None, tro
         seasons = []
         for year, teams in sorted(group["seasons"].items()):
             teams.sort(key=lambda t: (-t["wins"], -(t["winPct"] or 0), -(t["pf"] or 0), t["team"].casefold()))
+            totals = activity_conferences.get((year, norm))
+            activity_summary = None
+            if totals:
+                activity_summary = dict(totals)
+                for metric in ("trades", "transactions", "waiverAdds", "freeAgentAdds"):
+                    ranking = []
+                    for (other_year, other_conf), values in activity_conferences.items():
+                        if other_year == year and other_conf != "__coverage__" and metric in values:
+                            ranking.append((values[metric], other_conf))
+                    ranking.sort(key=lambda pair: pair[0], reverse=True)
+                    higher = sum(1 for value, _ in ranking if value > totals[metric])
+                    activity_summary[metric + "Rank"] = {"rank": higher + 1, "denominator": len(ranking)}
+                activity_summary["coverage"] = "available" if year in activity_tx_years else "unavailable"
+            lineup_teams = [t for t in teams if t.get("activity", {}).get("lineupCoverage") == "available"]
+            if activity_summary is None:
+                activity_summary = {"trades": None, "transactions": None, "waiverAdds": None, "freeAgentAdds": None,
+                                    "coverage": "available" if year in activity_tx_years else "unavailable"}
+            activity_summary["lineupChanges"] = (sum(t["activity"]["lineupChanges"] for t in lineup_teams)
+                                                  if len(lineup_teams) == len(teams) and teams else None)
+            activity_summary["lineupCoverage"] = "available" if activity_summary["lineupChanges"] is not None else "incomplete"
+            for metric in ("trades", "transactions", "waiverAdds", "freeAgentAdds", "lineupChanges"):
+                value = activity_summary.get(metric)
+                if value is None:
+                    activity_summary[metric + "Rank"] = None
+                    continue
+                if metric == "lineupChanges":
+                    candidates = []
+                    for other_norm, other_group in groups.items():
+                        other_teams = other_group["seasons"].get(year, [])
+                        lineups = [t.get("activity", {}) for t in other_teams]
+                        if lineups and all(a.get("lineupCoverage") == "available" for a in lineups):
+                            candidates.append(sum(a["lineupChanges"] for a in lineups))
+                    higher = sum(1 for candidate in candidates if candidate > value)
+                    activity_summary[metric + "Rank"] = {"rank": higher + 1, "denominator": len(candidates)} if candidates else None
+                elif totals:
+                    activity_summary[metric + "Rank"] = activity_summary.get(metric + "Rank")
+                else:
+                    activity_summary[metric + "Rank"] = None
+            activity_summary["lineupChangesPerTeam"] = (round(activity_summary["lineupChanges"] / len(teams), 2)
+                                                         if activity_summary["lineupChanges"] is not None and teams else None)
             seasons.append({"year": year, "members": len({t["roster"] for t in teams}), "teams": teams,
-                            "matchups": matchups.get((year, norm), [])})
+                            "matchups": matchups.get((year, norm), []), "activity": activity_summary})
         known_seasons = group.get("knownSeasons", sorted(group["seasons"]))
         active = current_year in known_seasons
         current = next((s for s in seasons if s["year"] == current_year), None)
@@ -453,7 +659,7 @@ def write_page(path=PAGE):
   <label for="cf-season">Season <select id="cf-season" aria-label="Season"></select></label>
 </div>
 <header class="cf-head" id="cf-head"><img id="cf-logo" alt="" hidden><div><div class="eyebrow" id="cf-eyebrow">Conference</div><h1 id="cf-name">Loading…</h1><div class="summary" id="cf-summary"></div></div></header>
-<nav class="cf-jump" aria-label="Conference page sections"><a href="#cf-standings">Standings</a><a href="#cf-matchups">Matchups</a></nav>
+<nav class="cf-jump" aria-label="Conference page sections"><a href="#cf-standings">Standings</a><a href="#cf-matchups">Matchups</a><a href="#cf-activity">Team activity</a></nav>
 <main id="cf-page" hidden>
   <section id="cf-standings"><h2>Regular-season standings</h2>
     <p class="cf-note" id="cf-standings-note"></p>
@@ -467,6 +673,11 @@ def write_page(path=PAGE):
     <p class="cf-note">Win % counts a tie as half a win. National rank is the latest available BotConsensus poll rank for that season. Max PF and lineup efficiency are shown only where the complete regular-season source data is available. Historical postseason results are shown when the season has complete recorded results.</p>
   </section>
   <section id="cf-matchups"><h2>Matchups</h2><p class="cf-note" id="cf-matchups-note">Loading matchups…</p><div class="cf-games" id="cf-games"></div></section>
+  <section id="cf-activity"><h2>Team activity and participation</h2>
+    <p class="cf-note" id="cf-activity-note"></p><div class="cf-activity-summary" id="cf-activity-summary"></div>
+    <div class="cf-table"><table id="cf-activity-table"><thead><tr><th data-sort="team"><button type="button">Team</button></th><th class="n" data-sort="trades"><button type="button">Trades</button></th><th class="n" data-sort="transactions"><button type="button">Transactions</button></th><th class="n" data-sort="waiverAdds"><button type="button">Waiver acquisitions</button></th><th class="n" data-sort="freeAgentAdds"><button type="button">Free-agent acquisitions</button></th><th class="n" data-sort="lineupChanges"><button type="button">Lineup slot changes</button></th><th data-sort="lineupChangeWeeks"><button type="button">Weeks with changes</button></th><th data-sort="lastLineupChangeWeek"><button type="button">Last lineup change</button></th><th data-sort="lastTransactionWeek"><button type="button">Last transaction</button></th></tr></thead><tbody></tbody></table></div>
+    <p class="cf-note">Activity follows conference roster ID. Team transactions count completed Sleeper events involving that team, including commissioner events; conference totals count each event once. Acquisition columns count added players in waiver and free-agent events, not drops. Last transaction week retains Sleeper's reported week (offseason activity is currently labeled Week 1). Lineup changes compare finalized ordered starter slots from consecutive weeks; Week 1 is the baseline. Missing or incomplete source coverage is shown as —, not zero.</p>
+  </section>
 </main>
 <p class="cf-empty" id="cf-error" role="status" hidden></p>
 </div>
@@ -490,13 +701,14 @@ def build(data_dir=DATA_DIR, page=PAGE):
     max_points = _max_points_lookup()
     postseason, complete_postseason_years = _postseason_lookup(standings)
     matchups = _matchup_history()
+    activity = _activity_lookup()
     display = _league_display()
     colors = _league_art()
     # Use the newest available standings year; in normal builds this is the current season.
     current_year = int(standings["Year"].max())
     index, pages = build_payload(standings, current_year, ranks, max_points, _trophy_summary(), display, colors,
                                  postseason, complete_postseason_years, conference_meta, current_members, all_seasons,
-                                 matchups)
+                                 matchups, activity)
     os.makedirs(data_dir, exist_ok=True)
     keep = {"index.json"}
     _write_json(os.path.join(data_dir, "index.json"), index)
