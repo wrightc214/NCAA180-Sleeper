@@ -164,7 +164,8 @@ def send(year, league_id, image, caption, *, token, intended_league=None, before
     return str(posted['message_id'])
 
 
-def save_post_state(records, message, path=POSTS):
+def save_post_state(records, message, path=None):
+    path = path or POSTS  # resolved at call time, so a test's monkeypatched POSTS is honored
     path.write_text(json.dumps(records, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     subprocess.run(["git", "add", str(path)], check=True)
     subprocess.run([
