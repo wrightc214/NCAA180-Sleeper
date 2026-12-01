@@ -149,6 +149,12 @@ class ConferencePageBrowser(unittest.TestCase):
         self.assertIn("fold", page.get_attribute("#cf-all-time", "class"))
         self.assertGreaterEqual(page.locator("#cf-all-time > .snap-btn").count(), 1)
         self.assertEqual(page.locator(".weeks a").filter(has_text="Conferences").count(), 0)
+        page.select_option("#cf-conference", "ncaa-pac-12")
+        page.wait_for_function("document.querySelector('#cf-name').textContent === 'Pac-12'")
+        self.assertEqual(page.locator("#cf-all-table tfoot [data-col='national']").inner_text(), "1")
+        page.select_option("#cf-all-start", "")
+        page.select_option("#cf-all-end", "")
+        self.assertEqual(page.locator("#cf-all-table tfoot [data-col='national']").inner_text(), "2")
 
 
 if __name__ == "__main__":

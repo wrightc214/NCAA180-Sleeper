@@ -168,9 +168,10 @@
     const rows = new Map();
     const nationalTitles = new Map();
     const short = String(DATA.conference.name || '').trim().toLowerCase();
+    const includedYears = new Set(seasons.map(s => String(s.year)));
     for (const t of uniqueTrophies(trophies)) {
       if (t.EventType === 'NationalTitle' && String(t.Conference || '').trim().toLowerCase() === short &&
-          ['Final','Complete','Completed',''].includes(t.Status)) {
+          includedYears.has(String(t.Season)) && ['Final','Complete','Completed',''].includes(t.Status)) {
         const k = String(t.RosterID || '');
         nationalTitles.set(k, (nationalTitles.get(k) || 0) + 1);
       }
