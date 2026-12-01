@@ -75,11 +75,11 @@ class TeamPageBrowser(unittest.TestCase):
                 self.assertTrue(p.is_visible("#tm-h2h table"))
                 self.assertGreaterEqual(p.locator("#tm-trophies figure.trophy").count(), 1)
                 self.assertGreaterEqual(p.locator("#tm-trophies article .snap-card-btn").count(), 1, "trophy Save image")
-                self.assertGreaterEqual(p.locator("details.tm-season").count(), 8)
-                self.assertEqual(p.locator("details.tm-season[open]").count(), 1)
-                self.assertEqual(p.get_attribute("details.tm-season[open]", "data-year"), str(json.loads(
+                self.assertGreaterEqual(p.locator("#tm-seasons details.tm-season").count(), 8)
+                self.assertEqual(p.locator("#tm-seasons details.tm-season[open]").count(), 1)
+                self.assertEqual(p.get_attribute("#tm-seasons details.tm-season[open]", "data-year"), str(json.loads(
                     (ROOT / "data/teams/index.json").read_text())["season"]))
-                self.assertIn("Fresno State", p.inner_text("details.tm-season[data-year='2021'] summary"))
+                self.assertIn("Fresno State", p.inner_text("#tm-seasons details.tm-season[data-year='2021'] summary"))
                 self.assertTrue(p.is_visible(".tm-draft li"))
                 self.assertTrue(p.is_visible("#tm-tx .tm-tx-item"))
                 self.assertEqual(p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth"), 0,
@@ -93,7 +93,47 @@ class TeamPageBrowser(unittest.TestCase):
                     os.makedirs(OUT, exist_ok=True)
                     p.screenshot(path=os.path.join(OUT, f"team-{tag}.png"), full_page=True)
 
-    def test_color_toggle_three_way(self):
+    def test_mobile_trophy_shelves_and_exports(self):
+        from PIL import Image
+
+        path = f"reports/team.html?league={league_id('NCAA PAC 12')}&roster=7"
+        for width in (320, 390):
+            with self.subTest(width=width):
+                p = self.open(path, width, "dark")
+                case = p.locator(".tm-trophies")
+                cards = case.locator("article")
+                self.assertEqual([label.strip() for label in cards.locator("header").all_text_contents()], [
+                    "2025 · National Championship", "2025 · Rose Bowl - Final Four",
+                    "2025 · Cotton Bowl - Elite 8",
+                    "2024 · Tangerine Bowl", "2021 · Holiday Bowl", "2025 · Dwight Fight",
+                    "2023 · Dwight Fight", "2022 · Dwight Fight",
+                ])
+                self.assertEqual(p.evaluate("NCAATrophy.eventLabel({EventType: 'NIT', Event: 'NIT'})"),
+                                 "Stagg Bowl - NIT Champ")
+                bounds = case.bounding_box()
+                feature, left, right = [cards.nth(i).bounding_box() for i in range(3)]
+                last = cards.last.bounding_box()
+                self.assertAlmostEqual(feature["width"], bounds["width"] - 2)
+                self.assertLess(feature["y"], left["y"])
+                self.assertEqual(left["y"], right["y"])
+                self.assertLess(left["x"], right["x"])
+                self.assertAlmostEqual(last["x"] + last["width"] / 2, bounds["x"] + bounds["width"] / 2)
+                self.assertTrue(case.evaluate("el => el.scrollWidth <= el.clientWidth"))
+                if width == 390:
+                    p.evaluate("Object.defineProperty(navigator, 'share', {value: undefined})")
+                    buttons = [p.locator("#tm-trophy-sec > .snap-btn"), cards.first.locator(".snap-card-btn")]
+                    heights = []
+                    for button in buttons:
+                        with p.expect_download() as saving:
+                            button.click()
+                        with Image.open(saving.value.path()) as png:
+                            self.assertEqual(png.format, "PNG")
+                            self.assertEqual(png.width, 800)
+                            heights.append(png.height)
+                    self.assertGreater(heights[0], heights[1])
+                p.close()
+
+    def test_color_modes_and_team_override(self):
         p = self.open(f"reports/team.html?league={league_id('NCAA PAC 12')}&roster=7", 390)
         self.assertIn("tm-c-full", p.get_attribute("body", "class"), "team colours by default")
         sec = "#tm-roster-sec"
@@ -103,6 +143,18 @@ class TeamPageBrowser(unittest.TestCase):
         self.assertEqual(chip, ["rgb(255, 198, 39)", "rgb(140, 29, 64)"], "season label inverted")
         head = p.evaluate("(()=>{const c=getComputedStyle(document.querySelector('.tm-head'));return [c.backgroundColor,c.color]})()")
         self.assertEqual(head, ["rgb(255, 198, 39)", "rgb(140, 29, 64)"], "header block inverted")
+        switch = p.get_by_role("switch", name="This team only")
+        switch.click()
+        self.assertEqual(switch.get_attribute("aria-checked"), "true")
+        p.get_by_role("radio", name="Team", exact=True).press("ArrowRight")
+        self.assertEqual(p.get_by_role("radio", name="Inverted").get_attribute("aria-checked"), "true")
+        self.assertEqual(bg(), "rgb(255, 198, 39)", "Inverted mode uses Arizona State gold")
+        p.reload()
+        p.wait_for_selector("body[data-ready]", state="attached")
+        self.assertIn("tm-c-inverted", p.get_attribute("body", "class"))
+        switch.click()
+        self.assertEqual(switch.get_attribute("aria-checked"), "false")
+        self.assertEqual(bg(), "rgb(140, 29, 64)", "switching off restores the global mode")
         p.click("#tm-colors [data-c=frame]")
         self.assertIn("tm-c-frame", p.get_attribute("body", "class"))
         self.assertEqual(p.evaluate("getComputedStyle(document.querySelector('.tm-head')).backgroundColor"), "rgb(140, 29, 64)",
@@ -115,6 +167,46 @@ class TeamPageBrowser(unittest.TestCase):
         self.assertEqual(p.get_attribute("#tm-colors [data-c=site]", "aria-checked"), "true")
         self.assertEqual(p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth"), 0)
         p.evaluate("localStorage.removeItem('ncaa180.teamColors')")
+
+    def test_overview_saves_a_png(self):
+        mw = league_id("NCAA MOUNTAIN WEST")
+        p = self.open(f"reports/team.html?league={mw}&roster=4")
+        p.evaluate("navigator.canShare = () => false")
+        save = p.locator("#tm-over-sec > button.snap-btn")
+        with p.expect_download(timeout=60000) as pending:
+            save.click()
+        download = pending.value
+        self.assertIn("Overview", download.suggested_filename)
+        self.assertEqual(download.path().read_bytes()[:8], bytes((137, 80, 78, 71, 13, 10, 26, 10)))
+
+    def test_head_to_head_separates_regular_and_postseason_records(self):
+        pac = league_id("NCAA PAC 12")
+        p = self.open(f"reports/team.html?league={pac}&roster=7", 390)
+        row = p.locator("#tm-h2h-t tbody tr").filter(has_text="California")
+        self.assertEqual(row.locator("td").nth(0).inner_text(), "California")
+        self.assertEqual(row.locator("td").nth(1).inner_text(), "3-5 (0-2)")
+        self.assertIn("postseason records in parentheses", p.locator("#tm-h2h-sec .note").inner_text())
+
+    def test_postseason_section_shows_latest_appearance_and_history(self):
+        pac = league_id("NCAA PAC 12")
+        p = self.open(f"reports/team.html?league={pac}&roster=7", 390)
+        section = p.locator("#tm-post-sec")
+        self.assertEqual(section.locator("h2").text_content(), "Postseason")
+        self.assertEqual(section.locator("details[open]").count(), 1)
+        years = section.locator("details").evaluate_all("items => items.map(item => Number(item.dataset.year))")
+        self.assertEqual(years, sorted(years, reverse=True))
+        self.assertEqual(section.locator("details[open]").get_attribute("data-year"), str(years[0]))
+        self.assertIn("National champion", section.locator("details[data-year='2025'] summary").inner_text())
+        self.assertGreater(section.locator("details[open] tbody tr.post").count(), 0)
+        self.assertEqual(section.locator("tbody tr.reg").count(), 0)
+        older = section.locator("details[data-year='2024']")
+        older.locator("summary").click()
+        self.assertIn("Tangerine Bowl", older.locator("tbody").inner_text())
+        p.evaluate("navigator.canShare = () => false")
+        with p.expect_download(timeout=60000) as pending:
+            section.locator("button.snap-btn").click()
+        self.assertIn("Postseason", pending.value.suggested_filename)
+        self.assertEqual(pending.value.path().read_bytes()[:8], bytes((137, 80, 78, 71, 13, 10, 26, 10)))
 
     def test_chart_hover_tooltip(self):
         p = self.open(f"reports/team.html?league={league_id('NCAA PAC 12')}&roster=7")
@@ -134,23 +226,61 @@ class TeamPageBrowser(unittest.TestCase):
         self.assertIn("roster=7", p.get_attribute(".tm-mine a", "href"))
         p.evaluate("localStorage.removeItem('ncaa180.push')")
 
-    def test_past_league_id_lands_on_this_season(self):
+    def test_override_survives_historical_url(self):
+        current = league_id("NCAA MOUNTAIN WEST")
         old = league_id("NCAA MOUNTAIN WEST", 2021)
-        p = self.open(f"reports/team.html?league={old}&roster=4")
+        p = self.open(f"reports/team.html?league={current}&roster=4")
+        p.get_by_role("switch", name="This team only").click()
+        p.get_by_role("radio", name="Inverted").click()
+        p.goto(self.base + f"reports/team.html?league={old}&roster=4")
+        p.wait_for_selector("body[data-ready]", state="attached")
         self.assertEqual(p.text_content(".tm-head h1"), "Air Force")
-        self.assertIn(f"league={league_id('NCAA MOUNTAIN WEST')}", p.url)
+        self.assertIn(f"league={current}", p.url)
+        self.assertIn("tm-c-inverted", p.get_attribute("body", "class"))
+        self.assertEqual(p.get_by_role("switch", name="This team only").get_attribute("aria-checked"), "true")
 
-    def test_standings_links_follow_dev_view(self):
+    def test_color_controls_and_neutral_tables_at_supported_widths(self):
+        teams = (("NCAA SEC", 11, "Alabama"), ("NCAA BIG 10", 11, "Iowa"), ("NCAA BIG 10", 12, "Michigan"))
+        for conference, roster, name in teams:
+            for width in (320, 390, 1280):
+                for theme in ("light", "dark"):
+                    with self.subTest(team=name, width=width, theme=theme):
+                        p = self.open(f"reports/team.html?league={league_id(conference)}&roster={roster}", width, theme)
+                        self.assertEqual(p.text_content(".tm-head h1"), name)
+                        radios = p.locator("#tm-colors [role=radio]")
+                        self.assertEqual(radios.all_text_contents(), ["Team", "Inverted", "Accent", "Site"])
+                        for radio in radios.all():
+                            radio.click()
+                            self.assertTrue(p.locator("#tm-colors").evaluate("el => el.scrollWidth <= el.clientWidth"))
+                            if radio.get_attribute("data-c") in ("full", "inverted"):
+                                self.assertTrue(p.locator("#tm-mgr table").evaluate("""el =>
+                                    getComputedStyle(el).backgroundColor ===
+                                    getComputedStyle(document.querySelector('.tm-chart')).backgroundColor
+                                """))
+                                contrast = p.locator("#tm-mgr-sec h2").evaluate(r"""el => {
+                                    const luminance = rgb => rgb.match(/\d+/g).map(Number)
+                                        .map(v => v / 255)
+                                        .map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+                                        .reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+                                    const a = luminance(getComputedStyle(el).color);
+                                    const b = luminance(getComputedStyle(el.parentElement).backgroundColor);
+                                    return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+                                }""")
+                                self.assertGreaterEqual(contrast, 4.5)
+                                self.assertTrue(p.locator(".tm-head img").evaluate("""el =>
+                                    el.getAttribute('src') === (document.body.classList.contains('tm-c-full')
+                                        ? el.dataset.logoInv : el.dataset.logo)
+                                """))
+                                p.wait_for_function("document.querySelector('.tm-head img')?.naturalWidth > 0")
+                        p.close()
+
+    def test_standings_links_are_public(self):
         p = self.open_plain("reports/standings-2021.html")
-        self.assertEqual(p.locator("a.team-link").count(), 0, "hidden-dev: no links for the public")
-        p.evaluate("NCAA180.menu.setDev(true)")  # the About page's Dev view switch
-        p.reload()
         p.wait_for_selector("a.team-link")
         link = p.locator("#t a.team-link", has_text="Fresno State").first
         link.click()
         p.wait_for_selector("body[data-ready]", state="attached")
         self.assertEqual(p.text_content(".tm-head h1"), "Air Force")
-        p.evaluate("NCAA180.menu.setDev(false)")
 
     def open_plain(self, path):
         p = self.browser.new_page(service_workers="block")
@@ -174,7 +304,7 @@ class TeamPageBrowser(unittest.TestCase):
         self.assertEqual(p.text_content(".tm-head h1"), "Ohio")
         self.assertIn("Defunct", p.inner_text(".tm-head"))
         self.assertEqual(p.locator("#tm-roster-sec").count(), 0, "no current-roster section")
-        self.assertEqual(p.get_attribute("details.tm-season[open]", "data-year"), "2019")
+        self.assertEqual(p.get_attribute("#tm-seasons details.tm-season[open]", "data-year"), "2019")
         self.assertGreaterEqual(p.locator("#tm-trophies figure.trophy").count(), 1)
         self.assertEqual(p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth"), 0)
         if OUT:

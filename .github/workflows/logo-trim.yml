@@ -1,4 +1,6 @@
 name: Validate logos and generate team glow
+
+# CW maintenance path: validate configured logos, then refresh generated team glow.
 on:
   push:
     branches: [main]

@@ -1,4 +1,4 @@
-"""Validate web logos without writing artwork."""
+"""Validate web logos without writing artwork (CW)."""
 import json
 from pathlib import Path
 import sys

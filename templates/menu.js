@@ -25,6 +25,7 @@
   var CSS = ":root{--dev:#a85f00}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--dev:#f0a63a}}:root[data-theme=dark]{--dev:#f0a63a}" +
     ".weeks a.n180-dev{border-style:dashed;border-color:var(--dev);color:var(--dev)}" +
     ".weeks a.n180-dev[aria-current]{background:var(--dev);border-color:var(--dev);color:var(--panel,#fff)}" +
+    "[data-dev-only][hidden]{display:none!important}.n180-dev-control{border-style:dashed!important;border-color:var(--dev)!important;color:var(--dev)!important}" +
     ".n180-devtag{font:700 9px/1 var(--num,sans-serif);letter-spacing:.06em;margin-left:5px;padding:1px 3px;border:1px solid currentColor;border-radius:2px;vertical-align:1px}" +
     ".n180-devbar{background:var(--dev);color:var(--panel,#fff);font:700 12px/1.2 var(--num,sans-serif);letter-spacing:.04em;text-align:center;padding:5px 8px;margin:0 0 8px;border-radius:3px}" +
     "@media print{.n180-devbar{display:none}}" +
@@ -37,9 +38,29 @@
   var colors = a11y.colors, access = a11y.access;
   var ACCESS_KEY = a11y.key;
   function devOn() { try { return localStorage.getItem(DEV_KEY) === "1"; } catch (e) { return false; } }
+  function syncDevControls() {
+    var controls = document.querySelectorAll("[data-dev-only]"), dev = devOn();
+    for (var i = 0; i < controls.length; i++) {
+      var control = controls[i];
+      control.hidden = !dev || control.getAttribute("data-dev-available") === "false";
+      control.classList.add("n180-dev-control");
+      if ((control.tagName === "BUTTON" || control.tagName === "A") && !control.querySelector(".n180-devtag")) {
+        var badge = document.createElement("span");
+        badge.className = "n180-devtag";
+        badge.textContent = "DEV";
+        control.appendChild(badge);
+      }
+    }
+  }
+  function devChanged() {
+    syncDevControls();
+    if (typeof window.CustomEvent === "function")
+      window.dispatchEvent(new window.CustomEvent("ncaa180:devchange", {detail:devOn()}));
+  }
   function setDev(on) {
     try { if (on) localStorage.setItem(DEV_KEY, "1"); else localStorage.removeItem(DEV_KEY); } catch (e) {}
     render(true);
+    devChanged();
   }
 
   // This page's file name; the home page (index.html) is the latest week's awards page.
@@ -156,7 +177,7 @@
   }
 
   // Sub-rows display directly below the page header, not between the main menu and the header
-  // (Chris, 2026-11-20). Pages keep writing the placeholders next to the main menu (site_common.menu_html);
+  // (CW, 2026-11-20). Pages keep writing the placeholders next to the main menu (site_common.menu_html);
   // this moves them after the <header> that follows them as a sibling, skipping only script/noscript/nav
   // and the dev bar. No such header: the row stays where it is. Order of several rows is kept.
   var SKIP = {SCRIPT: 1, NOSCRIPT: 1, NAV: 1, STYLE: 1, LINK: 1};
@@ -218,7 +239,7 @@
     }
   }
 
-  var api = {access:access, render: render, dev: devOn, setDev: setDev, data: D, colors: colors,
+  var api = {access:access, render: render, dev: devOn, setDev: setDev, syncDevControls:syncDevControls, data: D, colors: colors,
              mainModel: mainModel, rowModel: rowModel, needsBar: needsBar, headerAfter: headerAfter};
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }  // node tests
   window.NCAA180 = window.NCAA180 || {};
@@ -227,6 +248,7 @@
   window.NCAA180.access = access;
   // Keep open tabs on the same device in sync without touching unrelated storage keys.
   window.addEventListener("storage", function (e) {
+    if (e.key === DEV_KEY || e.key === null) devChanged();
     if (e.key === ACCESS_KEY || e.key === null) {
       access.apply();
       if (typeof window.CustomEvent === "function")
@@ -235,5 +257,6 @@
   });
   render(false);
   watchRows();
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { render(false); });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { render(false); syncDevControls(); });
+  else syncDevControls();
 })();

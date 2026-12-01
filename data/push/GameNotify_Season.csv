@@ -130,3 +130,13 @@ Year,Week,Key,Kind,At,Data
 2026,11,settled:w11-HBCU-3,settled,2026-11-24T20:22:33Z,"{""points"": [78.3, 82.2], ""winner"": ""HBCU:4"", ""flipped"": false}"
 2026,11,settled:w11-Ohio Valley-3,settled,2026-11-24T20:22:33Z,"{""points"": [120.8, 138.26], ""winner"": ""Ohio Valley:11"", ""flipped"": false}"
 2026,11,settled:w11-Big Ten-4,settled,2026-11-24T20:22:33Z,"{""points"": [120.68, 76.64], ""winner"": ""Big Ten:2"", ""flipped"": false}"
+2026,12,window:wed-2026-11-25,window,2026-11-27T14:19:38Z,
+2026,12,window:thu-2026-11-26,window,2026-11-27T14:19:38Z,
+2026,12,final:2026-CCG-1331775206619885568,final,2026-11-30T02:53:46Z,"{""teams"": [{""league_id"": ""1331775206619885568"", ""roster_id"": ""7"", ""slot"": ""Big East:7"", ""name"": ""Syracuse"", ""points"": 206.44}, {""league_id"": ""1331775206619885568"", ""roster_id"": ""4"", ""slot"": ""Big East:4"", ""name"": ""Pittsburgh"", ""points"": 133.72}], ""winner"": ""Big East:7"", ""label"": ""Big East championship""}"
+2026,12,window:fri-2026-11-27,window,2026-11-30T02:53:46Z,
+2026,12,window:sun-early,window,2026-11-30T02:53:46Z,
+2026,12,window:sun-late,window,2026-11-30T02:53:46Z,
+2026,12,final:2026-CCG-1331774544905510912,final,2026-11-30T04:24:12Z,"{""teams"": [{""league_id"": ""1331774544905510912"", ""roster_id"": ""10"", ""slot"": ""Ohio Valley:10"", ""name"": ""Monmouth"", ""points"": 154.6}, {""league_id"": ""1331774544905510912"", ""roster_id"": ""2"", ""slot"": ""Ohio Valley:2"", ""name"": ""ETSU"", ""points"": 121.96}], ""winner"": ""Ohio Valley:10"", ""label"": ""Ohio Valley championship""}"
+2026,12,final:2026-CCG-1331774915392577536,final,2026-11-30T04:24:12Z,"{""teams"": [{""league_id"": ""1331774915392577536"", ""roster_id"": ""12"", ""slot"": ""ACC:12"", ""name"": ""Clemson"", ""points"": 115.26}, {""league_id"": ""1331774915392577536"", ""roster_id"": ""3"", ""slot"": ""ACC:3"", ""name"": ""Georgia Tech"", ""points"": 157.34}], ""winner"": ""ACC:3"", ""label"": ""ACC championship""}"
+2026,12,window:sun-night,window,2026-11-30T04:24:12Z,
+2026,12,sunday,sunday,2026-11-30T04:24:12Z,

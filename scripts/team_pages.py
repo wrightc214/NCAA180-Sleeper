@@ -22,6 +22,7 @@ import datetime as dt
 import glob
 import html
 import json
+import math
 import os
 import re
 import sys
@@ -254,11 +255,15 @@ def season_records(m, std_from):
         if r.Outcome not in standard_results.RESULTS:
             continue
         d = out.setdefault((r.Y, r.Key), {"w": 0, "l": 0, "t": 0, "pf": 0.0, "pa": 0.0,
-                                          "pf_official": 0.0, "pa_official": 0.0, "games": 0})
+                                          "pf_official": 0.0, "pa_official": 0.0, "games": 0, "official_pf_complete": True})
         d[{"Win": "w", "Loss": "l", "Tie": "t"}[r.Outcome]] += 1
         d["pf"] += num(r.PointsFor)
         d["pa"] += num(r.PointsAgainst)
-        d["pf_official"] += num(r.PointsOfficial)
+        official_pf = num(r.PointsOfficial, None)
+        if official_pf is None or not math.isfinite(official_pf):
+            d["official_pf_complete"] = False
+        else:
+            d["pf_official"] += official_pf
         d["pa_official"] += num(r.PointsAgainstOfficial)
         d["games"] += 1
     for (y, _), d in out.items():
@@ -416,6 +421,8 @@ def postseason_summary(games):
 
 
 # ---- Trophies, drafts, transactions ---------------------------------------------------------------
+
+
 def trophies(lids):
     """{key: [ledger rows]} newest first, matched by that season's league (ID -> name) + roster."""
     out = {}
@@ -596,6 +603,9 @@ def max_points(m):
     """{(year, key): Max PF} over the regular-season weeks played: LineupWeeks_Historic 'Best' (finished seasons)
     and MaxPoints_Season (this season). Max PF is Sleeper's best possible lineup score."""
     played = {(r.Y, r.Key, r.W) for r in m.itertuples() if r.Outcome in standard_results.RESULTS}
+    weeks_by_team = {}
+    for year, key, week in played:
+        weeks_by_team.setdefault((year, key), set()).add(week)
     out = {}
     for path, col in ((LINEUP_WEEKS, "Best"), (MAXPTS, "MaxPoints")):
         if not os.path.exists(path):
@@ -603,8 +613,24 @@ def max_points(m):
         for r in read(path).to_dict("records"):
             k = (int(r["Year"]), season_key(r["LeagueName"], r["RosterID"]), int(num(r["Week"])))
             if k in played and str(r.get(col, "")).strip():
-                out[k[:2]] = out.get(k[:2], 0.0) + num(r[col])
-    return {k: round(v, 2) for k, v in out.items()}
+                value = pd.to_numeric(r[col], errors="coerce")
+                if pd.notna(value) and math.isfinite(value) and value >= 0:
+                    out[k] = float(value)
+    totals = {}
+    for (year, key), weeks in weeks_by_team.items():
+        if all((year, key, w) in out for w in weeks):
+            totals[(year, key)] = round(sum(out[(year, key, w)] for w in weeks), 2)
+    return totals
+
+
+def annual_efficiencies(records, maxpf):
+    """Mean of eligible team efficiencies, with one vote per team per season."""
+    by_year = {}
+    for (year, key), record in records.items():
+        maximum = maxpf.get((year, key), 0)
+        if maximum > 0 and record["official_pf_complete"]:
+            by_year.setdefault(year, []).append(100 * record["pf_official"] / maximum)
+    return {year: round(sum(values) / len(values), 1) for year, values in by_year.items()}
 
 
 def all_play(m):
@@ -641,7 +667,7 @@ def head_to_head(seasons, names_by_key):
     for s in seasons:
         for g in s["games"]:
             k = g.get("opp_key")
-            if not k or not g.get("res"):
+            if not k or not g.get("res") or "place" in g:
                 continue
             d = h.setdefault(k, {"key": k, "w": 0, "l": 0, "t": 0, "pf": 0.0, "pa": 0.0, "last": s["year"], "post": 0})
             d[{"W": "w", "L": "l", "T": "t"}[g["res"]]] += 1
@@ -663,14 +689,15 @@ def manager_history(seasons):
     Grouped by Sleeper user (owner ID) so a username change stays one manager."""
     out = {}
     for s in sorted(seasons, key=lambda s: s["year"]):
-        who = s.get("owner_id") or s.get("manager") or "Orphan"
-        d = out.setdefault(who, {"manager": s.get("manager") or "Orphan", "years": [], "w": 0, "l": 0, "t": 0,
-                                 "pw": 0, "pl": 0, "titles": 0})
+        who = s.get("owner_id") or s.get("manager") or "Unknown"
+        d = out.setdefault(who, {"manager": s.get("manager") or "Unknown", "years": [], "w": 0, "l": 0, "t": 0,
+                                 "pw": 0, "pl": 0, "appearances": 0, "titles": 0})
         d["manager"] = s.get("manager") or d["manager"]
         d["years"].append(s["year"])
         rec = s.get("record") or {}
         for k in ("w", "l", "t"):
             d[k] += rec.get(k, 0)
+        d["appearances"] += any(g["kind"] == "post" and "place" not in g for g in s["games"])
         for g in s["games"]:
             if g["kind"] == "post" and g.get("res") in ("W", "L"):
                 d["pw" if g["res"] == "W" else "pl"] += 1
@@ -867,6 +894,7 @@ def build(out_dir=OUT_DIR, page=PAGE):
     trophy_rows = trophies(lids)
     polls = poll_history(lids)
     maxpf = max_points(m)
+    league_eff = annual_efficiencies(records, maxpf)
     ap = all_play(m)
     values, first = roster_values()
     over = overview_sources(lids, cur, short)
@@ -928,7 +956,7 @@ def build(out_dir=OUT_DIR, page=PAGE):
                     rec["max"] = maxpf[(y, key)]
                 rec.update(ap.get((y, key), {}))
             pd_ = polls.get((y, key))
-            s = {"year": y, "name": nm, "manager": sd.get("manager", ""), "owner_id": sd.get("owner_id", ""),
+            s = {"year": y, "league_eff": league_eff.get(y), "name": nm, "manager": sd.get("manager", ""), "owner_id": sd.get("owner_id", ""),
                  "division": sd.get("division", ""),
                  "record": rec, "place": list(pl) if pl and rec else None,
                  "post": postseason_summary(post.get((y, key), [])), "games": games}
@@ -941,7 +969,7 @@ def build(out_dir=OUT_DIR, page=PAGE):
             seasons.append(s)
         if t["defunct"]:
             last = seasons[0] if seasons else {}
-            mgr = last.get("manager") or ""
+            mgr = last.get("manager") or "Unknown"
             data_now = {"record": None, "place": None, "rank": None, "of": None, "roster_groups": [],
                         "defunct": {"first": t["first"], "last": t["last"]}}
         else:
@@ -951,6 +979,9 @@ def build(out_dir=OUT_DIR, page=PAGE):
             owner_rows = rosters[(rosters["LeagueName"].map(norm_league) == lg) & (rosters["RosterID"].map(rid) == r)]
             if len(owner_rows):
                 mgr = owner_rows["OwnerName"].iloc[0] or mgr
+                if "OwnerID" in owner_rows and not owner_rows["OwnerID"].iloc[0]:
+                    mgr = "Orphan"
+            mgr = mgr or "Unknown"
             data_now = {"record": now.get("record"), "place": now.get("place"),
                         "rank": int(o["Playoff Rank"]) if o.get("Playoff Rank") else None, "of": len(overall) or None,
                         "roster_groups": current_roster(lg, r, rosters, names, cfg["position_order"], values, first),
@@ -1021,10 +1052,22 @@ CSS = """
 .tm-roster ul{list-style:none;margin:0;padding:0}
 .tm-roster li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
 .tm-roster li small{color:var(--mute);font-variant-numeric:tabular-nums}
-.tm-trophies{display:flex;flex-wrap:wrap;gap:12px}
-.tm-trophies article{border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden;width:min(200px,calc(50% - 6px))}
-.tm-trophies article>header{margin:0;padding:6px 8px;font-size:11px;font-weight:700;color:var(--mute);border-bottom:1px solid var(--line)}
-.tm-trophies .trophy{--tw:200px;width:100%}
+.tm-trophies{display:flex;flex-wrap:wrap;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.tm-trophy-card{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  width:25%;min-width:0;padding-top:10px;background:var(--panel);color:var(--ink)}
+.tm-trophy-card.tm-trophy-featured{width:100%}
+.tm-trophy-card .trophy{width:min(90%,180px)}
+.tm-trophy-featured .trophy{width:min(70%,230px)}
+.tm-trophy-card>header{box-sizing:border-box;display:block;width:100%;min-height:calc(2.6em + 16px);border:0;
+  border-top:2px solid var(--gold);margin:0;padding:6px 8px 8px;text-align:center;color:var(--ink);
+  font-size:12px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.tm-trophy-card[data-snap-card]>header:has(>.snap-card-btn){padding-right:32px}
+.tm-trophy-card .snap-card-btn{width:24px;height:24px;top:4px;right:4px}
+.snapwrap .tm-trophy-card .snap-card-btn{display:none}
+.snapwrap .tm-trophy-card[data-snap-card]>header:has(>.snap-card-btn){padding-right:8px}
+.snapwrap #tm-sections>.tm-trophy-card{width:100%}
+@media(max-width:640px){.tm-trophy-card{width:50%}}
+
 .tm-season{border:1px solid var(--line);border-radius:10px;margin:0 0 10px;background:var(--panel)}
 .tm-season>summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:10px 12px;cursor:pointer;font-weight:700}
 .tm-season>summary::-webkit-details-marker{display:none}
@@ -1098,8 +1141,11 @@ CSS = """
 .tm-chart .yl{font:12px var(--num,sans-serif);fill:var(--mute);text-anchor:end}
 .tm-chart .xl{font:12px var(--num,sans-serif);fill:var(--mute);text-anchor:middle}
 .tm-chart .el{font:600 12px var(--num,sans-serif);fill:var(--ink)}
-.tm-chart path.s1{fill:none;stroke:var(--s1);stroke-width:2}.tm-chart path.s2{fill:none;stroke:var(--s2);stroke-width:2}
-.tm-chart circle.s1{fill:var(--s1);stroke:var(--panel);stroke-width:2}.tm-chart circle.s2{fill:var(--s2);stroke:var(--panel);stroke-width:2}
+.tm-chart .series-line{fill:none;stroke-width:2}.tm-chart .series-line.s1{stroke:var(--s1)}.tm-chart .series-line.s2{stroke:var(--s2);stroke-dasharray:7 4}.tm-chart .series-line.s3{stroke:var(--s3);stroke-dasharray:2 4}.tm-chart .series-line.s4{stroke:var(--s4);stroke-dasharray:8 3 2 3}
+.tm-chart .series-marker{stroke:var(--panel);stroke-width:1}.tm-chart .series-marker.s1{fill:var(--s1)}.tm-chart .series-marker.s2{fill:var(--s2)}.tm-chart .series-marker.s3{fill:var(--s3)}.tm-chart .series-marker.s4{fill:var(--s4)}
+.tm-chart .tm-legend svg{display:inline-block;width:30px;height:14px;vertical-align:middle;margin-right:4px}.tm-legend{flex-wrap:wrap}
+#tm-sections tfoot td,.snapwrap section[id^="tm-"] tfoot td{font-weight:700;border-top:2px solid var(--line)}
+#tm-sections section.fold>h2{padding-right:70px}#tm-sections section.fold>.snap-btn{right:30px}
 .tm-chart .cross{stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3}
 .tm-chart .hit{fill:transparent;cursor:crosshair}
 .tm-legend{display:flex;gap:12px;font-size:12px;color:var(--ink);margin-bottom:2px}
@@ -1110,53 +1156,72 @@ CSS = """
 .tm-tip b,.tm-tip span{display:block}
 .tm-tbl summary{font-size:12px;color:var(--mute);cursor:pointer}
 .tm-tbl{overflow-x:auto;width:0;min-width:100%}
+.snapwrap .tm-scroll,.snapwrap .tm-tbl{overflow:visible;width:auto;min-width:0}
 .tm-tbl table{font-size:12px;border-collapse:collapse;margin-top:4px}
 .tm-tbl td,.tm-tbl th{padding:2px 8px;text-align:right;border-bottom:1px solid var(--line)}
 .tm-mine{grid-column:1/-1;margin-bottom:6px}
 .tm-mine a{border-width:2px;max-width:340px}
 .tm-mine.none p{margin:0;color:var(--mute)}
-/* ---- Team colours, three ways (toggle at the top; this device remembers): full = sections in team
+/* ---- Team colours, four ways (toggle at the top; this device remembers): full = sections in team
    colours (status marks in neutral pills, cards and charts on neutral panels); frame = team-coloured
    heading bars on a lightly tinted page; site = the site's own colours. --t1/--t1ink/--t2 come from
    the team file (bg / readable text / accent) via a <style> element so saved images keep them. */
-.tm-colors{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:12px;color:var(--mute)}
-.tm-colors [role=radiogroup]{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tm-colors{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;font-size:12px;color:var(--mute)}
+.tm-colors [role=radiogroup]{display:inline-flex;flex-wrap:wrap;max-width:100%;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .tm-colors button{font:700 12px var(--sans,sans-serif);padding:6px 10px;border:0;background:var(--panel);color:var(--ink);cursor:pointer}
 .tm-colors button+button{border-left:1px solid var(--line)}
 .tm-colors button[aria-checked=true]{background:var(--ink);color:var(--panel)}
+.tm-colors button:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+.tm-colors button[role=switch]{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px}
+.tm-colors button[hidden]{display:none}
+.tm-colors [role=switch]::before{content:"";width:26px;height:14px;border-radius:12px;border:1px solid currentColor;background:radial-gradient(circle at 7px 50%,currentColor 0 4px,transparent 5px)}
+.tm-colors [role=switch][aria-checked=true]::before{background:radial-gradient(circle at 19px 50%,currentColor 0 4px,transparent 5px)}
+@media(max-width:390px){.tm-colors button{padding:6px 7px}}
 /* frame */
 body.tm-c-frame,html:has(body.tm-c-frame){background:color-mix(in srgb,var(--t1) 9%,var(--bg))}
 body.tm-c-frame #tm-sections section{border-left:5px solid var(--t2)}
 body.tm-c-frame #tm-sections section>h2,body.tm-c-frame #tm-sections section .sec-h h2{background:var(--t1);color:var(--t1ink);margin:-1px -1px 10px;padding:8px 12px;border-radius:8px 8px 0 0}
 body.tm-c-frame .tm-chip{box-shadow:0 0 0 2px var(--t2)}
 body.tm-c-frame .tm-season[open]>summary{border-bottom:2px solid var(--t2)}
-/* full */
-body.tm-c-full,html:has(body.tm-c-full){background:color-mix(in srgb,var(--t1) 82%,#000)}
-body.tm-c-full nav.weeks a,body.tm-c-full nav.weeks button,body.tm-c-full .fold-all,body.tm-c-full .tm-colors{color:var(--t1ink)}
-body.tm-c-full nav.weeks a,body.tm-c-full nav.weeks button,body.tm-c-full .fold-all{border-color:color-mix(in srgb,var(--t1ink) 40%,transparent);background:transparent}
-body.tm-c-full #tm-sections section{background:var(--t1);color:var(--t1ink);border-color:var(--t2)}
-body.tm-c-full #tm-sections section h2,body.tm-c-full #tm-sections section h3,body.tm-c-full #tm-sections .tm-chart figcaption{color:var(--t2)}
-body.tm-c-full #tm-sections small,body.tm-c-full #tm-sections .note,body.tm-c-full #tm-sections .tm-season .sum,
-body.tm-c-full #tm-sections .tm-games tr td.wk,body.tm-c-full #tm-sections .tm-tbl-plain th,body.tm-c-full #tm-sections .tm-roster li small{color:color-mix(in srgb,var(--t1ink) 75%,transparent)}
-body.tm-c-full #tm-sections td,body.tm-c-full #tm-sections th,body.tm-c-full #tm-sections li{border-color:color-mix(in srgb,var(--t1ink) 18%,transparent)}
-body.tm-c-full #tm-sections .tm-season{background:color-mix(in srgb,var(--t1) 80%,#000);border-color:color-mix(in srgb,var(--t2) 50%,transparent);color:var(--t1ink)}
-body.tm-c-full #tm-sections .tm-games tr.post td{background:color-mix(in srgb,var(--t1) 65%,#000)}
-body.tm-c-full #tm-sections a.team-link,body.tm-c-full #tm-sections .tm-star{color:var(--t1ink)}
-body.tm-c-full .tm-res{background:var(--panel);border-radius:999px;padding:1px 7px}
+/* Shared full-bleed modes; surface tint moves toward readable foreground, preserving separation even for black ink. */
+body.tm-c-full{--tm-base:var(--t1);--tm-fg:var(--tm-full-text);--tm-heading:var(--tm-full-heading);--tm-header:var(--t1ink);--tm-header-text:var(--tm-inverted-text)}
+body.tm-c-inverted{--tm-base:var(--t1ink);--tm-fg:var(--tm-inverted-text);--tm-heading:var(--tm-inverted-heading);--tm-header:var(--t1);--tm-header-text:var(--tm-full-text)}
+body:is(.tm-c-full,.tm-c-inverted){--tm-surface:color-mix(in srgb,var(--tm-base) 94%,var(--tm-fg))}
+html:has(body:is(.tm-c-full,.tm-c-inverted)){background:var(--bg)}
+/* Full and Inverted */
+body:is(.tm-c-full,.tm-c-inverted){background:var(--tm-surface)}
+body:is(.tm-c-full,.tm-c-inverted) nav.weeks a,body:is(.tm-c-full,.tm-c-inverted) nav.weeks button,body:is(.tm-c-full,.tm-c-inverted) .fold-all,body:is(.tm-c-full,.tm-c-inverted) .tm-colors{color:var(--tm-fg)}
+body:is(.tm-c-full,.tm-c-inverted) nav.weeks a,body:is(.tm-c-full,.tm-c-inverted) nav.weeks button,body:is(.tm-c-full,.tm-c-inverted) .fold-all{border-color:color-mix(in srgb,var(--tm-fg) 40%,transparent);background:transparent}
+body:is(.tm-c-full,.tm-c-inverted) #tm-sections section{background:var(--tm-base);color:var(--tm-fg);border-color:var(--tm-heading)}
+body:is(.tm-c-full,.tm-c-inverted) #tm-sections section h2,body:is(.tm-c-full,.tm-c-inverted) #tm-sections section h3,body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-chart figcaption{color:var(--tm-heading)}
+body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-empty,
+body:is(.tm-c-full,.tm-c-inverted) #tm-sections small,body:is(.tm-c-full,.tm-c-inverted) #tm-sections .note,body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-season .sum,
+body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-games tr td.wk,body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-roster li small{color:var(--tm-fg)}
+body:is(.tm-c-full,.tm-c-inverted) #tm-sections td,body:is(.tm-c-full,.tm-c-inverted) #tm-sections th,body:is(.tm-c-full,.tm-c-inverted) #tm-sections li{border-color:color-mix(in srgb,var(--tm-fg) 18%,transparent)}
+body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-season{background:var(--tm-surface);border-color:color-mix(in srgb,var(--tm-heading) 50%,transparent);color:var(--tm-fg)}
+body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-games tr.post td{background:var(--tm-surface)}
+body:is(.tm-c-full,.tm-c-inverted) #tm-sections a.team-link,body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-star{color:var(--tm-fg)}
+body:is(.tm-c-full,.tm-c-inverted) .tm-res{background:var(--panel);border-radius:999px;padding:1px 7px}
 /* the header block and the season's name label: inverted so they stand off the team-coloured page */
-body.tm-c-full .tm-head{background:var(--team-ink);color:var(--team-bg)}
-body.tm-c-full .tm-chip{background:var(--chip-ink,var(--t1ink));color:var(--chip-bg,var(--t1))}
+body:is(.tm-c-full,.tm-c-inverted) .tm-head{background:var(--tm-header);color:var(--tm-header-text)}
+body.tm-c-full .tm-chip{background:var(--chip-ink,var(--tm-fg));color:var(--chip-bg,var(--tm-base))}
+body.tm-c-inverted .tm-chip{background:var(--chip-bg,var(--tm-base));color:var(--chip-ink,var(--tm-fg))}
 /* neutral islands: anything carrying status colours, grades, art or charts */
-body.tm-c-full #tm-sections .tm-ov,body.tm-c-full #tm-sections .tm-chart,body.tm-c-full #tm-sections .tm-trophies article,
-body.tm-c-full #tm-sections .tx-card,body.tm-c-full #tm-sections .tm-move{background:var(--panel);color:var(--ink);border-color:var(--line)}
-body.tm-c-full #tm-sections .tm-chart{padding:8px 10px;border:1px solid var(--line);border-radius:10px}
-body.tm-c-full #tm-sections .tm-ov small,body.tm-c-full #tm-sections .tm-ov .note,body.tm-c-full #tm-sections .tm-chart .note,
-body.tm-c-full #tm-sections .tm-chart small,body.tm-c-full #tm-sections .tx-card small{color:var(--mute)}
-body.tm-c-full #tm-sections .tm-ov h3,body.tm-c-full #tm-sections .tm-chart figcaption{color:var(--ink)}
-body.tm-c-full #tm-sections .tm-ov td,body.tm-c-full #tm-sections .tm-ov li,body.tm-c-full #tm-sections .tm-chart td{border-color:var(--line)}
-body.tm-c-full .tm-more{background:var(--panel);color:var(--ink)}
+body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-ov,body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-chart,body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-trophies article,
+body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-tbl-plain,
+body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tx-card,body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-move{background:var(--panel);color:var(--ink);border-color:var(--line)}
+body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-chart{padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-ov small,body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-ov .note,body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-chart .note,
+body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-chart small,body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tx-card small,
+body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-move small,body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-trophies article small{color:var(--mute)}
+body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-tbl-plain :is(th,small){color:var(--mute)}
+body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-tbl-plain a.team-link{color:inherit}
+body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-tbl-plain :is(td,th){border-color:var(--line)}
+body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-ov h3,body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-chart figcaption{color:var(--ink)}
+body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-ov td,body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-ov li,body:is(.tm-c-full,.tm-c-inverted) #tm-sections .tm-chart td{border-color:var(--line)}
+body:is(.tm-c-full,.tm-c-inverted) .tm-more{background:var(--panel);color:var(--ink)}
 @media(max-width:520px){.tm-head{padding:12px;gap:10px}.tm-head>div{text-align:left}
-.tm-head img{width:52px;height:52px}.tm-trophies article{width:calc(50% - 6px)}}
+.tm-head img{width:52px;height:52px}}
 """
 
 
@@ -1170,21 +1235,23 @@ def write_page(path=PAGE):
 <div id="tm-top"><header><div><div class="eyebrow">{html.escape(lcfg.brand())}</div><h1>Team</h1></div></header></div>
 <p class="tm-err" id="tm-error" hidden></p>
 <div class="tm-colors" id="tm-colors" hidden><span>Colors</span><span role="radiogroup" aria-label="Page colors">
-<button type="button" role="radio" data-c="full">Team</button><button type="button" role="radio" data-c="frame">Accent</button><button type="button" role="radio" data-c="site">Site</button></span></div>
+<button type="button" role="radio" data-c="full">Team</button><button type="button" role="radio" data-c="inverted">Inverted</button><button type="button" role="radio" data-c="frame">Accent</button><button type="button" role="radio" data-c="site">Site</button></span><button type="button" id="tm-color-override" role="switch" aria-checked="false" hidden>This team only</button></div>
 <div id="tm-sections" hidden>
 <section id="tm-over-sec"><h2>Overview</h2><div id="tm-over"></div></section>
 <section id="tm-mgr-sec"><h2>Managers</h2><div id="tm-mgr"></div></section>
 <section id="tm-roster-sec"><h2>Current roster</h2><div id="tm-roster"></div></section>
 <section id="tm-picks-sec"><h2>Draft picks</h2><div id="tm-picks"></div></section>
 <section id="tm-trophy-sec"><h2>Trophies</h2><div id="tm-trophies"></div></section>
-<section id="tm-season-sec" data-nosnap><h2>Season by season</h2><div id="tm-season-charts"></div><div id="tm-seasons"></div>
+<section id="tm-season-sec"><h2>Season by season</h2><div id="tm-season-charts"></div><div id="tm-seasons"></div>
 <p class="note" id="tm-season-note"></p></section>
+<section id="tm-post-sec"><h2>Postseason</h2><div id="tm-post"></div></section>
 <section id="tm-h2h-sec"><h2>Head to head</h2><div id="tm-h2h"></div></section>
 <section id="tm-draft-sec"><h2>Draft history</h2><div id="tm-drafts"></div></section>
 <section id="tm-tx-sec" data-nosnap><h2>Transactions</h2><div class="tm-tx" id="tm-tx"></div></section>
 </div>
 <section id="tm-picker" hidden><h2>Pick a team</h2><div class="tm-pick" id="tm-pick"></div></section>
 </div>
+<script id="tm-trophy-points" type="application/json">{json.dumps(TR.trophy_display_points())}</script>
 <script src="assets/trophy.js"></script><script src="assets/team-link.js"></script><script src="assets/team.js"></script>
 """
     out = page_head(f"Team · {lcfg.brand()}", css) + body + "</body></html>\n"

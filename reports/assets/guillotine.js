@@ -1,4 +1,4 @@
-/* Special Events → The Guillotine (Chris, 2026-11-14; claude/todo-guillotine.md).
+/* Special Events → The Guillotine (CW, 2026-11-14; claude/todo-guillotine.md).
    Every team still alive, sorted by live projection, with score, minutes left and the chance to survive
    the cut; the current and projected cut lines on top; eliminated teams (and the week they went) below.
    Data: data/scoreboard/<season>/guillotine.json (scripts/guillotine.py) for who is still alive and every
@@ -32,6 +32,21 @@
   const icon=t=>{const x=ident(t);return `<span class="team-icon" style="background:${esc(x.primary||'#14213a')}">${x.logo?`<img src="${esc(x.logo_forced||darkBg(x.primary)&&x.logo_dark||x.logo)}" alt="" onerror="this.hidden=true">`:''}</span>`;};
   let mine='';try{const m=window.NCAA180?.myTeam?.();if(m)mine=`${m.conf}:${m.roster}`;}catch(e){}
   const isMine=t=>mine&&`${index.leagues[lid(t)]?.label||''}:${t.r}`===mine;
+  const teamHex=value=>/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(value)
+    ? value.replace(/^#(.)(.)(.)$/,'#$1$1$2$2$3$3') : null;
+  const adjustInk=(color,background)=>window.NCAA180?.access?.adjust(color,background)||color;
+  function myRowStyle(t){
+    const team=ident(t),primary=teamHex(team.primary),secondary=teamHex(team.secondary);
+    const background=primary||'var(--accent)';
+    const ink=primary&&secondary?adjustInk(secondary,primary)
+      :primary?(darkBg(primary)?'#fff':'#000'):'var(--on-fill,#fff)';
+    const pillInk=adjustInk(secondary||primary||'#14213a','#ffffff');
+    return ` style="background:${background};color:${ink};--mute:${ink};--my-odds-ink:${pillInk};box-shadow:none;opacity:1"`;
+  }
+  const myLabel=' · <b>My Team</b>';
+  const resultMark=advanced=>advanced
+    ? '<strong aria-hidden="true" style="color:var(--good);background:var(--panel);border-radius:3px;padding:0 3px">✓</strong> '
+    : '<strong aria-hidden="true" style="color:var(--bad);background:var(--panel);border-radius:3px;padding:0 3px">×</strong> ';
   function nflGames(data){
     if(Number(data.season?.year)!==season||Number(data.week?.number)!==week||!data.events?.length)throw Error('NFL schedule does not match the selected week');
     const games={};mnf={on:false,crunch:false};
@@ -39,7 +54,7 @@
       const game={state:type.state,period:Number(st.period||0),clock:st.displayClock||'',kickoff:ev.date,id:ev.id};
       if(type.state==='post'&&!type.completed)game.state='unknown';
       if(type.state==='in'&&!/^\d+:\d\d$/.test(game.clock))throw Error('Live NFL clock unavailable');
-      // Monday Night Football in progress: the only time this page refreshes on its own (Chris, 2026-11-14).
+      // Monday Night Football in progress: the only time this page refreshes on its own (CW, 2026-11-14).
       const day=new Date(ev.date).toLocaleString('en-US',{timeZone:'America/New_York',weekday:'short'});
       if(type.state==='in'&&day==='Mon'){mnf.on=true;if(game.period>=4)mnf.crunch=true;}
       for(const comp of ev.competitions||[])for(const side of comp.competitors||[]){const a=side.team?.abbreviation;games[({WSH:'WAS',LA:'LAR',JAC:'JAX'})[a]||a]=game;}
@@ -86,7 +101,7 @@
     if(!out.length)return '';
     return `<details class="gl-out sec-d" open><summary><h3 class="sec">Eliminated <small>${out.length} team${out.length===1?'':'s'}</small></h3></summary>
       <div class="gl-table out-t"><div class="gl-h"><span></span><span>Team</span><span>Out</span><span>Score</span></div>
-      ${out.map(t=>`<div class="gl-r${isMine(t)?' mine':''}">${icon(t)}<span class="gl-t">${esc(ident(t).name)}<small>${esc(lname(lid(t)))} · ${esc(t.owner)}</small></span><span class="gl-w">${esc(wkName(t.out,true))}</span><span class="gl-n">${Number(t.scores[t.out]??0).toFixed(2)}</span></div>`).join('')}</div></details>`;
+      ${out.map(t=>`<div class="gl-r${isMine(t)?' mine':''}"${isMine(t)?myRowStyle(t):''}>${icon(t)}<span class="gl-t">${esc(ident(t).name)}<small>${esc(lname(lid(t)))} · ${esc(t.owner)}${isMine(t)?myLabel:''}</small></span><span class="gl-w">${isMine(t)?resultMark(false):''}${esc(wkName(t.out,true))}</span><span class="gl-n">${Number(t.scores[t.out]??0).toFixed(2)}</span></div>`).join('')}</div></details>`;
   }
   function liveRows(){
     const field=gd.status==='final'?[]:alive();
@@ -109,6 +124,20 @@
     const cur=started?G.cutLine(have.map(x=>x.m.actual),K):null,proj=G.cutLine(have.map(x=>x.proj),K);
     return {items,K,cur,proj,started,allFinal,missing:items.length-have.length};
   }
+  let sortColumn='projection',sortDirection=-1;
+  const scoreValue=x=>x.m&&(x.m.played||x.m.final)?x.m.actual:null;
+  const sortValues={
+    team:x=>ident(x.t).name,
+    score:scoreValue,
+    projection:x=>x.proj,
+    minutes:x=>x.m?Math.round(x.m.minutes):null,
+    odds:x=>x.odds,
+  };
+  function sortHeader(column,label){
+    const active=column===sortColumn;
+    const direction=sortDirection===1?'ascending':'descending';
+    return `<span><button type="button" data-gl-sort="${column}" aria-label="${label}${active?`, sorted ${direction}`:''}" style="font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit">${label}${active?` <span aria-hidden="true">${sortDirection===1?'↑':'↓'}</span>`:''}</button></span>`;
+  }
   function liveView(){
     const L=liveRows(),last=week>=gd.last_week,n=L.items.length;
     const label=last?'% to win':'% to survive';
@@ -117,18 +146,42 @@
       <div class="gl-k"><b>${L.K}</b><span>${last?'champion':'survive'}</span></div>
       <div class="gl-k"><b>${L.cur==null?'—':L.cur.toFixed(2)}</b><span>${last?'leading score':'current cut line'}</span></div>
       <div class="gl-k proj"><b>${L.proj==null?'—':L.proj.toFixed(1)}</b><span>${last?'projected winning score':'projected cut line'}</span></div></section>`;
-    let rows='',drawn=false;
+    const value=sortValues[sortColumn];
+    L.items.sort((a,b)=>{
+      const left=value(a),right=value(b);
+      if(left==null||right==null)return Number(left==null)-Number(right==null);
+      return sortDirection*(sortColumn==='team'?left.localeCompare(right):left-right);
+    });
+    const projectedCut=sortColumn==='projection';
+    const oddsCut=sortColumn==='odds';
+    const cut=last?null:projectedCut?L.proj:sortColumn==='score'?L.cur:oddsCut?50:null;
+    const cutLabel=cut==null?'':oddsCut?'50% to advance':projectedCut?`Projected cut · ${cut.toFixed(1)}`:`Current cut · ${cut.toFixed(2)}`;
+    let rows='',previousBelow=null,hasBubble=false;
     L.items.forEach(x=>{
-      if(!drawn&&!last&&L.proj!=null&&x.m&&x.proj<L.proj-G.EPS){rows+=`<div class="gl-cut" aria-hidden="true"><span>Projected cut · ${L.proj.toFixed(1)}</span></div>`;drawn=true;}
-      const m=x.m,cls=[m&&m.live?'live':'',isMine(x.t)?'mine':'',x.odds!=null&&x.odds>=20&&x.odds<=80?'bubble':''].filter(Boolean).join(' ');
-      rows+=`<div class="gl-r ${cls}">${icon(x.t)}<span class="gl-t">${esc(ident(x.t).name)}<small>${esc(lname(lid(x.t)))} · ${esc(x.t.owner)}${m?.incomplete?' · stats incomplete':''}</small></span>
+      const points=value(x);
+      if(cut!=null&&points!=null){
+        const below=points<cut-(oddsCut?0:G.EPS);
+        if(previousBelow!=null&&previousBelow!==below){
+          rows+=`<div class="gl-cut"><span>${cutLabel}</span></div>`;
+        }
+        previousBelow=below;
+      }
+      const bubble=x.odds!=null&&x.odds<50;
+      hasBubble ||= bubble;
+      const mineRow=isMine(x.t),m=x.m;
+      const warning=bubble&&mineRow?`<strong role="img" aria-label="Less than 50% chance to ${last?'win':'survive'}" style="color:var(--on-fill);background:var(--bad-fill);border-radius:3px;padding:0 2px">!</strong> `:'';
+      const oddsStyle=mineRow?' style="background:#fff;color:var(--my-odds-ink);border-radius:999px;padding:1px 3px;text-align:center;white-space:nowrap"'
+        :bubble?' style="background:var(--bad-soft);border-radius:4px"':'';
+      const cls=[m&&m.live?'live':'',mineRow?'mine':''].filter(Boolean).join(' ');
+      rows+=`<div class="gl-r ${cls}"${mineRow?myRowStyle(x.t):''}>${icon(x.t)}<span class="gl-t">${esc(ident(x.t).name)}<small>${esc(lname(lid(x.t)))} · ${esc(x.t.owner)}${mineRow?myLabel:''}${m?.incomplete?' · stats incomplete':''}</small></span>
         <span class="gl-n sc">${m&&(m.played||m.final)?m.actual.toFixed(2):'–'}</span><span class="gl-n pj">${m?x.proj.toFixed(1):'–'}</span>
-        <span class="gl-n mn">${m?Math.round(m.minutes):'–'}</span><span class="gl-n od">${esc(pct(x.odds))}</span></div>`;
+        <span class="gl-n mn">${m?Math.round(m.minutes):'–'}</span><span class="gl-n od"${oddsStyle}>${warning}${esc(pct(x.odds))}</span></div>`;
     });
     const state=L.allFinal?'Final · waiting for the weekly run to lock the cut':L.started?'Live':'Preview · Tuesday projections';
     const line=baseline?`<p class="gl-state">${esc(wkName(week))} · ${esc(state)}${L.missing?` · ${L.missing} team${L.missing===1?'':'s'} not loaded`:''}</p>`:'';
-    return `${head}${line}
-      <div class="gl-table live-t"><div class="gl-h"><span></span><span>Team</span><span>Score</span><span>${L.started&&!L.allFinal?'Live proj':'Proj'}</span><span>Min left</span><span>${label}</span></div>${rows}</div>`;
+    const legend=hasBubble?`<p class="gl-state">Shading or ! indicates less than a 50% chance to ${last?'win':'survive'}.</p>`:'';
+    return `${head}${line}${legend}
+      <div class="gl-table live-t"><div class="gl-h"><span></span>${sortHeader('team','Team')}${sortHeader('score','Score')}${sortHeader('projection',L.started&&!L.allFinal?'Live proj':'Proj')}${sortHeader('minutes','Min left')}${sortHeader('odds',label)}</div>${rows}</div>`;
   }
   function frozenView(w){
     const f=frozen(w),last=w>=gd.last_week;
@@ -137,12 +190,14 @@
     field.forEach(t=>{
       const through=last?t.status==='champion':t.out!==w,added=(t.added||[]).includes(w);
       if(!drawn&&!through&&!last){rows+=`<div class="gl-cut final" aria-hidden="true"><span>Cut line · ${Number(f.cutline).toFixed(2)}</span></div>`;drawn=true;}
-      rows+=`<div class="gl-r${through?'':' gone'}${isMine(t)?' mine':''}">${icon(t)}<span class="gl-t">${esc(ident(t).name)}<small>${esc(lname(lid(t)))} · ${esc(t.owner)}${added?' · added after stat corrections':''}</small></span><span class="gl-n sc">${t.scores[w].toFixed(2)}</span><span class="gl-w">${last?(t.status==='champion'?'Champion':t.status==='tied'?'Tied':''):through?'Survived':'Out'}</span></div>`;
+      const result=through?(last?'Champion':'Survived'):last&&t.status==='tied'?'Tied':t.out===w?'Out':'';
+      const mark=isMine(t)&&(through||result==='Out')?resultMark(through):'';
+      rows+=`<div class="gl-r${through?'':' gone'}${isMine(t)?' mine':''}"${isMine(t)?myRowStyle(t):''}>${icon(t)}<span class="gl-t">${esc(ident(t).name)}<small>${esc(lname(lid(t)))} · ${esc(t.owner)}${isMine(t)?myLabel:''}${added?' · added after stat corrections':''}</small></span><span class="gl-n sc">${t.scores[w].toFixed(2)}</span><span class="gl-w">${mark}${result}</span></div>`;
     });
     const head=`<section class="gl-head card"><div class="gl-k"><b>${f.field}</b><span>played</span></div><div class="gl-k"><b>${f.advanced}</b><span>${last?'champion':'survived'}</span></div><div class="gl-k"><b>${Number(f.cutline).toFixed(2)}</b><span>${last?'winning score':'cut line'}</span></div>${f.added?`<div class="gl-k"><b>${f.added}</b><span>added by stat corrections</span></div>`:''}</section>`;
     return `${head}<p class="gl-state">${esc(wkName(w))} · Final</p><div class="gl-table fz-t"><div class="gl-h"><span></span><span>Team</span><span>Score</span><span></span></div>${rows}</div>`;
   }
-  // Chris's logos: the round logo for the week on screen; the plain wordmark before the first week.
+  // CW's logos: the round logo for the week on screen; the plain wordmark before the first week.
   function logoFor(w){const L=gd.logos||{},src=L.weeks?.[String(w)]||L.wordmark||'';return src?'../'+src.split(' ').join('%20'):'';}
   function paint(){
     const lg=$('gl-logo'),src=logoFor(gd.status==='upcoming'&&!frozen(week)&&!baseline?null:week);
@@ -151,7 +206,9 @@
     if(gd.status==='upcoming'&&!baseline)body+=`<p class="gl-state">Starts ${esc(wkName(gd.first_week,true))}: all ${gd.entrants} teams. Projections appear here once that week's postseason games are set.</p>`;
     if(frozen(week))body+=frozenView(week);else if(week===liveWeek())body+=liveView();
     body+=outList()+rules();
+    const focusedSort=document.activeElement?.dataset.glSort;
     $('board').innerHTML=body;
+    if(focusedSort)$('board').querySelector(`[data-gl-sort="${focusedSort}"]`)?.focus({preventScroll:true});
   }
   // ---------- data ----------
   function schedule(){
@@ -204,6 +261,14 @@
     const want=Number(params.get('week'));
     const choices=[...(gd.weeks||[]).map(x=>x.week),liveWeek()].filter(Boolean);
     week=choices.includes(want)?want:liveWeek()||Math.max(...choices);
+    $('board').addEventListener('click',event=>{
+      const button=event.target.closest('button[data-gl-sort]');
+      if(!button)return;
+      const column=button.dataset.glSort;
+      sortDirection=column===sortColumn?-sortDirection:column==='team'?1:-1;
+      sortColumn=column;
+      paint();
+    });
     $('refresh').addEventListener('click',()=>{failures=0;refresh();});
     document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);timer=null;}else if(mnf.on)refresh();});
     await select();

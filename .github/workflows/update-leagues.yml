@@ -26,6 +26,10 @@ on:
     - cron: '30 9-23/2 * * TUE'
     - cron: '30 1-19/2 * * WED'
 
+concurrency:
+  group: weekly-league-update
+  cancel-in-progress: false
+
 jobs:
   gate:
     runs-on: ubuntu-latest
@@ -60,14 +64,14 @@ jobs:
 
       - name: Run selected script(s)
         env:
-          # standard_scores: red alert to Chris when standard scoring changes a winner
+          # standard_scores: red alert to CW when standard scoring changes a winner
           DISCORD_WEBHOOK_LM_PRIVATE_DATA: ${{ secrets.DISCORD_WEBHOOK_LM_PRIVATE_DATA }}
           # push_announce: web push (todo-pwa.md); missing = push skipped, nothing fails
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           PUSH_ADMIN_TOKEN: ${{ secrets.PUSH_ADMIN_TOKEN }}
           DISCORD_WEBHOOK_TEAM_STATS: ${{ secrets.DISCORD_WEBHOOK_TEAM_STATS }}
           ALLOW_ZERO_GAMES: ${{ github.event.inputs.allow_zero_games }}
-          DISCORD_CONTACT_ID: ${{ vars.DISCORD_CONTACT_ID }}  # bowl_projection_publish pings Chris
+          DISCORD_CONTACT_ID: ${{ vars.DISCORD_CONTACT_ID }}  # bowl_projection_publish pings CW discord
         run: |
           # Default to 'all' if no manual input was provided
           SCRIPT_TO_RUN="${{ github.event.inputs.script_to_run }}"
@@ -140,7 +144,7 @@ jobs:
           run poll_page           poll_page.py             all
           # Bowl projection (page + data only; images in a later step). Weeks from_week..last regular week.
           run bowl_projection       bowl_projection.py       all
-          # Release the STORED projection images to the league (after Chris approves the LM preview)
+          # Release the STORED projection images to the league (after CW approves the LM preview)
           run bowl_projection_publish "bowl_projection.py --publish"
           # Game of the Week for the next week (premier rule, odds, stakes incl. projected bubble). A manual pick wins.
           run game_of_the_week      game_of_the_week.py      all
@@ -154,7 +158,7 @@ jobs:
           run conference_championships conference_championships.py all
           # Selection Watch data (CCG week): no-op until the regular season is final and CCGs are paired.
           run selection_watch       selection_watch.py       all
-          # Real selection drafts (Chris approves: playoff_publish). No-ops until CCGs / seeding ballot exist;
+          # Real selection drafts (CW approves: playoff_publish). No-ops until CCGs / seeding ballot exist;
           # a new or changed draft is previewed to lm-private-data (Postseason review step).
           run playoff_field_draft   "playoff_field.py --auto" all
           run playoff_bracket_draft "playoff_bracket.py --auto" all
@@ -194,7 +198,7 @@ jobs:
           # Postseason - manual only
           run playoff_field            playoff_field.py
           run playoff_bracket          playoff_bracket.py
-          # Chris approves the field + seeds (draft previewed to lm-private-data), then: playoff_publish
+          # CW approves the field + seeds (draft previewed to lm-private-data), then: playoff_publish
           run playoff_publish          "playoff_field.py --publish"
           run playoff_publish          "playoff_bracket.py --publish"
           run bowls                    bowls.py
@@ -222,6 +226,40 @@ jobs:
         if: always()
         run: |
           if [ -f work/publish_blocked.txt ]; then echo "ok=false" >> "$GITHUB_OUTPUT"; cat work/publish_blocked.txt; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Build trophy ceremonies
+        id: ceremonies
+        if: always() && steps.pub.outputs.ok == 'true'
+        env:
+          DISCORD_WEBHOOK_AWARDS: ${{ secrets.DISCORD_WEBHOOK_AWARDS }}
+          DISCORD_WEBHOOK_TEAM_STATS: ${{ secrets.DISCORD_WEBHOOK_TEAM_STATS }}
+          EVENT_NAME: ${{ github.event_name }}
+          POST: ${{ github.event.inputs.post }}
+          SELECTED_SCRIPT: ${{ github.event.inputs.script_to_run }}
+        run: |
+          python scripts/trophy_ceremony.py || { echo "trophy_ceremony" >> /tmp/failed_scripts.txt; exit 1; }
+          if [ "$EVENT_NAME" = schedule ] || [ "$POST" = true ] || [ "$SELECTED_SCRIPT" = all ] || [ "$SELECTED_SCRIPT" = trophies ] || [ "$SELECTED_SCRIPT" = trophies_allow_changes ]; then
+            if [ -z "$(tr -d '[:space:]' < /tmp/failed_scripts.txt)" ]; then
+              python scripts/trophy_ceremony.py --check-post >> "$GITHUB_OUTPUT" || { echo "trophy_ceremony_post" >> /tmp/failed_scripts.txt; exit 1; }
+            fi
+          fi
+
+      - name: Render and announce trophy ceremonies
+        id: ceremony_post
+        if: steps.ceremonies.outputs.pending == 'true'
+        env:
+          DISCORD_WEBHOOK_AWARDS: ${{ secrets.DISCORD_WEBHOOK_AWARDS }}
+          DISCORD_WEBHOOK_TEAM_STATS: ${{ secrets.DISCORD_WEBHOOK_TEAM_STATS }}
+          DISCORD_CONTACT_ID: ${{ vars.DISCORD_CONTACT_ID }}
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps --only-shell chromium
+          python scripts/trophy_ceremony.py --post
+        # The retry gate reads failed_scripts; record dependency or posting failures alike.
+
+      - name: Record ceremony announcement failure
+        if: always() && steps.ceremony_post.outcome == 'failure'
+        run: echo "trophy_ceremony_post" >> /tmp/failed_scripts.txt
 
       # Image only when the latest week's numbers changed (or the template/no image yet).
       - name: Check if report image needs rendering
@@ -345,6 +383,7 @@ jobs:
           fi
 
       - name: Commit and push CSVs
+        id: publish_csvs
         if: always() && steps.pub.outputs.ok == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -352,6 +391,7 @@ jobs:
           git config --local user.name "github-actions[bot]"
           git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/*.csv
+          git add data/TrophyCeremonyPosts_Season.json 2>/dev/null || true
           git add data/trade-fit 2>/dev/null || true
           git add data/OrphanCard_Current.json 2>/dev/null || true
           git add data/scoreboard 2>/dev/null || true
@@ -368,6 +408,21 @@ jobs:
           git add reports/ || true
           git commit -m "Auto-update CSVs" || echo "No changes to commit"
           git push
+
+      - name: Send final CCG trophy notifications to Sleeper
+        id: sleeper_ccg_trophies
+        if: github.event_name == 'schedule' && github.ref == 'refs/heads/main' && steps.publish_csvs.outcome == 'success'
+        timeout-minutes: 20
+        env:
+          SLEEPER_SESSION_TOKEN: ${{ secrets.SLEEPER_SESSION_TOKEN }}
+        run: python -u scripts/sleeper_ccg_announcements.py --publish-scheduled --out "$RUNNER_TEMP/sleeper-ccg-trophies"
+
+      - name: Send Guillotine survivors to Sleeper
+        if: github.event_name == 'schedule' && github.ref == 'refs/heads/main' && steps.sleeper_ccg_trophies.outcome == 'success'
+        timeout-minutes: 20
+        env:
+          SLEEPER_SESSION_TOKEN: ${{ secrets.SLEEPER_SESSION_TOKEN }}
+        run: python -u scripts/sleeper_guillotine_survivors.py
 
       # Weekly Discord post: automatic on the scheduled weekly run, or manual with `post`.
       # Problems -> held, commissioner alerted privately instead.
@@ -409,7 +464,7 @@ jobs:
           DISCORD_WEBHOOK_LM_PRIVATE_DATA: ${{ secrets.DISCORD_WEBHOOK_LM_PRIVATE_DATA }}
         run: python scripts/poll_bot_cards.py --post
 
-      # Postseason drafts -> Chris for approval (lm-private-data only). Runs after any selection/draw
+      # Postseason drafts -> CW for approval (lm-private-data only). Runs after any selection/draw
       # script; lists every unpublished draft (field/seeds, bowls, NIT) and the script that approves it.
       - name: Postseason review to LM channel
         if: always() && (hashFiles('work/postseason_draft.new') != '' || contains(fromJSON('["playoff_field","playoff_bracket","bowls","bowls_redraw","nit","nit_redraw"]'), github.event.inputs.script_to_run))
@@ -423,7 +478,15 @@ jobs:
           python -m playwright install --only-shell chromium
           python scripts/postseason_preview.py --post
 
-      # Bowl projection -> league channel with the other weekly posts (Chris, 2026-11-03). Same gate as the
+      - name: Review published Sleeper matchups in the private LM channel
+        if: always() && !cancelled() && github.ref == 'refs/heads/main' && steps.publish_csvs.outcome == 'success' && (github.event_name == 'schedule' || contains(fromJSON('["playoff_publish","bowls_publish","nit_publish"]'), github.event.inputs.script_to_run))
+        continue-on-error: true
+        env:
+          DISCORD_WEBHOOK_LM_PRIVATE_DATA: ${{ secrets.DISCORD_WEBHOOK_LM_PRIVATE_DATA }}
+          DISCORD_CONTACT_ID: ${{ vars.DISCORD_CONTACT_ID }}
+        run: python scripts/sleeper_postseason_matchups.py --review
+
+      # Bowl projection -> league channel with the other weekly posts (CW, 2026-11-03). Same gate as the
       # weekly post: never when publishing is blocked or any script failed (the weekly post is held then too).
       - name: Post bowl projection to Discord
         if: always() && hashFiles('work/bowl_projection.built') != '' && steps.pub.outputs.ok == 'true' && ((github.event_name == 'schedule') || (github.event.inputs.post == 'true'))

@@ -1,4 +1,4 @@
-"""Glow versions of every team logo, for dark backgrounds.
+"""Glow versions of every team logo, for dark backgrounds (CW).
 
 Every normal logo in assets/logos/teams gets a copy with a thin white glow around it in
 assets/logos/teams/glow-dark/<Team>.png. On a dark background pages use, in order:

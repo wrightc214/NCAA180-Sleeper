@@ -72,7 +72,7 @@ footer{font-size:12px;color:var(--mute)}
 .totop:hover,.totop:focus-visible{opacity:1}
 .totop[hidden]{display:none}
 @media print{.totop{display:none}}
-/* team logos on dark backgrounds (Chris, 2026-11-12): dark alt, else the glow file (site_common.logo_info) */@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .tl-d{display:none!important}}:root[data-theme="light"] .tl-d{display:none!important}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tl-hd{display:none!important}}:root[data-theme="dark"] .tl-hd{display:none!important}
+/* team logos on dark backgrounds (CW, 2026-11-12): dark alt, else the glow file (site_common.logo_info) */@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .tl-d{display:none!important}}:root[data-theme="light"] .tl-d{display:none!important}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tl-hd{display:none!important}}:root[data-theme="dark"] .tl-hd{display:none!important}
 </style>
 <style>
 .sw-page{grid-template-columns:minmax(0,1fr)}
@@ -192,7 +192,7 @@ footer{font-size:12px;color:var(--mute)}
 <div id="sw-content" hidden>
 <p id="sw-whatif-banner" class="sw-whatif-banner" role="status" hidden></p>
 <div class="sw-top"><div class="sw-actions">
-<button id="sw-collapse" type="button">Collapse all</button><button id="sw-refresh" type="button">Refresh</button><button id="sw-discord-draft" type="button" hidden>Save Discord draft</button></div>
+<button id="sw-collapse" type="button">Collapse all</button><button id="sw-refresh" type="button">Refresh</button><button id="sw-discord-draft" type="button" data-dev-only data-dev-available="false" hidden disabled>Save Discord draft</button></div>
 <span id="sw-updated" class="sw-progress">Loading…</span></div>
 <details id="sw-status-section" class="sw-section" open><summary>Status <button class="sw-save" type="button" data-save="sw-status-section">Save image</button></summary><div id="sw-status" class="sw-status" aria-live="polite">Loading selection data…</div></details>
 <details id="sw-board" class="sw-section" open><summary>Steal Board <button class="sw-save" type="button" data-save="sw-board">Save image</button></summary>

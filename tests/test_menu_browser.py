@@ -67,12 +67,12 @@ class MenuBrowser(unittest.TestCase):
         pg = self.page("special.html")
         special = pg.inner_text('nav.weeks.sub[data-row="special"]')
         self.assertIn("The Guillotine", special)
-        self.assertIn("Dwight Fight", special)  # public since 889a0a0 (Chris, Nov 24)
+        self.assertIn("Dwight Fight", special)  # public since 889a0a0 (CW, Nov 24)
         self.assertEqual(pg.locator('nav.weeks.sub[data-row="special"] img').count(), 2)
         pg.close()
 
     def test_sub_rows_below_header(self):
-        # Chris, 2026-11-20: sub-rows display directly below the page header, in their original order.
+        # CW, 2026-11-20: sub-rows display directly below the page header, in their original order.
         for name, labels in (("week-05.html", ["Seasons", "Weeks"]), ("standings.html", ["Seasons"]),
                              ("poll-how.html", ["Poll pages"]), ("special.html", ["Special events", "Seasons"]),  # Seasons = guillotine-seasons (hidden unless Dev)
                              ("ccg-race.html", ["Selection Watch pages"]), ("selection-watch.html", ["Selection Watch pages"])):
@@ -113,8 +113,43 @@ class MenuBrowser(unittest.TestCase):
         self.assertEqual(self.errors, [])
         pg.close()
 
+    def test_shared_dev_only_controls(self):
+        pg = self.page("about.html")
+        pg.add_style_tag(content="button { display:inline-flex!important }")
+        pg.evaluate("""() => {
+          const button = document.createElement('button');
+          button.id = 'shared-dev-control';
+          button.dataset.devOnly = '';
+          button.dataset.devAvailable = 'true';
+          button.hidden = true;
+          button.textContent = 'Run preview';
+          document.body.appendChild(button);
+          NCAA180.menu.syncDevControls();
+        }""")
+        control = pg.locator("#shared-dev-control")
+        self.assertTrue(control.is_hidden())
+        self.assertEqual(control.evaluate("el => getComputedStyle(el).display"), "none")
+        control.evaluate("el => el.focus()")
+        self.assertNotEqual(pg.evaluate("document.activeElement.id"), "shared-dev-control")
+
+        pg.evaluate("NCAA180.menu.setDev(true)")
+        self.assertTrue(control.is_visible())
+        self.assertIn("DEV", control.inner_text())
+        self.assertEqual(control.locator(".n180-devtag").inner_text(), "DEV")
+        self.assertEqual(control.evaluate("el => el.classList.contains('n180-dev-control')"), True)
+        self.assertEqual(control.evaluate("el => getComputedStyle(el).borderTopStyle"), "dashed")
+
+        control.evaluate("el => { el.dataset.devAvailable = 'false'; NCAA180.menu.syncDevControls(); }")
+        self.assertTrue(control.is_hidden())
+        control.evaluate("el => { el.dataset.devAvailable = 'true'; NCAA180.menu.syncDevControls(); }")
+        self.assertTrue(control.is_visible())
+        pg.evaluate("NCAA180.menu.setDev(false)")
+        self.assertTrue(control.is_hidden())
+        self.assertEqual(self.errors, [])
+        pg.close()
+
     def test_guillotine_replay(self):
-        # 2025 replay (Chris, 2026-11-24): Dev-only page; public viewers never see the Seasons row.
+        # 2025 replay (CW, 2026-11-24): Dev-only page; public viewers never see the Seasons row.
         pg = self.page("special.html")
         self.assertTrue(pg.locator('nav.weeks.sub[data-row="guillotine-seasons"]').is_hidden())
         pg.evaluate("localStorage.setItem('ncaa180.dev','1')")
