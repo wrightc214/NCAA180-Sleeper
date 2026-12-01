@@ -140,3 +140,6 @@ Year,Week,Key,Kind,At,Data
 2026,12,final:2026-CCG-1331774915392577536,final,2026-11-30T04:24:12Z,"{""teams"": [{""league_id"": ""1331774915392577536"", ""roster_id"": ""12"", ""slot"": ""ACC:12"", ""name"": ""Clemson"", ""points"": 115.26}, {""league_id"": ""1331774915392577536"", ""roster_id"": ""3"", ""slot"": ""ACC:3"", ""name"": ""Georgia Tech"", ""points"": 157.34}], ""winner"": ""ACC:3"", ""label"": ""ACC championship""}"
 2026,12,window:sun-night,window,2026-11-30T04:24:12Z,
 2026,12,sunday,sunday,2026-11-30T04:24:12Z,
+2026,12,settled:2026-CCG-1331775206619885568,settled,2026-12-01T23:14:43Z,"{""points"": [206.44, 133.72], ""winner"": ""Big East:7"", ""flipped"": false}"
+2026,12,settled:2026-CCG-1331774544905510912,settled,2026-12-01T23:14:43Z,"{""points"": [154.6, 121.96], ""winner"": ""Ohio Valley:10"", ""flipped"": false}"
+2026,12,settled:2026-CCG-1331774915392577536,settled,2026-12-01T23:14:43Z,"{""points"": [115.26, 157.34], ""winner"": ""ACC:3"", ""flipped"": false}"

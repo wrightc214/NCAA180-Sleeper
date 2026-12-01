@@ -398,5 +398,15 @@
     "href": "ceremony-2025-17.html",
     "inline": false,
     "digest": "9a2fbdc872b505a232241baf0caa4e6d997f0b42f7cf67c255e3bda9c515b024"
+  },
+  {
+    "year": 2026,
+    "week": 12,
+    "label": "CCG",
+    "heading": "Conference Championships",
+    "key": "2026-12",
+    "href": "ceremony-2026-12.html",
+    "inline": false,
+    "digest": "826869eda2cb4221f85ba7447cb260cff6ce1adc9978ab0ce59861b597a8d80b"
   }
 ]

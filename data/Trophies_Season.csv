@@ -1,1 +1,16 @@
 Season,EventType,Event,Round,Team,Conference,LeagueID,RosterID,ManagerUserID,ManagerName,ArtKey,Status,Source
+2026,CCG,ACC Championship,,Georgia Tech,ACC,1331774915392577536,3,870105403659309056,spendawg,assets/trophies/conferences/ACC.png,Final,Postseason_Season.csv
+2026,CCG,Big 12 Championship,,Baylor,Big 12,1331774880181399552,5,464117743042424832,robertlouis7,assets/trophies/conferences/Big 12.png,Final,Postseason_Season.csv
+2026,CCG,Big East Championship,,Syracuse,Big East,1331775206619885568,7,456159345906806784,CodeKhaos,assets/trophies/conferences/Big East.png,Final,Postseason_Season.csv
+2026,CCG,Big Sky Championship,,William & Mary,Big Sky,1316899756005412864,3,449327253101211648,Beastchewy15,assets/trophies/conferences/Big Sky.png,Final,Postseason_Season.csv
+2026,CCG,Big Ten Championship,,Iowa,Big Ten,1316899936696016896,11,471056290550902784,Schuflakka,assets/trophies/conferences/Big Ten.png,Final,Postseason_Season.csv
+2026,CCG,CUSA Championship,,Middle Tennessee State,CUSA,1331774695346823168,7,81535409754357760,arandrea,assets/trophies/conferences/CUSA.png,Final,Postseason_Season.csv
+2026,CCG,HBCU Championship,,North Carolina A&T,HBCU,1331774630620332032,1,471427194132885504,PhantomXX,assets/trophies/conferences/HBCU.png,Final,Postseason_Season.csv
+2026,CCG,Ivy Championship,,Brown,Ivy,1331774741488369664,1,470912510262767616,FlynnD,assets/trophies/conferences/Ivy.png,Final,Postseason_Season.csv
+2026,CCG,Mountain West Championship,,BYU,Mountain West,1331774599196585984,6,837430327189295104,KlondikeBar,assets/trophies/conferences/Mountain West.png,Final,Postseason_Season.csv
+2026,CCG,Ohio Valley Championship,,Monmouth,Ohio Valley,1331774544905510912,10,594242128851296256,edgeofdefeat,assets/trophies/conferences/Ohio Valley.png,Final,Postseason_Season.csv
+2026,CCG,Pac-12 Championship,,Washington State,Pac-12,1331775106527006720,4,477666723663704064,chzhead412,assets/trophies/conferences/Pac-12.png,Final,Postseason_Season.csv
+2026,CCG,Pioneer Championship,,UT Martin,Pioneer,1331774804222545920,11,325873712534421504,FatPat1251,assets/trophies/conferences/Pioneer.png,Final,Postseason_Season.csv
+2026,CCG,SEC Championship,,Kentucky,SEC,1331775170712444928,8,970737030692937728,Stumpy44,assets/trophies/conferences/SEC.png,Final,Postseason_Season.csv
+2026,CCG,Sun Belt Championship,,Southern Miss,Sun Belt,1331774846710849536,9,380128482900062208,denvermanning,assets/trophies/conferences/Sun Belt.png,Final,Postseason_Season.csv
+2026,CCG,Wild Championship,,Montana,Wild,1331774454493122560,1,457579310098673664,LanceBoneau,assets/trophies/conferences/Wild.png,Final,Postseason_Season.csv
