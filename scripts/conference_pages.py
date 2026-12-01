@@ -31,6 +31,13 @@ STANDING_FILES = (
 RANK_FILES = ("data/Poll_Historic.csv", "data/Poll_Season.csv")
 PAGE = "reports/conference.html"
 DATA_DIR = "reports/data/conferences"
+NAV_CONFIG = "config/nav.json"
+# Active event snapshots are exposed only when their own public Event sub-row is visible.
+ACTIVE_EVENT_NAV_HREF = {
+    "guillotine.json": "special.html",
+    "dwight.json": "dwight-fight.html",
+    "champions-league.json": "cl-standings.html",
+}
 
 CSS = """
 .cf-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:10px 0}
@@ -404,16 +411,32 @@ def _regular_matchup_stats(matchups):
     return out
 
 
-def _active_event_lookup():
-    """Current special-event participation, keyed by season and conference.
+def _active_event_lookup(nav_path=NAV_CONFIG, feed_glob="data/scoreboard/*/*.json"):
+    """Current visible special-event participation, keyed by season and conference.
 
-    Event feeds already publish team/roster identity. These summaries intentionally
-    omit manager names and retain the source status wording for commissioners.
+    Each feed must map to its own public item in config/nav.json rows.special. Missing
+    nav items fail closed. Event feeds publish team/roster identity; manager names are
+    intentionally omitted.
     """
+    try:
+        with open(nav_path, encoding="utf-8") as f:
+            nav = json.load(f)
+        items = nav.get("rows", {}).get("special", {}).get("items", [])
+        nav_by_href = {str(item.get("href")): item for item in items if isinstance(item, dict)}
+    except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
+        print(f"WARNING: cannot read special-event visibility from {nav_path}: {exc}; event feeds excluded")
+        nav_by_href = {}
     out = {}
-    for path in sorted(glob.glob("data/scoreboard/*/*.json")):
+    for path in sorted(glob.glob(feed_glob)):
         filename = os.path.basename(path).lower()
-        if filename not in ("guillotine.json", "dwight.json", "champions-league.json"):
+        href = ACTIVE_EVENT_NAV_HREF.get(filename)
+        if href is None:
+            continue
+        nav_item = nav_by_href.get(href)
+        if nav_item is None:
+            print(f"WARNING: active event feed {filename} has no matching special nav item ({href}); excluded")
+            continue
+        if nav_item.get("state", "visible") != "visible":
             continue
         try:
             with open(path, encoding="utf-8") as f:

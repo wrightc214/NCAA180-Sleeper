@@ -1,5 +1,9 @@
 import sys
 import unittest
+import contextlib
+import io
+import json
+import tempfile
 from unittest.mock import patch
 from pathlib import Path
 
@@ -89,8 +93,55 @@ class ConferencePayloadTests(unittest.TestCase):
         lookup = C._active_event_lookup()
         acc = lookup.get((2026, norm_league("NCAA ACC")), [])
         self.assertTrue(any(event["name"] == "The Guillotine" for event in acc))
+        self.assertFalse(any(event["name"] == "Triad Cup" for events in lookup.values() for event in events))
+        self.assertFalse(any(event["name"] == "Champions League" for events in lookup.values() for event in events))
         self.assertTrue(all("team" in event and "roster" in event for event in acc))
         self.assertTrue(all("manager" not in event and "owner" not in event for event in acc))
+
+    def _write_event_fixture(self, root, filename, payload):
+        folder = Path(root) / "2026"
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / filename
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        return str(Path(root) / "*" / "*.json")
+
+    def test_active_event_visibility_uses_each_matching_nav_item(self):
+        with tempfile.TemporaryDirectory() as root:
+            feed_glob = self._write_event_fixture(root, "guillotine.json", {
+                "season": 2026, "teams": [{"league": "NCAA ACC", "r": "1", "team": "ACC Team"}],
+            })
+            self._write_event_fixture(root, "dwight.json", {
+                "season": 2026, "entrants": [{"league": "NCAA ACC", "roster_id": "2", "team": "ACC Team 2"}],
+            })
+            self._write_event_fixture(root, "champions-league.json", {
+                "season": 2026, "cup_name": "Triad Cup", "teams": [{"league": "NCAA ACC", "roster": "3", "team": "ACC Team 3"}],
+            })
+            nav_path = Path(root) / "nav.json"
+            nav_path.write_text(json.dumps({"rows": {"special": {"items": [
+                {"href": "special.html"},
+                {"href": "dwight-fight.html", "state": "hidden-dev"},
+                {"href": "cl-standings.html", "state": "visible"},
+            ]}}}), encoding="utf-8")
+
+            lookup = C._active_event_lookup(str(nav_path), feed_glob)
+
+        events = [event for rows in lookup.values() for event in rows]
+        self.assertEqual({event["name"] for event in events}, {"The Guillotine", "Triad Cup"})
+        self.assertFalse(any(event["name"] == "Dwight Fight" for event in events))
+
+    def test_active_event_feed_without_nav_item_fails_closed_and_warns(self):
+        with tempfile.TemporaryDirectory() as root:
+            feed_glob = self._write_event_fixture(root, "dwight.json", {
+                "season": 2026, "entrants": [{"league": "NCAA ACC", "roster_id": "2", "team": "ACC Team 2"}],
+            })
+            nav_path = Path(root) / "nav.json"
+            nav_path.write_text(json.dumps({"rows": {"special": {"items": []}}}), encoding="utf-8")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                lookup = C._active_event_lookup(str(nav_path), feed_glob)
+
+        self.assertEqual(lookup, {})
+        self.assertIn("dwight.json", output.getvalue())
 
     def test_active_events_are_attached_to_their_season_payload(self):
         acc = norm_league("NCAA ACC")
