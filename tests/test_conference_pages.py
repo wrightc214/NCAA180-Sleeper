@@ -85,6 +85,32 @@ class ConferencePayloadTests(unittest.TestCase):
         self.assertEqual(cross_conference["a"]["team"], "Clemson")
         self.assertEqual(cross_conference["b"]["team"], "Kansas State")
 
+    def test_active_event_feed_is_team_attributed_and_conference_filtered(self):
+        lookup = C._active_event_lookup()
+        acc = lookup.get((2026, norm_league("NCAA ACC")), [])
+        self.assertTrue(any(event["name"] == "The Guillotine" for event in acc))
+        self.assertTrue(all("team" in event and "roster" in event for event in acc))
+        self.assertTrue(all("manager" not in event and "owner" not in event for event in acc))
+
+    def test_active_events_are_attached_to_their_season_payload(self):
+        acc = norm_league("NCAA ACC")
+        marker = [{"name":"Example event", "status":"active", "roster":"1", "team":"ACC team", "detail":"Alive"}]
+        _, pages = C.build_payload(self.rows, current_year=2026, active_events={(2025,acc):marker})
+        season = next(s for s in pages["ncaa-acc"]["seasons"] if s["year"] == 2025)
+        self.assertEqual(season["activeEvents"], marker)
+
+    def test_regular_matchup_results_override_legacy_full_season_standings(self):
+        acc = norm_league("NCAA ACC")
+        games = [{"kind":"regular", "winner":"A", "a":{"conferenceKey":acc,"roster":"1","team":"A","score":120},
+                  "b":{"conferenceKey":acc,"roster":"2","team":"B","score":110}},
+                 {"kind":"regular", "winner":"B", "a":{"conferenceKey":acc,"roster":"1","team":"A","score":100},
+                  "b":{"conferenceKey":acc,"roster":"2","team":"B","score":130}}]
+        _, pages = C.build_payload(self.rows, current_year=2026, matchups={(2025,acc):games})
+        teams = next(s for s in pages["ncaa-acc"]["seasons"] if s["year"]==2025)["teams"]
+        first = next(t for t in teams if t["roster"]=="1")
+        self.assertEqual((first["wins"],first["losses"],first["record"]),(1,1,"1–1"))
+        self.assertEqual((first["pf"],first["pa"]),(220.0,240.0))
+
     def test_current_season_and_membership_do_not_depend_on_standings_existing(self):
         acc_key = norm_league("NCAA ACC")
         new_key = norm_league("NCAA NEW CONFERENCE")

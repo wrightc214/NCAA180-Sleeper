@@ -7,6 +7,7 @@ later sections can extend the same payload without creating per-conference pages
 Run after standings.py and team_pages.py.
 """
 import csv
+import glob
 import json
 import os
 import re
@@ -63,6 +64,20 @@ CSS = """
 .cf-swing{border-top:1px solid var(--line);margin-top:8px;padding-top:7px;font-size:12px;color:var(--mute)}
 .cf-swing-value{display:block}.cf-swing-value .up{color:var(--good,#1a7f37)}.cf-swing-value .down{color:var(--bad,#b42318)}
 .cf-game-link{display:inline-block;margin-top:7px;font-size:12px;font-weight:700;color:var(--accent)}
+.cf-all-controls{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:10px 0}
+.cf-all-controls label{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700}
+.cf-all-controls select{max-width:150px;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+.cf-all-columns{padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--panel)}
+.cf-all-columns label{display:inline-flex;gap:5px;align-items:center;margin:4px 8px 4px 0;font-size:12px}
+.cf-total{font-weight:700;background:var(--panel)}
+.cf-active-events{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;margin:10px 0}
+.cf-event{padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.cf-event h3{margin:0 0 4px;font:700 20px var(--disp)}
+.cf-event ul{padding-left:20px;margin:8px 0 0}.cf-event li{margin:4px 0}
+.cf-trophy-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px;border-bottom:1px solid var(--line)}
+.cf-trophy-row figure{margin:0}.cf-trophy-meta{font-size:13px}.cf-trophy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cf-ccg-feature{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);margin:10px 0}
+.cf-ccg-feature figure{margin:0}.cf-matrix-note{font-size:12px;color:var(--mute)}
 @media(max-width:640px){.cf-head img{width:52px;height:52px}.cf-table th,.cf-table td{padding:7px 8px}}
 """
 
@@ -289,6 +304,10 @@ def _matchup_history():
         regular = current
     seen = set()
     if not regular.empty:
+        # Match the Team and Managers pages: scores are standardized for comparison
+        # across eras while historical outcomes before the approved cutoff stay as played.
+        import standard_results
+        regular = standard_results.apply(regular)
         regular = regular[regular.get("IsRegularSeason", pd.Series(dtype=str)).astype(str).str.lower().isin(("true", "1"))]
         for row in regular.to_dict("records"):
             year = int(float(row["Year"]))
@@ -349,6 +368,102 @@ def _matchup_history():
             key = (g["kind"], g["week"], g["label"], (g.get("a") or {}).get("team"), (g.get("b") or {}).get("team"))
             unique.setdefault(key, g)
         games[:] = sorted(unique.values(), key=lambda g: (g["week"], g["kind"], g["label"], (g.get("a") or {}).get("team", "")))
+    return out
+
+
+def _regular_matchup_stats(matchups):
+    """Regular-season record and points from the existing matchup history.
+
+    Some 2019–2020 standings exports contain the full-season result rather than only
+    regular-season games. The matchup feed is the source of truth for this page's
+    regular-season view and keeps postseason games out of that row.
+    """
+    out = {}
+    for (year, _conference), games in matchups.items():
+        for game in games:
+            if game.get("kind") != "regular" or not game.get("a") or not game.get("b"):
+                continue
+            a, b = game["a"], game["b"]
+            for side, opponent in ((a, b), (b, a)):
+                key = (year, norm_league(side.get("conferenceKey") or side.get("league")), rid(side.get("roster")))
+                stats = out.setdefault(key, {"wins": 0, "losses": 0, "ties": 0, "pf": 0.0, "pa": 0.0, "games": 0})
+                score, against = _number(side.get("score")), _number(opponent.get("score"))
+                if score is None or against is None:
+                    continue
+                winner = str(game.get("winner") or "").strip().casefold()
+                if winner:
+                    result = "wins" if winner == str(side.get("team") or "").strip().casefold() else "losses"
+                else:
+                    result = "wins" if score > against else "losses" if score < against else "ties"
+                stats[result] += 1
+                stats["pf"] += score
+                stats["pa"] += against
+                stats["games"] += 1
+    for stats in out.values():
+        stats["pf"], stats["pa"] = round(stats["pf"], 2), round(stats["pa"], 2)
+    return out
+
+
+def _active_event_lookup():
+    """Current special-event participation, keyed by season and conference.
+
+    Event feeds already publish team/roster identity. These summaries intentionally
+    omit manager names and retain the source status wording for commissioners.
+    """
+    out = {}
+    for path in sorted(glob.glob("data/scoreboard/*/*.json")):
+        filename = os.path.basename(path).lower()
+        if filename not in ("guillotine.json", "dwight.json", "champions-league.json"):
+            continue
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+            year = int(data.get("season") or os.path.basename(os.path.dirname(path)))
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            continue
+        if filename == "guillotine.json":
+            name = data.get("name") or "The Guillotine"
+            status = data.get("status") or "Status unavailable"
+            entrants = data.get("teams") or []
+            for entrant in entrants:
+                league = str(entrant.get("league") or "").strip()
+                roster = rid(entrant.get("r"))
+                if not league or not roster:
+                    continue
+                team_status = str(entrant.get("status") or "Status unavailable")
+                detail = (f"Eliminated after Week {entrant['out']}" if entrant.get("out") is not None
+                          else team_status.replace("_", " ").title())
+                record = {"name": name, "status": status, "roster": roster,
+                          "team": entrant.get("team") or f"Roster {roster}", "detail": detail}
+                out.setdefault((year, norm_league(league)), []).append(record)
+        elif filename == "dwight.json":
+            name = data.get("name") or "Dwight Fight"
+            status = data.get("status") or "Status unavailable"
+            for entrant in data.get("entrants") or []:
+                league = str(entrant.get("league") or "").strip()
+                roster = rid(entrant.get("roster_id"))
+                if not league or not roster:
+                    continue
+                record = {"name": name, "status": status, "roster": roster,
+                          "team": entrant.get("team") or f"Roster {roster}",
+                          "detail": f"Seed {entrant['seed']}" if entrant.get("seed") is not None else "Entered"}
+                out.setdefault((year, norm_league(league)), []).append(record)
+        else:
+            name = data.get("cup_name") or data.get("name") or "Champions League"
+            status = data.get("status") or "Status unavailable"
+            seeds = {str(row.get("seed")): row for row in data.get("standings") or []}
+            for entrant in data.get("teams") or []:
+                league = str(entrant.get("league_name") or entrant.get("league") or "").strip()
+                roster = rid(entrant.get("roster") or entrant.get("r"))
+                if not league or not roster:
+                    continue
+                rank = seeds.get(str(entrant.get("seed")), {}).get("rank")
+                detail = str(entrant.get("route") or "Qualified")
+                if rank is not None:
+                    detail += f" · {rank}{'th' if int(rank) % 100 in (11, 12, 13) else {1:'st',2:'nd',3:'rd'}.get(int(rank) % 10, 'th')}"
+                record = {"name": name, "status": status, "roster": roster,
+                          "team": entrant.get("team") or f"Roster {roster}", "detail": detail}
+                out.setdefault((year, norm_league(league)), []).append(record)
     return out
 
 
@@ -523,7 +638,8 @@ def _activity_lookup():
 
 def build_payload(standings, current_year=None, ranks=None, max_points=None, trophy_counts=None,
                   display=None, colors=None, postseason=None, complete_postseason_years=None,
-                  conference_meta=None, current_members=None, all_seasons=None, matchups=None, activity=None):
+                  conference_meta=None, current_members=None, all_seasons=None, matchups=None, activity=None,
+                  active_events=None):
     """Build the client contract; extracted for fixture-based regression tests."""
     ranks, max_points, trophy_counts = ranks or {}, max_points or {}, trophy_counts or {}
     display, colors = display or {}, colors or {}
@@ -531,8 +647,10 @@ def build_payload(standings, current_year=None, ranks=None, max_points=None, tro
     complete_postseason_years = complete_postseason_years or set()
     conference_meta, current_members = conference_meta or {}, current_members or {}
     matchups = matchups or {}
+    active_events = active_events or {}
     activity = activity or ({}, set(), {})
     activity_teams, activity_tx_years, activity_conferences = activity
+    regular_stats = _regular_matchup_stats(matchups)
     years = sorted(int(y) for y in standings["Year"].dropna().unique()) if not standings.empty else []
     current_year = int(current_year if current_year is not None else (max(years) if years else lcfg.season()))
     groups = {}
@@ -548,8 +666,12 @@ def build_payload(standings, current_year=None, ranks=None, max_points=None, tro
         team = tn.season_name(year, league_name, roster) or str(row.get("Team") or f"{short} roster {roster}").strip()
         wins, losses, ties = (_number(row.get(k)) for k in ("Wins", "Losses", "Ties"))
         wins, losses, ties = wins or 0, losses or 0, ties or 0
-        games = wins + losses + ties
         pf, pa = _number(row.get("PointsFor")), _number(row.get("PointsAgainst"))
+        regular = regular_stats.get((year, norm, roster))
+        if regular and regular["games"]:
+            wins, losses, ties = regular["wins"], regular["losses"], regular["ties"]
+            pf, pa = regular["pf"], regular["pa"]
+        games = wins + losses + ties
         maxpf = max_points.get((year, norm, roster))
         identity = team_identity(team)
         bg, ink, logo = identity["bg"], identity["ink"], identity["logo"]
@@ -629,7 +751,8 @@ def build_payload(standings, current_year=None, ranks=None, max_points=None, tro
             activity_summary["lineupChangesPerTeam"] = (round(activity_summary["lineupChanges"] / len(teams), 2)
                                                          if activity_summary["lineupChanges"] is not None and teams else None)
             seasons.append({"year": year, "members": len({t["roster"] for t in teams}), "teams": teams,
-                            "matchups": matchups.get((year, norm), []), "activity": activity_summary})
+                            "matchups": matchups.get((year, norm), []), "activity": activity_summary,
+                            "activeEvents": active_events.get((year, norm), [])})
         known_seasons = group.get("knownSeasons", sorted(group["seasons"]))
         active = current_year in known_seasons
         current = next((s for s in seasons if s["year"] == current_year), None)
@@ -651,6 +774,8 @@ def _write_json(path, data):
 
 
 def write_page(path=PAGE):
+    import trophies as TR
+    css = CSS + TR.CSS
     body = f"""
 <div class="wrap">
 {menu_html("conference")}
@@ -659,7 +784,7 @@ def write_page(path=PAGE):
   <label for="cf-season">Season <select id="cf-season" aria-label="Season"></select></label>
 </div>
 <header class="cf-head" id="cf-head"><img id="cf-logo" alt="" hidden><div><div class="eyebrow" id="cf-eyebrow">Conference</div><h1 id="cf-name">Loading…</h1><div class="summary" id="cf-summary"></div></div></header>
-<nav class="cf-jump" aria-label="Conference page sections"><a href="#cf-standings">Standings</a><a href="#cf-matchups">Matchups</a><a href="#cf-activity">Team activity</a></nav>
+<nav class="cf-jump" aria-label="Conference page sections"><a href="#cf-standings">Standings</a><a href="#cf-matchups">Matchups</a><a href="#cf-events">Active events</a><a href="#cf-activity">Team activity</a><a href="#cf-all-time">All-time standings</a><a href="#cf-trophies">Trophy case</a><a href="#cf-ccg-history">Championship history</a></nav>
 <main id="cf-page" hidden>
   <section id="cf-standings"><h2>Regular-season standings</h2>
     <p class="cf-note" id="cf-standings-note"></p>
@@ -678,16 +803,38 @@ def write_page(path=PAGE):
     <div class="cf-table"><table id="cf-activity-table"><thead><tr><th data-sort="team"><button type="button">Team</button></th><th class="n" data-sort="trades"><button type="button">Trades</button></th><th class="n" data-sort="transactions"><button type="button">Transactions</button></th><th class="n" data-sort="waiverAdds"><button type="button">Waiver acquisitions</button></th><th class="n" data-sort="freeAgentAdds"><button type="button">Free-agent acquisitions</button></th><th class="n" data-sort="lineupChanges"><button type="button">Lineup slot changes</button></th><th data-sort="lineupChangeWeeks"><button type="button">Weeks with changes</button></th><th data-sort="lastLineupChangeWeek"><button type="button">Last lineup change</button></th><th data-sort="lastTransactionWeek"><button type="button">Last transaction</button></th></tr></thead><tbody></tbody></table></div>
     <p class="cf-note">Activity follows conference roster ID. Team transactions count completed Sleeper events involving that team, including commissioner events; conference totals count each event once. Acquisition columns count added players in waiver and free-agent events, not drops. Last transaction week retains Sleeper's reported week (offseason activity is currently labeled Week 1). Lineup changes compare finalized ordered starter slots from consecutive weeks; Week 1 is the baseline. Missing or incomplete source coverage is shown as —, not zero.</p>
   </section>
+  <section id="cf-events" hidden><h2>Active events</h2><p class="cf-note" id="cf-events-note"></p><div class="cf-active-events" id="cf-active-events"></div></section>
+  <section id="cf-all-time"><h2>All-time team standings</h2>
+    <p class="cf-note" id="cf-all-time-note"></p>
+    <div class="cf-all-controls"><label>From <select id="cf-all-start"></select></label><label>Through <select id="cf-all-end"></select></label>
+      <details class="cf-all-columns"><summary>Optional columns</summary><div id="cf-all-column-options"></div></details>
+    </div>
+    <div class="cf-table"><table id="cf-all-table"><thead><tr>
+      <th data-sort="team"><button type="button">Team</button></th><th class="n" data-sort="overallWins"><button type="button">Overall</button></th>
+      <th class="n" data-sort="regularWins"><button type="button">Regular season</button></th><th class="n optional" data-col="bowl" data-sort="bowlWins"><button type="button">Bowl</button></th>
+      <th class="n optional" data-col="ccg" data-sort="ccgWins"><button type="button">CCG</button></th><th class="n optional" data-col="cfp" data-sort="cfpWins"><button type="button">CFP</button></th>
+      <th class="n optional" data-col="nit" data-sort="nitWins"><button type="button">NIT</button></th><th class="n" data-sort="winPct"><button type="button">Win %</button></th>
+      <th class="n optional" data-col="championships" data-sort="conferenceTitles"><button type="button">Conf. titles</button></th><th class="n optional" data-col="national" data-sort="nationalTitles"><button type="button">National titles</button></th>
+      <th class="n optional" data-col="pf" data-sort="pf"><button type="button">Points for</button></th><th class="n optional" data-col="pa" data-sort="pa"><button type="button">Points against</button></th>
+      <th class="n optional" data-col="ppg" data-sort="ppg"><button type="button">Points/game</button></th><th class="n" data-sort="seasons"><button type="button">Seasons</button></th>
+    </tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+  </section>
+  <section id="cf-trophies"><h2>Conference trophy case</h2><p class="cf-note" id="cf-trophy-note"></p><div id="cf-national-trophies"></div><div id="cf-trophy-collections"></div></section>
+  <section id="cf-ccg-history"><h2>Conference Championship History</h2><div class="cf-all-controls"><label>Featured trophy season <select id="cf-ccg-season"></select></label></div>
+    <div class="cf-ccg-feature" id="cf-ccg-feature" hidden></div><p class="cf-note" id="cf-ccg-note"></p>
+    <div class="cf-table"><table id="cf-ccg-table"><thead><tr><th>Season</th><th>Champion</th><th>Runner-up</th><th>Final score</th><th class="n">Championships</th></tr></thead><tbody></tbody></table></div>
+  </section>
 </main>
 <p class="cf-empty" id="cf-error" role="status" hidden></p>
 </div>
-<script src="assets/conference.js"></script>
+<script id="cf-trophy-points" type="application/json">{json.dumps(TR.trophy_display_points())}</script>
+<script src="assets/trophy.js"></script><script src="assets/conference.js"></script>
 {{SECTIONS}}
 </body></html>
 """
     # Keep the standard collapsible / Save Image controls shared with every report page.
     from site_common import SECTIONS_JS
-    page = page_head(f"{lcfg.brand()} {lcfg.term(cap=True)}", CSS) + body.replace("{SECTIONS}", SECTIONS_JS)
+    page = page_head(f"{lcfg.brand()} {lcfg.term(cap=True)}", css) + body.replace("{SECTIONS}", SECTIONS_JS)
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     Path(path).write_text(page, encoding="utf-8")
 
@@ -702,13 +849,14 @@ def build(data_dir=DATA_DIR, page=PAGE):
     postseason, complete_postseason_years = _postseason_lookup(standings)
     matchups = _matchup_history()
     activity = _activity_lookup()
+    active_events = _active_event_lookup()
     display = _league_display()
     colors = _league_art()
     # Use the newest available standings year; in normal builds this is the current season.
     current_year = int(standings["Year"].max())
     index, pages = build_payload(standings, current_year, ranks, max_points, _trophy_summary(), display, colors,
                                  postseason, complete_postseason_years, conference_meta, current_members, all_seasons,
-                                 matchups, activity)
+                                 matchups, activity, active_events)
     os.makedirs(data_dir, exist_ok=True)
     keep = {"index.json"}
     _write_json(os.path.join(data_dir, "index.json"), index)
