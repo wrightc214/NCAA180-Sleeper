@@ -479,6 +479,43 @@ def proofs(S):
     return flag
 
 
+def team_swing_rows(S, teams):
+    """Unfiltered best playoff-or-bowl swing for each side of each upcoming game."""
+    rows = []
+    for gi in S["upcoming"]:
+        L_, (w, a, b) = S["lev"][gi], S["games"][gi]
+        na, nb = L_["a_win"], L_["n"] - L_["a_win"]
+        for side, i, j, nw, nl in (("a", a, b, na, nb), ("b", b, a, nb, na)):
+            if nw < 50 or nl < 50:
+                rows.append({"week": int(w), "team": teams[i]["Team"], "opp": teams[j]["Team"],
+                             "league": teams[i]["League"], "LeagueID": teams[i]["LeagueID"],
+                             "RosterID": teams[i]["RosterID"], "status": "unavailable", "outcome": None,
+                             "label": None, "with_win": None, "with_loss": None, "swing": None,
+                             "pwin": round(nw / max(L_["n"], 1), 4)})
+                continue
+            candidates = []
+            for outcome, label in (("Playoff", "make the playoff"), ("Postseason", "go bowling")):
+                with_win = L_[f"{side}_{outcome}_w"] / nw
+                with_loss = L_[f"{side}_{outcome}_l"] / nl
+                candidates.append((with_win - with_loss, outcome, label, with_win, with_loss))
+            swing, outcome, label, with_win, with_loss = max(candidates, key=lambda x: x[0])
+            flags = teams[i].get("flags", {})
+            if flags.get("Playoff") == "clinched":
+                status = "clinched"
+            elif flags.get("Playoff") == "out" and flags.get("Bowl") == "out":
+                status = "out"
+            elif swing <= 0:
+                status = "no meaningful swing"
+            else:
+                status = "available"
+            rows.append({"week": int(w), "team": teams[i]["Team"], "opp": teams[j]["Team"],
+                         "league": teams[i]["League"], "LeagueID": teams[i]["LeagueID"],
+                         "RosterID": teams[i]["RosterID"], "status": status, "outcome": outcome,
+                         "label": label, "with_win": round(with_win, 4), "with_loss": round(with_loss, 4),
+                         "swing": round(swing, 4), "pwin": round(nw / max(L_["n"], 1), 4)})
+    return rows
+
+
 # ------------------------------------------------------------------ output
 def build(year, sims=None, seed=None, write=True):
     S = simulate(year, sims, seed)
@@ -512,6 +549,9 @@ def build(year, sims=None, seed=None, write=True):
             top.append({"week": int(w), "a": teams[a]["Team"], "b": teams[b]["Team"], "league": teams[a]["League"],
                         "pwin_a": round(na / max(L_["n"], 1), 4), **best})
     top.sort(key=lambda x: -x["swing"])
+    # Conference pages need one unfiltered best outcome swing per team. Keep these separate from
+    # impact_playoff / impact_bowl: those public cards intentionally use a presentation floor.
+    team_swings = team_swing_rows(S, teams)
     # Page + Discord (CW, 2026-11-07): one row per TEAM, split into a playoff and a bowl list,
     # each ranked by swing (with-win minus with-loss); swings under min_swing are left out.
     tg = settings()["top_games"]  # a number, or "leagues" = one row per league (CW, 2026-11-07)
@@ -542,7 +582,8 @@ def build(year, sims=None, seed=None, write=True):
                 extra.append({**g, "extra": True})
         by[o] = top_ + extra
     out = {"year": int(year), "after_week": int(S["after"]), "sims": S["sims"], "seconds": round(S["took"], 1),
-           "columns": COLS, "teams": teams, "impact": top[:n_top], "impact_all": top,
+           "columns": COLS, "teams": teams, "team_swings": team_swings,
+           "impact": top[:n_top], "impact_all": top,
            "impact_playoff": by["Playoff"], "impact_bowl": by["Postseason"]}
     if write:
         os.makedirs(OUT_DIR, exist_ok=True)

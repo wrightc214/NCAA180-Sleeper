@@ -84,6 +84,134 @@
     });
   }
 
+  function gameSide(side, meta, score, projection, winPct) {
+    const name = meta ? teamMarkup(meta) : `<span class="cf-team">${esc(side.team || 'Unknown team')}</span>`;
+    const val = score != null ? fmt(score) : projection != null ? `Proj ${fmt(projection)}` : '—';
+    const pctText = winPct == null ? '' : `${pct(winPct / 100)} pregame win chance`;
+    return `<div class="cf-game-side">${name}<strong class="cf-game-score">${val}</strong>${pctText ? `<small>${pctText}</small>` : ''}</div>`;
+  }
+
+  function renderHistoricalMatchups(season) {
+    const games = season?.matchups || [];
+    $('cf-games').innerHTML = games.slice().reverse().map(g => {
+      const a = g.a || {}, b = g.b || {};
+      const am = season.teams.find(t => String(t.roster) === String(a.roster) &&
+        (!a.conferenceKey || t.conferenceKey === a.conferenceKey));
+      const bm = season.teams.find(t => String(t.roster) === String(b.roster) &&
+        (!b.conferenceKey || t.conferenceKey === b.conferenceKey));
+      const status = g.status || 'Result unavailable';
+      const result = g.winner ? `${g.winner} won` : status;
+      return `<article class="cf-game"><div class="cf-game-head"><span>${esc(g.label || `Week ${g.week}`)}</span><span>${esc(result)}</span></div>
+        <div class="cf-game-sides">${gameSide(a, am, a.score, null, null)}<span class="cf-game-mid">${g.kind === 'postseason' ? esc(g.event || 'Postseason') : 'vs.'}</span>${gameSide(b, bm, b.score, null, null)}</div></article>`;
+    }).join('');
+    $('cf-matchups-note').textContent = games.length ? `Completed ${season.year} regular-season and postseason results available in the published history.` :
+      `No matchup history is available for ${season?.year || 'this season'} in the published source data.`;
+  }
+
+  async function renderCurrentMatchups(conf, season, request) {
+    const box = $('cf-games'), note = $('cf-matchups-note');
+    box.innerHTML = '';
+    if (!season || +season.year !== +INDEX.currentSeason) {
+      renderHistoricalMatchups(season);
+      return;
+    }
+    note.textContent = 'Loading the current Games snapshot…';
+    try {
+      const ixRes = await fetch('../data/scoreboard/index.json', {cache: 'no-cache'});
+      if (!ixRes.ok) throw new Error('Current Games snapshot unavailable.');
+      const ix = await ixRes.json();
+      if (+ix.season !== +season.year || !Number.isFinite(+ix.week)) throw new Error('No current Games snapshot for this season.');
+      const fileRes = await fetch(`../data/scoreboard/${encodeURIComponent(season.year)}/week-${String(ix.week).padStart(2, '0')}.json`, {cache: 'no-cache'});
+      if (!fileRes.ok) throw new Error(`No published matchup snapshot for week ${ix.week}.`);
+      const snapshot = await fileRes.json();
+      if (request !== renderToken) return;
+      const roster = new Map((season.teams || []).map(t => [`${t.leagueId}|${t.roster}`, t]));
+      const conferenceIds = new Set((season.teams || []).map(t => String(t.leagueId)));
+      const relevant = side => conferenceIds.has(String(side.LeagueID)) && roster.has(`${side.LeagueID}|${side.RosterID}`);
+      const games = [];
+      if (snapshot.event === 'postseason') {
+        for (const g of snapshot.games || []) {
+          if (!(g.sides || []).some(relevant)) continue;
+          games.push({label: [g.round, g.bowl, g.stage].filter(Boolean).join(' · ') || 'Postseason', sides: g.sides,
+            postId: g.id, postseason: true});
+        }
+      } else if (snapshot.pairs?.length) {
+        for (const pair of snapshot.pairs) {
+          if (!conferenceIds.has(String(pair.LeagueID))) continue;
+          const ids = pair.rosters || [];
+          if (ids.length !== 2) continue;
+          const row = (snapshot.odds || []).find(o => String(o.LeagueID) === String(pair.LeagueID) &&
+            [String(o.RosterID), String(o.OpponentRosterID)].sort().join('|') === ids.map(String).sort().join('|'));
+          if (!row) continue;
+          games.push({label: pair.label || 'Conference Championship', sides: [
+            {LeagueID: pair.LeagueID, RosterID: ids[0], Team: row.RosterID === String(ids[0]) ? row.Team : row.OppTeam,
+              Proj: row.RosterID === String(ids[0]) ? row.Proj : row.OppProj, WinPct: row.RosterID === String(ids[0]) ? row.WinPct : (100 - Number(row.WinPct))},
+            {LeagueID: pair.LeagueID, RosterID: ids[1], Team: row.RosterID === String(ids[1]) ? row.Team : row.OppTeam,
+              Proj: row.RosterID === String(ids[1]) ? row.Proj : row.OppProj, WinPct: row.RosterID === String(ids[1]) ? row.WinPct : (100 - Number(row.WinPct))}
+          ], leagueId: pair.LeagueID});
+        }
+      } else {
+        const seen = new Set();
+        for (const row of snapshot.odds || []) {
+          if (!conferenceIds.has(String(row.LeagueID))) continue;
+          const pair = [String(row.RosterID), String(row.OpponentRosterID)].sort().join('|');
+          const key = `${row.LeagueID}|${pair}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          games.push({label: `Week ${ix.week}`, leagueId: row.LeagueID, sides: [
+            {LeagueID: row.LeagueID, RosterID: row.RosterID, Team: row.Team, Proj: row.Proj, WinPct: row.WinPct},
+            {LeagueID: row.LeagueID, RosterID: row.OpponentRosterID, Team: row.OppTeam, Proj: row.OppProj, WinPct: 100 - Number(row.WinPct)}
+          ]});
+        }
+      }
+      let swings = new Map();
+      if (!snapshot.event && +snapshot.week === +ix.week) {
+        const oddsRes = await fetch('postseason/odds.json', {cache: 'no-cache'});
+        if (oddsRes.ok) {
+          const odds = await oddsRes.json();
+          if (+odds.year === +season.year && +odds.after_week + 1 === +ix.week) {
+            swings = new Map((odds.team_swings || []).map(s => [`${s.LeagueID}|${s.RosterID}`, s]));
+          }
+        }
+      }
+      if (request !== renderToken) return;
+      box.innerHTML = games.map(g => {
+        const sides = g.sides || [];
+        if (sides.length !== 2) return '';
+        const rows = sides.map(s => ({side:s, meta:roster.get(`${s.LeagueID}|${s.RosterID}`),
+          win: s.WinPct == null ? null : Number(s.WinPct)}));
+        const cards = rows.map(({side,meta,win}) => {
+          const id = `${side.LeagueID}|${side.RosterID}`, swing = swings.get(id);
+          let swingHtml = '';
+          if (swing) {
+            const status = swing.status === 'clinched' ? 'Clinched' : swing.status === 'out' ? 'Out' :
+              swing.status === 'unavailable' ? 'Unavailable' : swing.status === 'no meaningful swing' ? 'No meaningful swing' :
+              `${esc(swing.label)}: ${pct(swing.with_loss)} with a loss → ${pct(swing.with_win)} with a win · +${Math.round(swing.swing * 100)} pts`;
+            const tone = swing.status === 'available' ? 'up' : '';
+            swingHtml = `<span class="cf-swing-value">Postseason: <span class="${tone}">${status}</span></span>`;
+          } else if (!snapshot.event) {
+            swingHtml = '<span class="cf-swing-value">Postseason swing unavailable for this matchup snapshot.</span>';
+          }
+          return {side, meta, win, swingHtml};
+        });
+        const left = cards[0], right = cards[1];
+        const leftSide = {...left.side, team:left.side.Team || left.meta?.team};
+        const rightSide = {...right.side, team:right.side.Team || right.meta?.team};
+        const scoreLeft = left.side.Score ?? null, scoreRight = right.side.Score ?? null;
+        const link = g.postseason ? `scoreboard.html?${new URLSearchParams({season:season.year,week:ix.week,post:g.postId,overview:g.leagueId || ''})}` :
+          `scoreboard.html?${new URLSearchParams({season:season.year,week:ix.week,...(g.leagueId ? {league:g.leagueId} : {})})}`;
+        return `<article class="cf-game"><div class="cf-game-head"><span>${esc(g.label)}</span><span>${snapshot.event === 'postseason' ? 'Postseason' : snapshot.event === 'CCG' ? 'Championship week' : `Week ${ix.week}`}</span></div>
+          <div class="cf-game-sides">${gameSide(leftSide,left.meta,scoreLeft,left.side.Proj,left.win)}<span class="cf-game-mid">vs.</span>${gameSide(rightSide,right.meta,scoreRight,right.side.Proj,right.win)}</div>
+          ${left.swingHtml || right.swingHtml ? `<div class="cf-swing">${left.swingHtml}${right.swingHtml}</div>` : ''}<a class="cf-game-link" href="${esc(link)}">Open in Games</a></article>`;
+      }).join('');
+      note.textContent = games.length ? `Week ${ix.week} · ${snapshot.event === 'postseason' ? 'published postseason games, including cross-conference opponents' : snapshot.event === 'CCG' ? 'conference championship matchups' : 'current Games snapshot'}. Pregame projections link to the live Games page.${snapshot.event ? ' Conditional postseason swings are unavailable for CCG/postseason games; prior regular-season estimates are not carried forward.' : ''}` :
+        `No current or upcoming matchups for ${conf.name} are published for week ${ix.week}.`;
+    } catch (error) {
+      if (request !== renderToken) return;
+      note.textContent = error.message;
+    }
+  }
+
   function render(confSlug, requestedYear) {
     const request = ++renderToken;
     const conf = INDEX.conferences.find(c => c.slug === confSlug) || conferenceForDefault();
@@ -115,6 +243,7 @@
       $('cf-standings-note').textContent = season ? `Regular-season standings · ${season.year}. These remain available during and after postseason.` :
         (conf.knownSeasons.includes(+requestedYear) ? `The ${conf.name} competed in ${requestedYear}, but standings are unavailable in the published source data.` : `The ${conf.name} was not an NCAA 180 conference in ${requestedYear}.`);
       renderTable(season);
+      renderCurrentMatchups(conf, season, request);
       $('cf-page').hidden = false;
       $('cf-error').hidden = true;
       updateUrl(conf, requestedYear);
