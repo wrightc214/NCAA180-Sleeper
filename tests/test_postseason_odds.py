@@ -57,6 +57,31 @@ class Simulation(unittest.TestCase):
             for c, f in x["flags"].items():  # a proof never contradicts the runs
                 self.assertEqual(x[c], 1.0 if f == "clinched" else 0.0, (x["Team"], c, f))
 
+    def test_unfiltered_team_swings_include_subthreshold_and_both_sides(self):
+        teams = [
+            {"Team": "Alpha", "League": "ACC", "LeagueID": "L", "RosterID": "1", "flags": {}},
+            {"Team": "Beta", "League": "ACC", "LeagueID": "L", "RosterID": "2", "flags": {"Playoff": "out", "Bowl": "out"}},
+        ]
+        outcome = {"a_win": 500, "n": 1000,
+                   "a_Playoff_w": 100, "a_Playoff_l": 90, "a_Postseason_w": 180, "a_Postseason_l": 160,
+                   "b_Playoff_w": 30, "b_Playoff_l": 30, "b_Postseason_w": 60, "b_Postseason_l": 60}
+        rows = po.team_swing_rows({"upcoming": [0], "lev": {0: outcome}, "games": [(11, 0, 1)]}, teams)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["outcome"], "Postseason")  # larger swing wins over playoff swing
+        self.assertEqual(rows[0]["swing"], 0.04)
+        self.assertEqual(rows[1]["swing"], 0.0)
+        self.assertEqual(rows[1]["status"], "out")
+
+    def test_team_swing_is_unavailable_when_conditional_sample_is_too_small(self):
+        teams = [
+            {"Team": "Alpha", "League": "ACC", "LeagueID": "L", "RosterID": "1", "flags": {}},
+            {"Team": "Beta", "League": "ACC", "LeagueID": "L", "RosterID": "2", "flags": {}},
+        ]
+        row = po.team_swing_rows({"upcoming": [0], "lev": {0: {"a_win": 999, "n": 1000}},
+                                 "games": [(11, 0, 1)]}, teams)[0]
+        self.assertEqual(row["status"], "unavailable")
+        self.assertIsNone(row["with_win"])
+
 
 if __name__ == "__main__":
     unittest.main()
