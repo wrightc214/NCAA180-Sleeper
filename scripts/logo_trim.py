@@ -47,9 +47,8 @@ def png_bytes(im):
 
 
 # How close two images must be to count as the same logo. Pillow versions resize slightly
-# differently (found 2026-11-17: a run on another Pillow read 4 unchanged bowl logos as new
-# uploads and deleted their masters), so exact pixel equality is too strict. Resampling noise
-# moves pixels by a few levels; a real edit moves some pixels a lot.
+# differently, so exact pixel equality is too strict. Resampling noise moves pixels by a few
+# levels; a real edit moves some pixels a lot.
 PIXEL_DIFF = 24       # a pixel "differs" if any channel moved by more than this
 DIFF_SHARE = 0.0005   # same logo if at most this share of pixels differ (0.05%)
 
