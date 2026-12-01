@@ -18,7 +18,8 @@ scheduled run also waits until EVERY league for the season reports settings.last
 the week just finished. Before the regular-season finale, missing readiness counts as ready and
 READY_DEADLINE (Wed 12:00 UTC) allows lagging leagues to be bypassed. Starting with the run that
 closes the regular season, missing readiness and lagging leagues both block the scheduled run,
-including after the deadline. Manual runs skip the check.
+including after the deadline. Manual runs skip the check, except a dispatch with as_scheduled
+(CW, 2026-12-01), which gets exactly the scheduled checks and must use script_to_run = all.
 """
 import datetime
 import os
@@ -86,8 +87,15 @@ def out(run, why):
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "check"
     if mode == "check":
-        if os.environ.get("GITHUB_EVENT_NAME", "schedule") != "schedule":
+        if "GITHUB_EVENT_NAME" in os.environ and not lcfg.scheduled_run():
             return out(True, "manual run")
+        if os.environ.get("GITHUB_EVENT_NAME") != "schedule" and lcfg.scheduled_run():
+            # as_scheduled dispatch (CW, 2026-12-01): same checks as the schedule, full run only.
+            script = os.environ.get("SCRIPT_TO_RUN", "").strip() or "all"
+            if script != "all":
+                print(f"::error::as_scheduled needs script_to_run = all (got {script}); nothing ran")
+                out(False, f"as_scheduled with script_to_run={script}; use all")
+                sys.exit(1)
         try:
             season, week, stype = state()
         except Exception as e:

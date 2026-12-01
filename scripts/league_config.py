@@ -8,6 +8,7 @@ import csv
 import datetime as dt
 import functools
 import json
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -89,6 +90,16 @@ def observer_ids():
 def eligibility():
     """{slot: set(positions)} for lineup slots."""
     return {k: set(v) for k, v in cfg()["eligibility"].items()}
+
+
+def scheduled_run():
+    """True for the weekly scheduled run, or a dispatch with as_scheduled (CW, 2026-12-01).
+
+    GitHub drops many scheduled runs, so a dispatched run can stand in for one. Every
+    "is this the scheduled run?" decision goes through here, never GITHUB_EVENT_NAME directly.
+    """
+    return (os.environ.get("GITHUB_EVENT_NAME") == "schedule"
+            or os.environ.get("AS_SCHEDULED", "").strip().lower() == "true")
 
 
 def last_regular_week():

@@ -115,7 +115,7 @@ def main():
         out.to_csv(PICKS, index=False)
         # Pick history must be recorded independently of player-history early returns.
         # Snapshot dates, not week labels, are authoritative for trade valuation.
-        scheduled = os.environ.get("GITHUB_EVENT_NAME") == "schedule"
+        scheduled = lcfg.scheduled_run()
         pick_hist = pd.read_csv(PICK_SEASON) if os.path.exists(PICK_SEASON) else pd.DataFrame()
         player_hist = pd.read_csv(SEASON) if os.path.exists(SEASON) else pd.DataFrame()
         same_date = not pick_hist.empty and (pick_hist["Date"] == today).any()
@@ -140,7 +140,7 @@ def main():
     # History is labeled by DATE (Sleeper's week counter flips mid-week). The scheduled
     # weekly run (Tuesday, right after the week advances) always records a snapshot for its
     # date; a manual run only fills in a week that has no snapshot yet. One row-set per date.
-    scheduled = os.environ.get("GITHUB_EVENT_NAME") == "schedule"
+    scheduled = lcfg.scheduled_run()
     if os.path.exists(SEASON):
         hist = pd.read_csv(SEASON, dtype={"SleeperID": str})
         if (hist["Date"] == today).any():
