@@ -75,6 +75,15 @@ class ConferencePayloadTests(unittest.TestCase):
         current_without_result = next(t for t in acc["seasons"][-1]["teams"] if t["roster"] == "2")
         self.assertEqual(current_without_result["postseason"], "Not yet assigned")
 
+    def test_historical_matchups_keep_franchise_identity_and_cross_conference_opponents(self):
+        games = C._matchup_history()[(2025, norm_league("NCAA ACC"))]
+        regular = [g for g in games if g["kind"] == "regular"]
+        postseason = [g for g in games if g["kind"] == "postseason"]
+        self.assertEqual(len(regular), 66)
+        cross_conference = next(g for g in postseason if g["a"]["conferenceKey"] != g["b"]["conferenceKey"])
+        self.assertEqual(cross_conference["a"]["team"], "Clemson")
+        self.assertEqual(cross_conference["b"]["team"], "Kansas State")
+
     def test_current_season_and_membership_do_not_depend_on_standings_existing(self):
         acc_key = norm_league("NCAA ACC")
         new_key = norm_league("NCAA NEW CONFERENCE")

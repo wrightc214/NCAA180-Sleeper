@@ -1,5 +1,6 @@
 """Conference page integration tests in Chromium. Opt in with RUN_SCOREBOARD_BROWSER_TESTS=1."""
 import os
+import json
 import threading
 import unittest
 from functools import partial
@@ -10,6 +11,23 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class Quiet(SimpleHTTPRequestHandler):
+    overrides = {}
+
+    def do_GET(self):
+        payload = self.overrides.get(self.path.split("?", 1)[0])
+        if payload is not None:
+            body = json.dumps(payload).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        try:
+            super().do_GET()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
     def log_message(self, *args):
         pass
 
@@ -55,7 +73,10 @@ class ConferencePageBrowser(unittest.TestCase):
         self.assertEqual(page.input_value("#cf-conference"), "ncaa-acc")
         self.assertEqual(page.input_value("#cf-season"), "2026")
         self.assertEqual(page.locator("#cf-table tbody tr").count(), 12)
-        self.assertEqual(page.locator(".cf-team.is-mine").count(), 1)
+        self.assertEqual(page.locator("#cf-standings .cf-team.is-mine").count(), 1)
+        self.assertEqual(page.locator("#cf-games .cf-game").count(), 1)
+        self.assertIn("Conference Championship", page.inner_text("#cf-games"))
+        self.assertIn("Conditional postseason swings are unavailable", page.inner_text("#cf-matchups-note"))
         self.assertIn("fold", page.get_attribute("#cf-standings", "class"))
         self.assertGreaterEqual(page.locator("#cf-standings > .snap-btn").count(), 1)
         self.assertIn("BotConsensus", page.inner_text("#cf-standings"))
@@ -66,6 +87,8 @@ class ConferencePageBrowser(unittest.TestCase):
         page.select_option("#cf-season", "2025")
         page.wait_for_function("new URL(location.href).searchParams.get('season') === '2025'")
         self.assertEqual(page.locator("#cf-table tbody tr").count(), 12)
+        page.wait_for_function("document.querySelector('#cf-matchups-note').textContent.includes('Completed 2025')")
+        self.assertGreater(page.locator("#cf-games .cf-game").count(), 0)
 
         page.select_option("#cf-conference", "ncaa-american")
         page.wait_for_function("document.querySelector('#cf-name').textContent === 'American'")
@@ -80,6 +103,30 @@ class ConferencePageBrowser(unittest.TestCase):
         link = page.locator(".weeks a").filter(has_text="Conferences")
         self.assertEqual(link.count(), 1)
         self.assertIn("DEV", link.inner_text())
+
+    def test_regular_season_card_shows_a_swing_below_the_public_five_point_floor(self):
+        page = self.browser.new_page(viewport={"width": 900, "height": 900})
+        self.addCleanup(page.close)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        self.addCleanup(lambda: self.assertEqual(errors, []))
+        page.add_init_script("localStorage.setItem('ncaa180.push', JSON.stringify({myTeam:'ncaa180|ACC:12'}));")
+        page.route("https://fonts.googleapis.com/**", lambda route: route.abort())
+        page.route("https://fonts.gstatic.com/**", lambda route: route.abort())
+        index = json.loads((ROOT / "data/scoreboard/index.json").read_text())
+        index["week"] = 11
+        league_id = next(k for k, v in index["leagues"].items() if v["label"] == "ACC")
+        odds = {"year": 2026, "after_week": 10, "team_swings": [{
+            "week": 11, "LeagueID": league_id, "RosterID": "5", "team": "FSU", "opp": "Virginia",
+            "status": "available", "outcome": "Postseason", "label": "go bowling",
+            "with_loss": 0.63, "with_win": 0.67, "swing": 0.04, "pwin": 0.684,
+        }]}
+        Quiet.overrides = {"/data/scoreboard/index.json": index, "/reports/postseason/odds.json": odds}
+        self.addCleanup(lambda: setattr(Quiet, "overrides", {}))
+        page.goto(self.base + "reports/conference.html?conference=ncaa-acc&season=2026")
+        page.wait_for_selector("body[data-ready='1']", timeout=20000)
+        page.wait_for_function("document.querySelector('#cf-matchups-note').textContent.includes('Week 11')")
+        self.assertIn("go bowling: 63.0% with a loss → 67.0% with a win · +4 pts", page.inner_text("#cf-games"))
 
 
 if __name__ == "__main__":
