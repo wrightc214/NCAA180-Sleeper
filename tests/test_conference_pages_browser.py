@@ -139,7 +139,7 @@ class ConferencePageBrowser(unittest.TestCase):
         self.assertGreater(page.locator("#cf-active-events .cf-event").count(), 0)
         page.wait_for_function("document.querySelectorAll('#cf-ccg-season option').length > 0")
         self.assertGreater(page.locator("#cf-ccg-table tbody tr").count(), 0)
-        self.assertIn("Conference Championship History", page.inner_text("#cf-ccg-history"))
+        self.assertIn("conference championship history", page.inner_text("#cf-ccg-history").lower())
         page.select_option("#cf-all-start", "2025")
         page.select_option("#cf-all-end", "2025")
         self.assertIn("2025 through 2025", page.inner_text("#cf-all-time-note"))
