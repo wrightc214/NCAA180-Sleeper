@@ -1,0 +1,426 @@
+"""conference_pages.py -- one data-driven Conference page template.
+
+Writes reports/conference.html and reports/data/conferences/{index,<slug>}.json.
+The JSON is a normalized, season-keyed view over existing standings sources. This
+first phase exposes Conference selection and season-aware regular-season standings;
+later sections can extend the same payload without creating per-conference pages.
+Run after standings.py and team_pages.py.
+"""
+import csv
+import json
+import os
+import re
+import sys
+from pathlib import Path
+from urllib.parse import quote
+
+import pandas as pd
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import league_config as lcfg  # noqa: E402
+import team_names as tn  # noqa: E402
+from site_common import menu_html, page_head, team_colors  # noqa: E402
+from team_pages import identity as team_identity, norm_league, rid, slug  # noqa: E402
+
+STANDING_FILES = (
+    "data/backfill/Standings_2019_2020.csv",
+    "data/Standings_Historic.csv",
+    "data/Standings_Season.csv",
+)
+RANK_FILES = ("data/Poll_Historic.csv", "data/Poll_Season.csv")
+PAGE = "reports/conference.html"
+DATA_DIR = "reports/data/conferences"
+
+CSS = """
+.cf-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:10px 0}
+.cf-tools label{display:flex;align-items:center;gap:7px;font-weight:700}
+.cf-tools select{max-width:min(70vw,320px);font:600 14px var(--num);padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+.cf-head{display:flex;align-items:center;gap:14px;margin:10px 0 14px;padding:14px;border-radius:12px;background:var(--cf-bg);color:var(--cf-ink)}
+.cf-head img{width:68px;height:68px;object-fit:contain;flex:none}
+.cf-head h1{margin:0;color:inherit;font-size:clamp(24px,7vw,38px);line-height:1.05}
+.cf-head .eyebrow,.cf-head .summary{color:inherit;opacity:.9}
+.cf-head .summary{display:flex;flex-wrap:wrap;gap:5px 16px;margin-top:7px;font-size:14px;font-weight:700}
+.cf-jump{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
+.cf-jump a{padding:6px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-weight:700;text-decoration:none}
+.cf-table{width:100%;min-width:0;max-width:100%;overflow-x:auto}.cf-table table{width:max-content;min-width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#cf-page,#cf-standings{min-width:0}
+.cf-table th,.cf-table td{padding:8px 9px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left}
+.cf-table th{position:sticky;top:0;background:var(--panel);z-index:1}
+.cf-table th button{all:unset;cursor:pointer;font-weight:700}.cf-table th button:focus-visible{outline:2px solid var(--accent)}
+.cf-table th[aria-sort=ascending] button::after{content:" ▲"}.cf-table th[aria-sort=descending] button::after{content:" ▼"}
+.cf-table td.n,.cf-table th.n{text-align:right}.cf-team{display:flex;align-items:center;gap:8px;padding:3px 7px;border-radius:999px;background:var(--team-bg);color:var(--team-ink);font-weight:700}
+.cf-team img{width:28px;height:28px;object-fit:contain}.cf-team a{color:inherit;text-decoration:none}.cf-team a:hover{text-decoration:underline}
+.cf-team.is-mine{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.cf-note{color:var(--mute);font-size:13px}.cf-empty{padding:14px;border:1px dashed var(--line);border-radius:8px;color:var(--mute)}
+@media(max-width:640px){.cf-head img{width:52px;height:52px}.cf-table th,.cf-table td{padding:7px 8px}}
+"""
+
+
+def _read(path):
+    return pd.read_csv(path, dtype=str, keep_default_na=False, encoding="utf-8-sig") if os.path.exists(path) else pd.DataFrame()
+
+
+def _read_many(paths):
+    frames = [_read(path) for path in paths]
+    frames = [frame for frame in frames if not frame.empty]
+    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+
+
+def _number(value):
+    try:
+        n = float(value)
+        return n if pd.notna(n) else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _league_display():
+    return {norm_league(full): short for full, short in lcfg.league_display().items()}
+
+
+def _conference_metadata(standings):
+    """Known conference seasons from league IDs, including years before standings are available."""
+    league_ids = _read_many(("data/backfill/LeagueIDs_2019_2020.csv", "data/LeagueIDs_AllYears.csv"))
+    display = _league_display()
+    metadata = {}
+    all_years = set(int(y) for y in standings["Year"].dropna().unique()) if not standings.empty else set()
+    for row in league_ids.to_dict("records"):
+        year = _number(row.get("Year"))
+        full = str(row.get("LeagueName", "")).strip()
+        if year is None or not full:
+            continue
+        year = int(year)
+        all_years.add(year)
+        norm = norm_league(full)
+        item = metadata.setdefault(norm, {"leagueName": full, "name": display.get(norm, full), "seasons": set()})
+        item["seasons"].add(year)
+    for row in standings.to_dict("records"):
+        year, full = int(float(row["Year"])), str(row["LeagueName"]).strip()
+        norm = norm_league(full)
+        item = metadata.setdefault(norm, {"leagueName": full, "name": display.get(norm, full), "seasons": set()})
+        item["seasons"].add(year)
+        all_years.add(year)
+    current_year = max(all_years) if all_years else lcfg.season()
+    teams = _read("data/Teams.csv")
+    current_members = {}
+    if not teams.empty and {"League", "Roster ID"}.issubset(teams.columns):
+        team_ids = {}
+        for row in teams.to_dict("records"):
+            team_ids.setdefault(norm_league(row["League"]), set()).add(rid(row["Roster ID"]))
+        current_members = {key: len(ids) for key, ids in team_ids.items()}
+    for item in metadata.values():
+        item["seasons"] = sorted(item["seasons"])
+    return current_year, metadata, current_members, sorted(all_years | {current_year})
+
+
+def _league_art():
+    colors = {}
+    with open("data/Colors - Leagues.csv", encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            colors[norm_league(row.get("League"))] = row
+    return colors
+
+
+def _conference_identity(league_name, short, colors):
+    row = colors.get(norm_league(league_name), {})
+    bg, ink = team_colors(row.get("Primary"), row.get("Secondary"), row.get("Background"), row.get("Text"),
+                          name=league_name, default=("#14213a", "#ffffff"))
+    logo_file = os.path.join("assets", "logos", "Leagues", f"{short}.png")
+    logo = "../" + logo_file if os.path.isfile(logo_file) else ""
+    return {"bg": bg, "ink": ink, "logo": logo}
+
+
+def _rank_lookup():
+    """Latest existing BotConsensus rank by season, conference and RosterID."""
+    import glob
+
+    files = [path for pattern in RANK_FILES for path in glob.glob(pattern)]
+    out = {}
+    for path in files:
+        frame = _read(path)
+        if frame.empty or "LeagueName" not in frame or "RosterID" not in frame or "PollType" not in frame:
+            continue
+        frame = frame[frame["PollType"] == "BotConsensus"].copy()
+        if frame.empty:
+            continue
+        frame["Year"] = pd.to_numeric(frame["Year"], errors="coerce")
+        frame["ThroughWeek"] = pd.to_numeric(frame["ThroughWeek"], errors="coerce")
+        frame["Rank"] = pd.to_numeric(frame["Rank"], errors="coerce")
+        frame = frame.dropna(subset=["Year", "ThroughWeek", "Rank"])
+        if frame.empty:
+            continue
+        frame = frame.sort_values("ThroughWeek").drop_duplicates(["Year", "LeagueName", "RosterID"], keep="last")
+        for row in frame.to_dict("records"):
+            out[(int(row["Year"]), norm_league(row["LeagueName"]), rid(row["RosterID"]))] = int(row["Rank"])
+    return out
+
+
+def _max_points_lookup():
+    """Best-lineup points by team; unavailable unless every regular-season matchup week is present."""
+    matchups = _read_many(("data/backfill/Matchups_2019_2020.csv", "data/Matchups_Historic.csv", "data/Matchups_Season.csv"))
+    if matchups.empty or "IsRegularSeason" not in matchups:
+        return {}
+    matchups = matchups[matchups["IsRegularSeason"].astype(str).str.lower().isin(("true", "1"))]
+    weeks = {}
+    for row in matchups.to_dict("records"):
+        key = (int(float(row["Year"])), norm_league(row["LeagueName"]), rid(row["RosterID"]))
+        weeks.setdefault(key, set()).add(int(float(row["Week"])))
+    values = {}
+    for path, column in (("data/LineupWeeks_Historic.csv", "Best"), ("data/LineupWeeks_Season.csv", "Best"),
+                         ("data/MaxPoints_Season.csv", "MaxPoints")):
+        frame = _read(path)
+        if frame.empty:
+            continue
+        for row in frame.to_dict("records"):
+            if not all(k in row for k in ("Year", "LeagueName", "RosterID", "Week", column)):
+                continue
+            v = _number(row.get(column))
+            if v is None:
+                continue
+            key = (int(float(row["Year"])), norm_league(row["LeagueName"]), rid(row["RosterID"]))
+            values[(key, int(float(row["Week"])))] = v
+    out = {}
+    for key, team_weeks in weeks.items():
+        if team_weeks and all((key, week) in values for week in team_weeks):
+            out[key] = round(sum(values[(key, week)] for week in team_weeks), 2)
+    return out
+
+
+def _trophy_summary():
+    trophies = _read_many(("data/Trophies_Historic.csv", "data/Trophies_Season.csv"))
+    counts = {}
+    if trophies.empty:
+        return counts
+    full_names = {norm_league(short): full for full, short in lcfg.league_display().items()}
+    # Count only completed national titles; CCG awards are displayed separately later.
+    for row in trophies.to_dict("records"):
+        if row.get("EventType") != "NationalTitle" or row.get("Status", "Final") not in ("Final", "Complete", "Completed"):
+            continue
+        key = full_names.get(norm_league(row.get("Conference")), norm_league(row.get("Conference")))
+        counts[key] = counts.get(key, 0) + 1
+    return counts
+
+
+def _postseason_lookup(standings):
+    """Best available postseason destination/status, keyed to season and roster identity."""
+    lookup = {}
+    known_names = {}
+    for row in standings.to_dict("records"):
+        year = int(float(row["Year"]))
+        league = norm_league(row["LeagueName"])
+        roster = rid(row["RosterID"])
+        team = tn.season_name(year, row["LeagueName"], roster) or str(row.get("Team") or "").strip()
+        if team:
+            key = (year, league, roster)
+            known_names.setdefault((year, norm_league(team)), set()).add(key)
+
+    completed = _read("data/Postseason_Historic.csv")
+    complete_years = set()
+    if not completed.empty:
+        complete_years = {int(float(y)) for y in completed["Season"].dropna().unique()}
+        priority = {"CCG": 1, "Bowl": 2, "NIT": 3, "Playoff": 4}
+        for row in completed.to_dict("records"):
+            year = int(float(row["Season"]))
+            event = str(row.get("Event", "")).strip()
+            if event not in priority:
+                continue
+            round_no = _number(row.get("Round")) or 0
+            winner = norm_league(row.get("Winner"))
+            for side in ("A", "B"):
+                team = str(row.get(f"Team{side}", "")).strip()
+                candidates = known_names.get((year, norm_league(team)), set())
+                if len(candidates) != 1:
+                    continue
+                key = next(iter(candidates))
+                is_winner = winner == norm_league(team)
+                if event == "CCG":
+                    label = "Conference champion" if is_winner else "CCG runner-up"
+                elif event == "Bowl":
+                    label = f"{row.get('Bowl') or 'Bowl'} · {'Win' if is_winner else 'Loss'}"
+                elif event == "Playoff":
+                    label = f"CFP · {row.get('RoundName') or 'Postseason'} · {'Win' if is_winner else 'Loss'}"
+                else:
+                    label = f"NIT · {row.get('RoundName') or 'Postseason'} · {'Win' if is_winner else 'Loss'}"
+                candidate = {"label": label, "ccgChampion": event == "CCG" and is_winner,
+                             "priority": priority[event], "round": round_no}
+                previous = lookup.get(key)
+                if previous is None or (candidate["priority"], candidate["round"]) > (previous["priority"], previous["round"]):
+                    lookup[key] = candidate
+
+    current = _read("data/Postseason_Season.csv")
+    if not current.empty:
+        for row in current.to_dict("records"):
+            if not all(row.get(k) for k in ("Year", "LeagueName", "RosterID")):
+                continue
+            key = (int(float(row["Year"])), norm_league(row["LeagueName"]), rid(row["RosterID"]))
+            event = str(row.get("Round") or row.get("Event") or "Postseason").strip()
+            stage = str(row.get("Stage") or "").strip()
+            status = str(row.get("Status") or row.get("Outcome") or "Scheduled").strip()
+            if status.lower() == "pending":
+                label = f"{event} · Pending"
+            elif event == "CCG" and str(row.get("Outcome", "")).lower() in ("win", "loss"):
+                label = "Conference champion" if row["Outcome"].lower() == "win" else "CCG runner-up"
+            else:
+                label = f"{stage or event} · {status}"
+            lookup[key] = {"label": label, "ccgChampion": label == "Conference champion", "priority": 5, "round": 0}
+    return lookup, complete_years
+
+
+def _standings_rows():
+    frames = [_read(path) for path in STANDING_FILES]
+    frames = [frame for frame in frames if not frame.empty]
+    if not frames:
+        return pd.DataFrame()
+    result = pd.concat(frames, ignore_index=True)
+    result["Year"] = pd.to_numeric(result["Year"], errors="coerce")
+    result["RosterID"] = result["RosterID"].map(rid)
+    # Protect against accidental duplicate rows across a rollover file.
+    return result.drop_duplicates(["Year", "LeagueName", "RosterID"], keep="last")
+
+
+def build_payload(standings, current_year=None, ranks=None, max_points=None, trophy_counts=None,
+                  display=None, colors=None, postseason=None, complete_postseason_years=None,
+                  conference_meta=None, current_members=None, all_seasons=None):
+    """Build the client contract; extracted for fixture-based regression tests."""
+    ranks, max_points, trophy_counts = ranks or {}, max_points or {}, trophy_counts or {}
+    display, colors = display or {}, colors or {}
+    postseason = postseason or {}
+    complete_postseason_years = complete_postseason_years or set()
+    conference_meta, current_members = conference_meta or {}, current_members or {}
+    years = sorted(int(y) for y in standings["Year"].dropna().unique()) if not standings.empty else []
+    current_year = int(current_year if current_year is not None else (max(years) if years else lcfg.season()))
+    groups = {}
+    for row in standings.to_dict("records"):
+        year = int(float(row["Year"]))
+        league_name = str(row["LeagueName"]).strip()
+        norm = norm_league(league_name)
+        short = display.get(norm, re.sub(r"^NCAA\s+", "", league_name, flags=re.I).title())
+        slug_name = slug(league_name)
+        group = groups.setdefault(norm, {"name": short, "leagueName": league_name, "slug": slug_name, "seasons": {}})
+        roster = rid(row.get("RosterID"))
+        season = group["seasons"].setdefault(year, [])
+        team = tn.season_name(year, league_name, roster) or str(row.get("Team") or f"{short} roster {roster}").strip()
+        wins, losses, ties = (_number(row.get(k)) for k in ("Wins", "Losses", "Ties"))
+        wins, losses, ties = wins or 0, losses or 0, ties or 0
+        games = wins + losses + ties
+        pf, pa = _number(row.get("PointsFor")), _number(row.get("PointsAgainst"))
+        maxpf = max_points.get((year, norm, roster))
+        identity = team_identity(team)
+        bg, ink, logo = identity["bg"], identity["ink"], identity["logo"]
+        league_id = str(row.get("LeagueID", ""))
+        season.append({
+            "team": team, "roster": roster, "leagueId": league_id,
+            "record": f"{int(wins)}–{int(losses)}" + (f"–{int(ties)}" if ties else ""),
+            "wins": wins, "losses": losses, "ties": ties,
+        "winPct": (wins + ties * 0.5) / games if games else None,
+            "recordSort": wins + ties * 0.5,
+            "pf": pf, "pa": pa, "maxPf": maxpf,
+            "efficiency": (pf / maxpf if pf is not None and maxpf else None),
+            "rank": ranks.get((year, norm, roster)),
+            "postseason": postseason.get((year, norm, roster), {}).get("label") or
+                ("No postseason appearance recorded" if year in complete_postseason_years else
+                 ("Not yet assigned" if year == current_year else None)),
+            "ccgChampion": postseason.get((year, norm, roster), {}).get("ccgChampion", False),
+            "href": f"team.html?league={quote(league_id)}&roster={quote(roster)}",
+            "logo": logo, "bg": bg, "ink": ink,
+        })
+    for norm, meta in conference_meta.items():
+        group = groups.setdefault(norm, {"name": meta["name"], "leagueName": meta["leagueName"],
+                                         "slug": slug(meta["leagueName"]), "seasons": {}})
+        group["knownSeasons"] = meta["seasons"]
+    index = {"currentSeason": current_year, "seasons": sorted(set(all_seasons or years) | {current_year}), "conferences": []}
+    pages = {}
+    for norm, group in sorted(groups.items(), key=lambda kv: kv[1]["name"].casefold()):
+        short = group["name"]
+        identity = _conference_identity(group["leagueName"], short, colors)
+        seasons = []
+        for year, teams in sorted(group["seasons"].items()):
+            teams.sort(key=lambda t: (-t["wins"], -(t["winPct"] or 0), -(t["pf"] or 0), t["team"].casefold()))
+            seasons.append({"year": year, "members": len({t["roster"] for t in teams}), "teams": teams})
+        known_seasons = group.get("knownSeasons", sorted(group["seasons"]))
+        active = current_year in known_seasons
+        current = next((s for s in seasons if s["year"] == current_year), None)
+        item = {"name": short, "leagueName": group["leagueName"], "slug": group["slug"], "active": active,
+                "currentMembers": current_members.get(norm, current["members"] if current else None),
+                "nationalTitles": trophy_counts.get(norm, 0), "seasons": [s["year"] for s in seasons],
+                "knownSeasons": known_seasons, **identity}
+        index["conferences"].append(item)
+        pages[group["slug"]] = {"conference": item, "seasons": seasons}
+    return index, pages
+
+
+def _write_json(path, data):
+    text = json.dumps(data, ensure_ascii=False, separators=(",", ":"), default=str) + "\n"
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    if not p.exists() or p.read_text(encoding="utf-8") != text:
+        p.write_text(text, encoding="utf-8")
+
+
+def write_page(path=PAGE):
+    body = f"""
+<div class="wrap">
+{menu_html("conference")}
+<div class="cf-tools" aria-label="Conference page controls">
+  <label for="cf-conference">Conference <select id="cf-conference" aria-label="Conference"></select></label>
+  <label for="cf-season">Season <select id="cf-season" aria-label="Season"></select></label>
+</div>
+<header class="cf-head" id="cf-head"><img id="cf-logo" alt="" hidden><div><div class="eyebrow" id="cf-eyebrow">Conference</div><h1 id="cf-name">Loading…</h1><div class="summary" id="cf-summary"></div></div></header>
+<nav class="cf-jump" aria-label="Conference page sections"><a href="#cf-standings">Standings</a></nav>
+<main id="cf-page" hidden>
+  <section id="cf-standings"><h2>Regular-season standings</h2>
+    <p class="cf-note" id="cf-standings-note"></p>
+    <div class="cf-table"><table id="cf-table"><thead><tr>
+      <th data-sort="team"><button type="button">Team</button></th><th class="n" data-sort="recordSort"><button type="button">Record</button></th>
+      <th class="n" data-sort="winPct"><button type="button">Win %</button></th><th class="n" data-sort="pf"><button type="button">Points for</button></th>
+      <th class="n" data-sort="pa"><button type="button">Points against</button></th><th class="n" data-sort="maxPf"><button type="button">Max PF</button></th>
+      <th class="n" data-sort="efficiency"><button type="button">Lineup efficiency</button></th><th class="n" data-sort="rank"><button type="button">National rank</button></th>
+      <th data-sort="postseason"><button type="button">Postseason</button></th>
+    </tr></thead><tbody></tbody></table></div>
+    <p class="cf-note">Win % counts a tie as half a win. National rank is the latest available BotConsensus poll rank for that season. Max PF and lineup efficiency are shown only where the complete regular-season source data is available. Historical postseason results are shown when the season has complete recorded results.</p>
+  </section>
+</main>
+<p class="cf-empty" id="cf-error" role="status" hidden></p>
+</div>
+<script src="assets/conference.js"></script>
+{{SECTIONS}}
+</body></html>
+"""
+    # Keep the standard collapsible / Save Image controls shared with every report page.
+    from site_common import SECTIONS_JS
+    page = page_head(f"{lcfg.brand()} {lcfg.term(cap=True)}", CSS) + body.replace("{SECTIONS}", SECTIONS_JS)
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_text(page, encoding="utf-8")
+
+
+def build(data_dir=DATA_DIR, page=PAGE):
+    standings = _standings_rows()
+    if standings.empty:
+        raise FileNotFoundError("No historical or current standings inputs found")
+    current_year, conference_meta, current_members, all_seasons = _conference_metadata(standings)
+    ranks = _rank_lookup()
+    max_points = _max_points_lookup()
+    postseason, complete_postseason_years = _postseason_lookup(standings)
+    display = _league_display()
+    colors = _league_art()
+    # Use the newest available standings year; in normal builds this is the current season.
+    current_year = int(standings["Year"].max())
+    index, pages = build_payload(standings, current_year, ranks, max_points, _trophy_summary(), display, colors,
+                                 postseason, complete_postseason_years, conference_meta, current_members, all_seasons)
+    os.makedirs(data_dir, exist_ok=True)
+    keep = {"index.json"}
+    _write_json(os.path.join(data_dir, "index.json"), index)
+    for conference_slug, data in pages.items():
+        name = conference_slug + ".json"
+        keep.add(name)
+        _write_json(os.path.join(data_dir, name), data)
+    for old in Path(data_dir).glob("*.json"):
+        if old.name not in keep:
+            old.unlink()
+    write_page(page)
+    print(f"Wrote {len(pages)} Conference payloads and {page}; seasons {min(index['conferences'][0]['seasons'])}–{current_year}")
+    return index, pages
+
+
+if __name__ == "__main__":
+    build()
