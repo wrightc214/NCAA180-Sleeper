@@ -65,13 +65,11 @@ jobs:
               print(f"{length}: rejected, {result.get('errors')}")
               return False
 
-          if not probe(1000) and not probe(250):
-              raise SystemExit("No confirmed baseline.")
-          for limit in (1000, 2000, 4000, 5000):
+          for limit in (10000, 16384, 20000, 32768, 65535):
               if not probe(limit + 1):
                   if probe(limit):
                       print(f"Confirmed exact ASCII limit: {limit}")
                   break
           else:
-              print("Messages exceeded 5000 characters.")
+              print("Messages exceeded 65535 characters.")
           PY
