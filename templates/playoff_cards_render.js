@@ -105,14 +105,37 @@
     return `<div class="field-mark ${cls}">${img(obj && obj.logo,label,"field-round-logo")}<span>${esc(label)}</span></div>`;
   }
   function fieldTeam(side) {
-    return `<div class="field-team"><span class="field-seed">${side.seed}</span>${img(side.logo,side.team || "Team logo","field-logo")}</div>`;
+    return `<div class="field-team" style="--bg:${esc(side.background || "#1d1517")};--ink:${esc(side.text || "#f4efe4")}" title="${esc(side.team)}">
+      <span class="field-seed">${esc(side.seed)}</span>${img(side.logo,side.team || "Team logo","field-logo")}
+      <span class="field-team-name">${esc(side.team)}</span></div>`;
   }
   function fieldQuad(q, x, y) {
     const games = (q.first || []).map(g => `<div class="field-game" data-game="${esc(g.id)}">${(g.sides || []).map(fieldTeam).join("")}</div>`).join("");
     return `<section class="field-quad" data-quad="${esc(q.name)}" style="left:${x}px;top:${y}px">${img(q.badge,q.name+" Quad","field-badge")}<div class="field-games">${games}</div></section>`;
   }
+  function fieldQuadBowl(q, i, y) {
+    const x = i === 0 ? 462 : 548;
+    return `<div class="field-mark field-quad-bowl" data-bowl="${esc(q.bowl)}" style="left:${x}px;top:${y}px">${img(q.bowl_logo,q.bowl,"field-round-logo")}</div>`;
+  }
   function fieldSemi(semi, i) {
     return fieldMark(semi, `field-semi field-semi-${i}`, semi.bowl);
+  }
+  function fieldBracket(svg, x, y, direction) {
+    const edge = direction > 0 ? x + 390 : x;
+    const r2 = edge + direction * 16;
+    const finalX = edge + direction * 28;
+    const out = edge + direction * 40;
+    const centers = [y + 126, y + 216, y + 306, y + 396];
+    const mids = [(centers[0] + centers[1]) / 2, (centers[2] + centers[3]) / 2];
+    const output = (direction > 0 ? 462 : 618);
+    [[0,1],[2,3]].forEach(([a,b], index) => {
+      const mid = mids[index];
+      wire(svg,`M${edge} ${centers[a]} H${r2} V${mid} H${finalX}`);
+      wire(svg,`M${edge} ${centers[b]} H${r2} V${mid}`);
+    });
+    const finalY = (mids[0] + mids[1]) / 2;
+    wire(svg,`M${finalX} ${mids[0]} H${out} V${finalY} H${output}`);
+    wire(svg,`M${finalX} ${mids[1]} H${out} V${finalY}`);
   }
   function renderFieldCard(data) {
     const root = document.getElementById("poster");
@@ -125,18 +148,22 @@
       const right = fieldQuad(fallback[1], 658, y);
       const names = fallback.map(q => q.name + " Quad").join(" + ");
       const titleTop = i === 0 ? 142 : 758;
-      return `<div class="semi-band-title" style="top:${titleTop}px">${esc(names)} <span>→</span> ${esc(semi.bowl)}</div>${left}${right}`;
+      return `<div class="semi-band-title" style="top:${titleTop}px">${esc(names)} <span>→</span> ${esc(semi.bowl)}</div>${left}${right}
+        ${fieldQuadBowl(fallback[0],0,y+226)}${fieldQuadBowl(fallback[1],1,y+226)}`;
     }).join("");
     const semis = data.semis.map(fieldSemi).join("");
     const title = fieldMark({logo:data.quad_logo},"field-championship","National Championship");
     root.innerHTML = `${frame}<header class="field-header">${img(data.quad_logo,"National Championship","field-nc-logo")}<div><div class="field-headline">PLAYOFF FIELD</div><div class="status">${esc(data.year)} · 32 Teams</div></div></header><svg class="wires field-wires" viewBox="0 0 1080 1350" aria-hidden="true"><defs><marker id="gold-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#c28c19"></path></marker></defs></svg>${bands}${semis}${title}`;
     const svg = root.querySelector("svg");
-    [410,1027].forEach(y => {
-      wire(svg,`M422 ${y} H445`, "field-flow");
-      wire(svg,`M658 ${y} H635`, "field-flow");
-    });
-    wire(svg,"M540 520 V634","field-flow");
-    wire(svg,"M540 917 V750","field-flow");
+    fieldBracket(svg,32,190,1); fieldBracket(svg,658,190,-1);
+    fieldBracket(svg,32,800,1); fieldBracket(svg,658,800,-1);
+    // Quad winners feed their configured semifinal bowl; the semifinals feed the title game.
+    wire(svg,"M497 486 V500 H540 V520","field-flow");
+    wire(svg,"M583 486 V500 H540 V520","field-flow");
+    wire(svg,"M497 1026 V940 H540 V880","field-flow");
+    wire(svg,"M583 1026 V940 H540 V880","field-flow");
+    wire(svg,"M540 610 V640","field-flow");
+    wire(svg,"M540 790 V730","field-flow");
   }
   function renderTitleCard(data) {
     const root = document.getElementById("poster");
