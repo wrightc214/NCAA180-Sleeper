@@ -192,7 +192,8 @@ def test_card_manifest_exposes_weeks_and_league_targets():
     road = next(card for card in manifest["cards"] if card["id"] == "road-to-the-title")
     assert road["weeks"] == [13, 14, 15, 16, 17]
     assert len(road["leagues"]) == 15
-    assert next(card for card in manifest["cards"] if card["id"] == "playoff-field")["weeks"] == [13]\n    for quad in [card for card in manifest["cards"] if card["id"].startswith("quad-")]:
+    assert next(card for card in manifest["cards"] if card["id"] == "playoff-field")["weeks"] == [13]
+    for quad in [card for card in manifest["cards"] if card["id"].startswith("quad-")]:
         assert quad["weeks"] == [13, 14]
         assert 1 <= len(quad["leagues"]) <= 8
 
