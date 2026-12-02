@@ -113,14 +113,15 @@ def matchup_posts(rows, year, week, league_names, handle_for, *,
             elif first["Stage"]:
                 title = f"NIT · {first['Stage']}"
             blocks.append("\n".join([title, *(line for _, line in sections[event])]))
-        footer = "Good luck!"
+        # Omit the sign-off only for a Playoff-only post.
+        footer = "" if set(sections) == {"Playoff"} else "Good luck!"
         if cut_line and "Playoff" in sections:
-            footer += f"\n{cut_line}"
+            footer = f"{footer}\n{cut_line}".strip()
         yield f"{year}/{week}/{league_id}", league_id, heading, blocks, footer
 
 
 def render_parts(heading, sections, footer, limit=MESSAGE_LIMIT):
-    full = "\n\n".join([heading, *sections, footer])
+    full = "\n\n".join([heading, *sections, *([footer] if footer else [])])
     if len(full) <= limit:
         return [full]
 
@@ -129,7 +130,7 @@ def render_parts(heading, sections, footer, limit=MESSAGE_LIMIT):
     bodies = []
     body = ""
     for index, section in enumerate(sections):
-        if index == len(sections) - 1:
+        if index == len(sections) - 1 and footer:
             section += f"\n\n{footer}"
         joined = f"{body}\n\n{section}" if body else section
         if body and heading_budget + 2 + len(joined) > limit:

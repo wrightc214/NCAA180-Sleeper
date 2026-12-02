@@ -81,6 +81,16 @@ jobs:
         run: |
           pip install playwright
           python -m playwright install --with-deps chromium
+      - name: Playoff cards browser tests (long names and week 15 layout)
+        run: RUN_SCOREBOARD_BROWSER_TESTS=1 python3 -m pytest -q tests/test_playoff_cards_browser.py
+      - name: Render published and mocked playoff card sets
+        run: python3 tests/render_playoff_card_previews.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: task-5-35-playoff-card-previews
+          path: work/playoff-card-previews/
+          if-no-files-found: ignore
       - name: Conference page browser tests
         run: RUN_SCOREBOARD_BROWSER_TESTS=1 python3 -m pytest -q tests/test_conference_pages_browser.py
       - name: CCG race preview browser acceptance

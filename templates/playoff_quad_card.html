@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1080, initial-scale=1">
+<title>NCAA 180 Quad</title><style>
+*{box-sizing:border-box}html,body{margin:0;background:#080607;color:#f4efe4;font-family:Arial,Helvetica,sans-serif}
+.poster{width:1080px;height:1350px;position:relative;overflow:hidden;background:#130c0e;border:0;color:#f4efe4}
+.frame{position:absolute;inset:20px;border:3px solid #c28c19;border-radius:28px;pointer-events:none}
+.header{position:absolute;left:42px;right:42px;top:28px;height:178px;display:flex;align-items:center;gap:24px;border-bottom:4px solid #c28c19}
+.header>div:last-child{flex:1;text-align:right}.badge{width:176px;height:164px;object-fit:contain}.status{font-size:27px;line-height:1.2;color:#c28c19;font-weight:700;letter-spacing:1.5px}
+.matchup{position:absolute;left:40px;width:548px;height:174px;border:3px solid #c28c19;border-radius:17px;padding:7px;background:#1d1517;display:flex;flex-direction:column;gap:4px}
+.team{height:75px;border-radius:11px;display:flex;align-items:center;gap:12px;padding:5px 12px;color:var(--ink);background:var(--bg);overflow:hidden}
+.team.loser{opacity:.38}.team-logo{width:63px;height:63px;flex:0 0 63px;border-radius:8px;background:#f4efe4;display:grid;place-items:center;overflow:hidden}
+.team-logo-img{width:57px;height:57px;object-fit:contain}.team-copy{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.team-heading{display:flex;align-items:center;gap:8px;min-width:0;height:35px}.seed{font-weight:800;font-size:20px;flex:0 0 auto}
+.name{font-weight:800;font-size:28px;line-height:1;white-space:nowrap;overflow:hidden;min-width:0;flex:1}.score{font-size:15px;font-weight:700;flex:0 0 auto;margin-left:4px}
+.meta{font-size:16px;font-weight:600;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:clip;line-height:18px}
+.wires{position:absolute;inset:0;width:1080px;height:1350px;pointer-events:none}.wire{fill:none;stroke:#f4efe4;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
+.participants{display:flex;gap:8px;align-items:center}.participants img{width:37px;height:37px;object-fit:contain;opacity:var(--opacity,1)}
+.sweet16-node{position:absolute;left:694px;width:76px;height:132px;display:flex;align-items:center;justify-content:center}
+.sweet16-node .participants{width:100%;height:100%;flex-direction:column;justify-content:center;gap:8px}
+.sweet16-node .logo-slot{width:60px;height:60px;border:2px solid #c28c19;border-radius:10px;background:#f4efe4;overflow:hidden}
+.sweet16-node .logo-slot img{width:52px;height:52px;object-fit:contain}
+.bowl-target{position:absolute;left:822px;top:692px;width:110px;height:110px;display:grid;place-items:center}
+.bowl-target img{width:110px;height:110px;object-fit:contain}
+.slot{width:58px;height:58px;border:3px solid #c28c19;border-radius:50%;display:grid;place-items:center;background:#130c0e;flex:0 0 auto}
+.slot img{width:46px;height:46px;object-fit:contain}.dot{width:15px;height:15px;background:#c28c19;border-radius:50%}
+.logo-slot{display:grid;place-items:center}.logo-slot img{width:37px;height:37px;object-fit:contain}.mini-dot{width:11px;height:11px;background:#c28c19;border-radius:50%}
+</style></head><body><main class="poster" id="poster"></main>
+<script id="card-data" type="application/json">__PLAYOFF_CARD_DATA__</script>
+<script src="../../../../templates/playoff_cards_render.js"></script><script>renderQuadCard(JSON.parse(document.getElementById('card-data').textContent));</script>
+</body></html>
