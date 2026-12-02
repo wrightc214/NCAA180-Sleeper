@@ -62,7 +62,7 @@
     const game = q.final || {};
     if (week < 15) {
       return `<section class="single" style="top:${top}px">${img(quadLogo,q.bowl || q.name+" Bowl","quad-mark")}
-        <div class="single-label">${esc(q.bowl || q.name+" Bowl")}<br>Quad Final</div></section>`;
+        <div class="single-label">${esc(q.name || q.bowl || "Quad")} Quad Final</div></section>`;
     }
     const sides = game.sides || [];
     return `<section class="single" style="top:${top}px">${img(quadLogo,q.bowl || q.name+" Bowl","quad-mark")}
