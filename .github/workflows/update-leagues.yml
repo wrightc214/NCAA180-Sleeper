@@ -151,6 +151,9 @@ jobs:
           fi
           # Static-only. A standalone page build reads stored grades and never writes them.
           run transactions_page    transactions_page.py    all
+          # CCG pairings: no-op until weeks 1..last_regular_week are final; then writes the week-12
+          # games (before the Matchups page / scoreboard freeze them) and refreshes their scores.
+          run conference_championships conference_championships.py all
           run poll                poll_aggregate.py        all
           run poll_page           poll_page.py             all
           # Bowl projection (page + data only; images in a later step). Weeks from_week..last regular week.
@@ -164,9 +167,6 @@ jobs:
           run managers_page         managers_page.py         all
           run records_page          records_page.py          all
           run standings_page        standings_page.py        all
-          # CCG pairings: no-op until weeks 1..last_regular_week are final; then writes the week-12
-          # games (before the Matchups page / scoreboard freeze them) and refreshes their scores.
-          run conference_championships conference_championships.py all
           # Selection Watch data (CCG week): no-op until the regular season is final and CCGs are paired.
           run selection_watch       selection_watch.py       all
           # Real selection drafts (CW approves: playoff_publish). No-ops until CCGs / seeding ballot exist;

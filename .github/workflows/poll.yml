@@ -6,6 +6,10 @@ name: Poll
 # human_component is enabled in config/poll.json (then add a schedule after the ballot
 # deadline here).
 on:
+  # One-time catch-up for the missed 2026 Week 12 public poll.
+  push:
+    branches: [main]
+    paths: [config/poll.json]
   workflow_dispatch:
     inputs:
       week:
@@ -48,6 +52,7 @@ jobs:
           POLL_BALLOTS_CSV_URL: ${{ secrets.POLL_BALLOTS_CSV_URL }}
         run: |
           ARGS=""
+          [ "${{ github.event_name }}" = "push" ] && ARGS="--year 2026 --week 12 --type Top25"
           [ -n "${{ github.event.inputs.week }}" ] && ARGS="$ARGS --week ${{ github.event.inputs.week }}"
           [ -n "${{ github.event.inputs.type }}" ] && ARGS="$ARGS --type ${{ github.event.inputs.type }}"
           python scripts/poll_ingest.py $ARGS
@@ -56,6 +61,7 @@ jobs:
         id: agg
         run: |
           ARGS=""
+          [ "${{ github.event_name }}" = "push" ] && ARGS="--year 2026 --week 12 --type Top25"
           [ -n "${{ github.event.inputs.week }}" ] && ARGS="$ARGS --week ${{ github.event.inputs.week }}"
           [ -n "${{ github.event.inputs.type }}" ] && ARGS="$ARGS --type ${{ github.event.inputs.type }}"
           [ "${{ github.event.inputs.force }}" = "true" ] && ARGS="$ARGS --force"
@@ -106,7 +112,7 @@ jobs:
           exit 1
 
       - name: Post to Discord
-        if: steps.agg.outputs.published == 'true' && (github.event_name == 'schedule' || github.event.inputs.post == 'true')
+        if: steps.agg.outputs.published == 'true' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event.inputs.post == 'true')
         env:
           DISCORD_WEBHOOK_TEAM_STATS: ${{ secrets.DISCORD_WEBHOOK_TEAM_STATS }}
           DISCORD_WEBHOOK_LM_PRIVATE_DATA: ${{ secrets.DISCORD_WEBHOOK_LM_PRIVATE_DATA }}
