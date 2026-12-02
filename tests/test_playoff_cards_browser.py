@@ -227,5 +227,5 @@ class PlayoffCardBrowser(unittest.TestCase):
                     self.assertEqual(image.size, (1080, 1350))
                     self.assertGreater(len(set(image.convert("RGB").getdata())), 1)
                 hashes.append(hashlib.sha256(output.read_bytes()).hexdigest())
-            self.assertEqual(len(set(hashes)), 5)
+            self.assertEqual(len(set(hashes)), 6)
 
