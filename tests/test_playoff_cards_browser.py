@@ -197,11 +197,12 @@ class PlayoffCardBrowser(unittest.TestCase):
     def test_title_game_uses_final_scores_and_dims_loser(self):
         winner = {**self.team(1, "Iowa"), "logo": "iowa.png", "points": "31"}
         loser = {**self.team(3, "Brown"), "logo": "brown.png", "points": "24", "dim": True}
-        model = {"status": "2026 · Championship · Week 17", "city": "Las Vegas",
+        model = {"status": "2026 · Final Four · Week 16", "year": 2026, "city": "Las Vegas",
                  "quad_logo": "nc.png", "championship": {"final": True, "sides": [winner, loser],
                     "inputs": [winner, loser]}}
         page = self.page("playoff_title_card.html")
         page.evaluate("data => renderTitleCard(data)", model)
+        self.assertIn("2026 · National Championship · Week 17", page.locator(".title-status").inner_text())
         self.assertEqual(page.locator(".title-team").count(), 2)
         self.assertEqual(page.locator(".title-team-logo").count(), 2)
         self.assertEqual(page.locator(".title-score").all_inner_texts(), ["31", "24"])
