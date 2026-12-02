@@ -68,13 +68,22 @@ def pending(year):
     return out
 
 
-def cards(year, P):
+def cards(year, P, *, draft=True):
     col = colors()
     short = {v: k for k, v in ps.league_short().items()}
     st = {key(r): r for r in ps.standings(year).to_dict("records")}
     T = lambda k: st[k]  # noqa: E731
     secs, actions = [], []
     _, cfg = ps.config()
+    prefix = "DRAFT · " if draft else ""
+
+    def matchup_team(row):
+        chip = bp.team(T(key(row)), col, short)
+        if draft or row["Status"] != "Final" or row["Points"] == "":
+            return chip
+        loser = " lost" if row["Outcome"] == "Loss" else ""
+        score = float(row["Points"])
+        return f'<div class="result{loser}">{chip}<span class="score">{score:.2f}</span></div>'
 
     if "field" in P and len(P["field"]):
         f = P["field"]
@@ -117,31 +126,46 @@ def cards(year, P):
         for gid, g in P["bowls"].groupby("GameID", sort=False):
             bowl = g.iloc[0]
             i, b = tier_of.get(bowl["BowlName"], (99, {"name": bowl["BowlName"], "tier": "Other", "week": bowl["Week"]}))
-            games.setdefault(b["tier"], []).append((i, b, [T(key(r)) for r in g.to_dict("records")]))
+            games.setdefault(b["tier"], []).append((i, b, [matchup_team(r) for r in g.to_dict("records")]))
         for tier, gs in games.items():
             week = gs[0][1]["week"]
             rows = "".join(f'<div class="g"><div class="bl">{bp.bowl_logo(b["name"])}</div><div>'
                            f'<p class="bn">{e(b["name"])}<span>{e(bp.where(b))}</span></p>'
-                           f'<div class="vs">{"".join(bp.team(t, col, short) for t in ts)}</div></div></div>'
+                           f'<div class="vs">{"".join(ts)}</div></div></div>'
                            for _, b, ts in sorted(gs, key=lambda x: x[0]))
             slug = tier.split()[0].lower()
             secs.append(f'<section class="card shot" id="bowls-{slug}"><h2>{e(tier)} '
-                        f'<small>DRAFT · week {e(str(week))}</small></h2>{rows}</section>')
-        seed = P["bowls"]["DrawSeed"].iloc[0]
-        actions.append(f"**Bowls** (draw seed {seed}) → approve: script `bowls_publish` · new draw: `bowls_redraw`")
+                        f'<small>{prefix}week {e(str(week))}</small></h2>{rows}</section>')
+        if draft:
+            seed = P["bowls"]["DrawSeed"].iloc[0]
+            actions.append(f"**Bowls** (draw seed {seed}) → approve: script `bowls_publish` · new draw: `bowls_redraw`")
 
-    for tag in ("GS1", "GS2"):
-        d = P.get(f"nit_{tag}")
-        if d is None:
+    for slug, d in P.items():
+        if not slug.startswith("nit_") or d.empty:
             continue
         stage = d["Stage"].iloc[0]
         week = d["Week"].iloc[0]
-        groups = "".join(f'<div class="grp"><p class="bn">{e(gid.split("-")[-1])}</p>'
-                         f'{"".join(bp.team(T(key(r)), col, short) for r in g.to_dict("records"))}</div>'
-                         for gid, g in d.groupby("GameID", sort=True))
-        secs.append(f'<section class="card shot" id="nit-{tag.lower()}"><h2>NIT · {e(stage)} <small>DRAFT · week {e(str(week))}</small></h2>'
-                    f'<div class="grps">{groups}</div></section>')
-        actions.append(f"**NIT {stage}** (draw seed {d['DrawSeed'].iloc[0]}) → approve: script `nit_publish` · new draw: `nit_redraw`")
+        id_base = slug.replace("_", "-", 1).lower()
+        groups = []
+        is_group_stage = draft or stage in (cfg["nit"]["group_stage_1"]["name"], cfg["nit"]["group_stage_2"]["name"])
+        for gid, g in d.groupby("GameID", sort=True):
+            label = f'Group {gid.rsplit("-", 1)[-1]}' if is_group_stage else g["BowlName"].iloc[0]
+            content = "".join(matchup_team(r) for r in g.to_dict("records"))
+            groups.append((label, f'<div class="grp"><p class="bn">{e(label)}</p>{content}</div>'))
+
+        # Published cards retain the two-column layout and cap each image at six rows.
+        page_size = 12 if not draft and is_group_stage else len(groups)
+        for start in range(0, len(groups), page_size):
+            part = groups[start:start + page_size]
+            card_id, title = id_base, f"NIT · {stage}"
+            if len(groups) > page_size:
+                card_id += f"-{start // page_size + 1}"
+                title += f' · Groups {part[0][0].split()[-1]}–{part[-1][0].split()[-1]}'
+            secs.append(f'<section class="card shot" id="{card_id}"><h2>{e(title)} '
+                        f'<small>{prefix}week {e(str(week))}</small></h2>'
+                        f'<div class="grps">{"".join(html for _, html in part)}</div></section>')
+        if draft:
+            actions.append(f"**NIT {stage}** (draw seed {d['DrawSeed'].iloc[0]}) → approve: script `nit_publish` · new draw: `nit_redraw`")
     return secs, actions
 
 
@@ -149,7 +173,17 @@ CSS = bp.CSS + """
 .grps{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .grp .bn{font:700 12px var(--num);margin:0 0 3px}
 .grp .tm{margin:0 0 3px;padding:3px 6px;font-size:12px}
+.result{display:flex;align-items:center;gap:5px;min-width:0}
+.result .tm{flex:1}
+.score{font:700 11px var(--num);font-variant-numeric:tabular-nums}
+.result.lost{opacity:.55}
 """
+
+
+def write_page(secs, path, title):
+    doc = page_head(title, CSS) + '<div class="wrap">' + "".join(secs) + "</div></body></html>"
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(doc)  # HTML sits one level below the root, so ../assets resolves.
 
 
 def build(year):
@@ -158,25 +192,29 @@ def build(year):
     if not secs:
         return [], []
     os.makedirs(OUT_DIR, exist_ok=True)
-    doc = (page_head(f"{lcfg.brand()} postseason review", CSS) + '<div class="wrap">' + "".join(secs) + "</div></body></html>")
-    with open(OUT_HTML, "w", encoding="utf-8") as fh:
-        fh.write(doc)  # work/ sits next to reports/, so the ../assets image paths still resolve
+    write_page(secs, OUT_HTML, f"{lcfg.brand()} postseason review")
     return secs, actions
 
 
 def shoot():
-    from playwright.sync_api import sync_playwright
     for f in glob.glob(os.path.join(OUT_DIR, "*.png")):
         os.remove(f)
+    return capture(OUT_HTML, OUT_DIR, numbered=True)
+
+
+def capture(html, out_dir, *, numbered=False):
+    from playwright.sync_api import sync_playwright
+
     made = []
     with sync_playwright() as p:
         b = p.chromium.launch()
         pg = b.new_page(viewport={"width": 600, "height": 900}, device_scale_factor=2, color_scheme="light")
-        pg.goto("file://" + os.path.abspath(OUT_HTML), wait_until="networkidle")
+        pg.goto("file://" + os.path.abspath(html), wait_until="networkidle")
         pg.add_style_tag(content=".totop,.snap-btn,.fold-bar{display:none!important}")
         pg.evaluate("document.fonts.ready")
         for i, s in enumerate(pg.query_selector_all("section.card.shot")):
-            path = os.path.join(OUT_DIR, f"{i:02d}-{s.get_attribute('id')}.png")
+            prefix = f"{i:02d}-" if numbered else ""
+            path = os.path.join(out_dir, f"{prefix}{s.get_attribute('id')}.png")
             s.screenshot(path=path)
             made.append(path)
         b.close()

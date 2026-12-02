@@ -43,3 +43,60 @@ def test_draft_card_headers_show_source_weeks(monkeypatch):
     assert len(sections) == len(headers)
     for section, header in zip(sections, headers):
         assert header in section
+
+
+def test_published_cards_use_locked_pairings_and_fill_final_scores(monkeypatch, tmp_path):
+    import postseason_published_cards as published
+
+    _, cfg = preview.ps.config()
+    tier = next(tier for tier in cfg["bowls"]["tiers"] if tier["week"] == 13)
+    stage = cfg["nit"]["group_stage_1"]["name"]
+    teams = [
+        {"LeagueID": "1", "RosterID": str(i), "Team": f"Team {i}", "LeagueName": "League",
+         "Wins": 7, "Losses": 4, "PointsFor": 1000}
+        for i in (1, 2)
+    ]
+    rows = []
+    for rnd, name, week, games in [
+        ("Bowl", "Bowl", "13", [("2026-BOWL-X", tier["bowls"][0]["name"])]),
+        ("NIT", stage, "13", [(f"2026-NIT-GS1-{letter}", f"Group {letter}") for letter in "ABCDEFGHIJKLMNOPQRSTUVW"]),
+    ]:
+        for gid, label in games:
+            rows.extend(dict(team, Year="2026", Round=rnd, Stage=name, Week=week, GameID=gid,
+                             BowlName=label, Status="Pending", Points="", DrawSeed="1") for team in teams)
+
+    season = pd.DataFrame(rows, columns=preview.ps.COLUMNS, dtype=object).fillna("")
+    path = tmp_path / "Postseason_Season.csv"
+    season.to_csv(path, index=False)
+    original = path.read_bytes()
+    monkeypatch.setattr(preview.ps, "SEASON_FILE", str(path))
+    monkeypatch.setattr(preview.ps, "standings", lambda year: pd.DataFrame(teams))
+    monkeypatch.setattr(preview.ps, "completed_weeks", lambda year: [13])
+    monkeypatch.setattr(preview.ps, "week_points", lambda year, week: {("1", "1"): (127.5, 128), ("1", "2"): (103, 104)})
+    monkeypatch.setattr(published.nit, "weekly", lambda year: {})
+    monkeypatch.setattr(preview.ps, "league_short", lambda: {})
+    monkeypatch.setattr(preview, "colors", lambda: {})
+    monkeypatch.setattr(preview.bp, "team", lambda team, *args: team["Team"])
+    monkeypatch.setattr(preview.bp, "bowl_logo", lambda name: "")
+
+    pairings = published.published(2026)
+    draft, _ = preview.cards(2026, {"nit_GS1": pairings["nit_opening-groups"]})
+    assert '<p class="bn">Group A</p>' in draft[0]
+    assert "DRAFT · week 13" in draft[0]
+
+    published.fill_results(2026, pairings)
+    sections, actions = preview.cards(2026, pairings, draft=False)
+    assert not actions
+    assert len(sections) == 3
+    for section in sections:
+        assert "DRAFT" not in section
+        assert "<small>week 13</small>" in section
+        assert '<div class="result">Team 1<span class="score">127.50</span>' in section
+        assert '<div class="result lost">Team 2<span class="score">103.00</span>' in section
+    assert 'id="bowls-opening"' in sections[0]
+    assert 'id="nit-opening-groups-1"' in sections[1]
+    assert '<p class="bn">Group A</p>' in sections[1]
+    assert 'Groups A–L' in sections[1]
+    assert 'id="nit-opening-groups-2"' in sections[2]
+    assert 'Groups M–W' in sections[2]
+    assert path.read_bytes() == original
