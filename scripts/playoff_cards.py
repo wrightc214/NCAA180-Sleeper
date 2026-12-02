@@ -317,6 +317,7 @@ def build_model(year, week, postseason_rows, regular_rows, colors_rows, handles,
         game = _game_by_number(semi_games, i + 1)
         qgames = [_game_by_number(field.get(quad_round), 2 * i + j + 1) for j in range(2)]
         semis.append({"bowl": semi_bowl, "logo": asset_logo(f"{semi_bowl}.png"),
+                      "quads": [bowl.removesuffix(" Bowl") for bowl in bowl_quads[2 * i:2 * i + 2]],
                       "game": game_view(game, inputs=advanced_inputs(qgames, game)) if game else
                       {"id": "", "final": False, "sides": [], "winner": None,
                        "inputs": advanced_inputs(qgames)}})

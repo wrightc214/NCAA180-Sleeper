@@ -17,7 +17,7 @@
       <span class="name">${esc(side.team)}</span><span class="score">${side.points !== "" ? esc(fmtScore(side.points)) : ""}</span></span>
       <span class="meta">${esc(meta)}</span></span></div>`;
   }
-  function wire(svg, d) { svg.insertAdjacentHTML("beforeend", `<path class="wire" d="${d}"></path>`); }
+  function wire(svg, d, cls="") { svg.insertAdjacentHTML("beforeend", `<path class="wire ${cls}" d="${d}"></path>`); }
   function fitNames(root) {
     root.querySelectorAll(".team .name").forEach(el => {
       let size = parseFloat(getComputedStyle(el).fontSize) || 30;
@@ -101,30 +101,42 @@
     fitNames(root);
   }
 
-  function fieldTeam(side) {
-    return `<div class="field-team"><span class="field-seed">${side.seed}</span>${img(side.logo,side.team || "Team logo","field-logo")}</div>`;
-  }
-  function fieldQuad(q, i) {
-    const left = i < 2;
-    const top = i % 2 === 0;
-    const x = left ? 34 : 622, y = top ? 182 : 704;
-    const games = (q.first || []).map((g, n) => `<div class="field-game" data-game="${esc(g.id)}">${(g.sides || []).map(fieldTeam).join("")}</div>`).join("");
-    return `<section class="field-quad" data-quad="${esc(q.name)}" style="left:${x}px;top:${y}px">${img(q.badge,q.name+" Quad","field-badge")}<div class="field-games">${games}</div></section>`;
-  }
   function fieldMark(obj, cls, label) {
     return `<div class="field-mark ${cls}">${img(obj && obj.logo,label,"field-round-logo")}<span>${esc(label)}</span></div>`;
   }
+  function fieldTeam(side) {
+    return `<div class="field-team"><span class="field-seed">${side.seed}</span>${img(side.logo,side.team || "Team logo","field-logo")}</div>`;
+  }
+  function fieldQuad(q, x, y) {
+    const games = (q.first || []).map(g => `<div class="field-game" data-game="${esc(g.id)}">${(g.sides || []).map(fieldTeam).join("")}</div>`).join("");
+    return `<section class="field-quad" data-quad="${esc(q.name)}" style="left:${x}px;top:${y}px">${img(q.badge,q.name+" Quad","field-badge")}<div class="field-games">${games}</div></section>`;
+  }
+  function fieldSemi(semi, i) {
+    return fieldMark(semi, `field-semi field-semi-${i}`, semi.bowl);
+  }
   function renderFieldCard(data) {
     const root = document.getElementById("poster");
-    const quadCards = data.quads.map(fieldQuad).join("");
-    const semis = data.semis.map((s,i) => fieldMark(s, "field-semi field-semi-"+i, s.bowl)).join("");
+    const quadByName = new Map(data.quads.map(q => [q.name, q]));
+    const bands = data.semis.map((semi, i) => {
+      const y = i === 0 ? 190 : 780;
+      const pair = (semi.quads || []).map(name => quadByName.get(name)).filter(Boolean);
+      const fallback = pair.length ? pair : (i === 0 ? data.quads.slice(0, 2) : data.quads.slice(2, 4));
+      const left = fieldQuad(fallback[0], 32, y);
+      const right = fieldQuad(fallback[1], 658, y);
+      const names = fallback.map(q => q.name + " Quad").join(" + ");
+      const titleTop = i === 0 ? 142 : 732;
+      return `<div class="semi-band-title" style="top:${titleTop}px">${esc(names)} <span>→</span> ${esc(semi.bowl)}</div>${left}${right}`;
+    }).join("");
+    const semis = data.semis.map(fieldSemi).join("");
     const title = fieldMark({logo:data.quad_logo},"field-championship","National Championship");
-    root.innerHTML = `${frame}<header class="field-header">${img(data.quad_logo,"National Championship","field-nc-logo")}<div><div class="field-title">PLAYOFF FIELD</div><div class="status">${esc(data.year)} · 32 Teams</div></div></header><svg class="wires field-wires" viewBox="0 0 1080 1350" aria-hidden="true"></svg>${quadCards}${semis}${title}`;
+    root.innerHTML = `${frame}<header class="field-header">${img(data.quad_logo,"National Championship","field-nc-logo")}<div><div class="field-headline">PLAYOFF FIELD</div><div class="status">${esc(data.year)} · 32 Teams</div></div></header><svg class="wires field-wires" viewBox="0 0 1080 1350" aria-hidden="true"><defs><marker id="gold-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#c28c19"></path></marker></defs></svg>${bands}${semis}${title}`;
     const svg = root.querySelector("svg");
-    // Quads 1/4 feed the left semifinal; quads 2/3 feed the right semifinal.
-    wire(svg,"M458 405 H470 V565"); wire(svg,"M458 927 H470 V565");
-    wire(svg,"M622 405 H600 V875"); wire(svg,"M622 927 H600 V875");
-    wire(svg,"M530 630 V650"); wire(svg,"M530 790 V810");
+    [395,995].forEach(y => {
+      wire(svg,`M422 ${y} H445`, "field-flow");
+      wire(svg,`M658 ${y} H635`, "field-flow");
+    });
+    wire(svg,"M540 505 V620","field-flow");
+    wire(svg,"M540 885 V780","field-flow");
   }
   function renderTitleCard(data) {
     const root = document.getElementById("poster");
