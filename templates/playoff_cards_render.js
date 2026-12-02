@@ -52,11 +52,12 @@
     fitNames(root);
   }
   function quadNode(q, i, week) {
-    const top = 275 + i*250;
+    const top = (week === 15 ? 262 : 275) + i*250;
     const quadLogo = q.bowl_logo || q.mark;
     if (week >= 15 && week < 16) {
       const teams = (q.final && q.final.sides || []).map(row).join("");
-      return `<section class="quad-node" style="top:${top}px">${img(quadLogo,q.bowl || q.name+" Bowl","quad-mark")}<div class="qrows">${teams}</div></section>`;
+      return `<section class="quad-node" style="top:${top}px">${img(quadLogo,q.bowl || q.name+" Bowl","quad-mark")}
+        <div class="road-team-rows">${teams}</div></section>`;
     }
     const game = q.final || {};
     if (week < 15) {

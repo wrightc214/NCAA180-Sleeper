@@ -80,7 +80,7 @@ class PlayoffCardBrowser(unittest.TestCase):
         self.assertEqual(bowl.get_attribute("alt"), "Fiesta Bowl")
         self.assertEqual(bowl.get_attribute("src"), "fiesta.png")
 
-    def test_week_15_shows_eight_quad_final_teams_then_switches_to_logos(self):
+    def test_week_15_stacks_quad_team_rows_like_later_road_stages(self):
         quads = []
         for i in range(4):
             quads.append({"name": f"Quad {i}", "bowl": f"Bowl {i}", "mark": "mark.png",
@@ -96,6 +96,9 @@ class PlayoffCardBrowser(unittest.TestCase):
         page.evaluate("data => renderRoadCard(data)", model)
         self.assertEqual(page.locator(".quad-node .team").count(), 8)
         self.assertEqual(page.locator(".quad-node .quad-mark").first.get_attribute("src"), "bowl-0.png")
+        self.assertEqual(page.locator(".quad-node .road-team-rows").count(), 4)
+        self.assertEqual(page.locator(".quad-node .road-team-rows").first.evaluate(
+            "el => getComputedStyle(el).flexDirection"), "column")
         self.assertEqual(page.locator(".semi .slot").count(), 4)
         self.assertEqual(page.locator(".semi-out").count(), 0)
         self.assertEqual(page.locator(".footer").count(), 0)
