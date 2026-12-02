@@ -126,7 +126,7 @@
     const r2 = edge + direction * 16;
     const finalX = edge + direction * 28;
     const out = edge + direction * 40;
-    const centers = [y + 126, y + 216, y + 306, y + 396];
+    const centers = [y + 133, y + 237, y + 341, y + 445];
     const mids = [(centers[0] + centers[1]) / 2, (centers[2] + centers[3]) / 2];
     const output = (direction > 0 ? 462 : 618);
     [[0,1],[2,3]].forEach(([a,b], index) => {
@@ -150,7 +150,7 @@
       const names = fallback.map(q => q.name + " Quad").join(" + ");
       const titleTop = i === 0 ? 142 : 758;
       return `<div class="semi-band-title" style="top:${titleTop}px">${esc(names)} <span>→</span> ${esc(semi.bowl)}</div>${left}${right}
-        ${fieldQuadBowl(fallback[0],0,y+226)}${fieldQuadBowl(fallback[1],1,y+226)}`;
+        ${fieldQuadBowl(fallback[0],0,y+254)}${fieldQuadBowl(fallback[1],1,y+254)}`;
     }).join("");
     const semis = data.semis.map(fieldSemi).join("");
     const title = fieldMark({logo:data.quad_logo},"field-championship","National Championship");
@@ -159,19 +159,20 @@
     fieldBracket(svg,32,190,1); fieldBracket(svg,658,190,-1);
     fieldBracket(svg,32,800,1); fieldBracket(svg,658,800,-1);
     // Quad winners feed their configured semifinal bowl; the semifinals feed the title game.
-    wire(svg,"M497 486 V500 H540 V520","field-flow");
-    wire(svg,"M583 486 V500 H540 V520","field-flow");
-    wire(svg,"M497 1026 V940 H540 V880","field-flow");
-    wire(svg,"M583 1026 V940 H540 V880","field-flow");
+    wire(svg,"M497 514 V520 H540 V530","field-flow");
+    wire(svg,"M583 514 V520 H540 V530","field-flow");
+    wire(svg,"M497 1054 V950 H540 V880","field-flow");
+    wire(svg,"M583 1054 V950 H540 V880","field-flow");
     wire(svg,"M540 610 V640","field-flow");
     wire(svg,"M540 790 V730","field-flow");
   }
   function renderTitleCard(data) {
     const root = document.getElementById("poster");
     const game = data.championship || {};
+    const titleStatus = `${data.year} · National Championship · Week 17`;
     const sides = game.final ? (game.sides || []) : (game.inputs && game.inputs.some(Boolean) ? game.inputs : game.sides || []);
     const teams = sides.map((side,i) => side ? `<section class="title-team${side.dim ? " loser" : ""}" style="--bg:${esc(side.background || "#1d1517")};--ink:${esc(side.text || "#f4efe4")}" data-seed="${esc(side.seed)}">${img(side.logo,side.team,"title-team-logo")}<div class="title-copy"><div class="title-seed">SEED ${esc(side.seed)}</div><div class="title-name">${esc(side.team)}</div><div class="title-meta">${esc(side.handle ? "@"+side.handle : "@—")} · ${esc(side.record || "—")}</div></div><div class="title-score">${game.final ? esc(fmtScore(side.points)) : ""}</div></section>` : "").join("");
-    root.innerHTML = `${frame}<svg class="wires" viewBox="0 0 1080 1350" aria-hidden="true"></svg><header class="title-header">${img(data.quad_logo,"National Championship","title-badge")}<div class="title-status"><div class="status">${esc(data.status)}</div><div class="city">${esc(data.city)}</div></div></header><div class="title-matchup">${teams}</div><div class="title-vs">VS</div>`;
+    root.innerHTML = `${frame}<svg class="wires" viewBox="0 0 1080 1350" aria-hidden="true"></svg><header class="title-header">${img(data.quad_logo,"National Championship","title-badge")}<div class="title-status"><div class="status">${esc(titleStatus)}</div><div class="city">${esc(data.city)}</div></div></header><div class="title-matchup">${teams}</div><div class="title-vs">VS</div>`;
   }
   global.renderQuadCard = renderQuadCard;
   global.renderRoadCard = renderRoadCard;
