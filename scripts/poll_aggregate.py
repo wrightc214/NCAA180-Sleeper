@@ -13,7 +13,8 @@ FirstPlaceVotes = bots (and ballots) ranking the team #1.
 
 Timing: bots-only publishes as soon as it runs (the Tuesday weekly run). With
 human_component on it waits for the ballot deadline (pass --force to override).
-Seeding (week 12) needs data/PlayoffField_Season.csv; without it the script skips (exit 0).
+The CCG-week Top 25 carries forward the regular-season bot ballots and adds CCG winner bumps.
+An explicitly requested legacy Seeding poll still needs data/PlayoffField_Season.csv.
 Final (week 17) needs the season's postseason results (poll_bots.postseason_season); skips without.
 
 Writes (public):
@@ -36,6 +37,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import poll_common as pc  # noqa: E402
 import poll_bots as pb  # noqa: E402
 from poll_ingest import target  # noqa: E402
+import _postseason_common as ps  # noqa: E402
 import league_config as lcfg  # noqa: E402 (shared settings: config/league.json)
 
 
@@ -81,6 +83,38 @@ def human_component(cfg, ballots, size, pool_keys):
     return pts, fpv, ballots["VoterID"].nunique()
 
 
+def ccg_poll_inputs(cfg, year, week, last):
+    """Load the published regular-season ballot and the official CCG winners."""
+    path = pc.BOTS_SEASON if year == ps.current_season() else pc.BOTS_HISTORIC
+    bots = pd.read_csv(path, dtype=str)
+    bots = bots[(bots["Year"] == str(year)) & (bots["ThroughWeek"] == str(last))]
+    prior = pc.read_polls()
+    prior = prior[(prior["Year"] == str(year)) & (prior["ThroughWeek"] == str(last))
+                  & (prior["PollType"] == pc.CONSENSUS)]
+    if bots.empty or prior.empty:
+        raise SystemExit(f"Missing the published regular-season bot ballots or consensus for {year}/{last}.")
+
+    games = pd.read_csv("data/Postseason_Season.csv", dtype=str)
+    winners = games[(games["Year"] == str(year)) & (games["Week"] == str(week))
+                    & (games["Round"] == "CCG") & (games["Status"] == "Final")
+                    & (games["Outcome"] == "Win")]
+    if set(winners["LeagueID"]) != set(pc.league_ids(year).values()) or winners["LeagueID"].duplicated().any():
+        raise SystemExit(f"Waiting for one official CCG winner per league for {year}/{week}.")
+
+    index = ["LeagueID", "RosterID"]
+    ranks = bots.pivot(index=index, columns="Bot", values="Rank").astype(int)
+    values = bots.pivot(index=index, columns="Bot", values="Value").astype(float)
+    used = ranks.columns.tolist()
+    ranks = ranks.join(values.add_suffix("_val")).reset_index()
+    scores = prior.set_index(index)["Score"].astype(float)
+    if set(scores.index) != set(zip(ranks["LeagueID"], ranks["RosterID"])):
+        raise SystemExit("The regular-season ballot and consensus contain different teams.")
+    bump = float(cfg["polls"]["Final"]["bump"]["CCG"])
+    return ranks, used, bots.assign(ThroughWeek=week), scores, {
+        (r.LeagueID, r.RosterID): bump for r in winners.itertuples()
+    }
+
+
 def build(cfg, year, week, ptype, ballots, stamp, extra=None, pool="auto", games=None, size=None):
     """extra/pool/games default to the live season's inputs; the history backfill passes its own.
     size overrides the configured poll size (e.g. a 16-team Seeding field in 2019)."""
@@ -92,13 +126,16 @@ def build(cfg, year, week, ptype, ballots, stamp, extra=None, pool="auto", games
     keys = all_keys(year)
     last = int(cfg.get("last_regular_week", 11))
     final = ptype == "Final"
-    if extra is None:
+    ccg = ptype == "Top25" and week == int(lcfg.cfg()["schedule"]["ccg_week"])
+    if ccg:
+        rk, used, frozen_bots, scores, bumps = ccg_poll_inputs(cfg, year, week, last)
+    elif extra is None:
         extra = pb.current_extra(year, last if final else week)
     if final:
         if games is None:
             games = pb.postseason_season(year)
         rk, used = pb.final_ranks(cfg, m, extra, keys, games)
-    else:
+    elif not ccg:
         pts_thru = last + 1 if (ptype == "Seeding" and cfg.get("seeding", {}).get("include_week12_points")) else None
         rk, used = pb.bot_ranks(cfg, m, week, extra, keys, points_through=pts_thru)
     if not used:
@@ -110,11 +147,16 @@ def build(cfg, year, week, ptype, ballots, stamp, extra=None, pool="auto", games
     cons["HumanPct"] = [round(hp.get(k, 0) / (nh * size), 4) if nh else "" for k in zip(cons["LeagueID"], cons["RosterID"])]
     zmode = "ZScore" in cons.columns
     base_score = cons["ZScore"] if zmode else cons["ComputerPct"]
-    if final:
+    team_keys = list(zip(cons["LeagueID"], cons["RosterID"]))
+    if ccg:
+        base_score = pd.Series([scores[k] for k in team_keys], index=cons.index)
+    elif final:
         bumps = pb.final_bumps(cfg, games)
-        base_score = base_score + [bumps.get(k, 0.0) for k in zip(cons["LeagueID"], cons["RosterID"])]
+        base_score = base_score + [bumps.get(k, 0.0) for k in team_keys]
     cons["Score"] = [round((c + h) / 2, 4) if nh else round(float(b), 4)
                      for c, h, b in zip(cons["ComputerPct"], cons["HumanPct"], base_score)]
+    if ccg:
+        cons["Score"] = (cons["Score"] + [bumps.get(k, 0.0) for k in team_keys]).round(4)
     cons["FirstPlaceVotes"] = [int(b + hf.get(k, 0)) for b, k in zip(cons["BotFirst"], zip(cons["LeagueID"], cons["RosterID"]))]
     tie = cons["record"] if "record" in used else 0
     cons = cons.assign(_t=tie).sort_values(["Score", "BotAvgRank", "_t"], ascending=[False, True, True]).reset_index(drop=True)
@@ -134,7 +176,11 @@ def build(cfg, year, week, ptype, ballots, stamp, extra=None, pool="auto", games
     poll = frame(year, week, ptype, cons[cons["Status"] != ""], st, prev_ranks(year, week), nh, stamp)
 
     # Full ranking of every team by the bots (history / prestige / record book)
-    if final:  # the final poll already ranks everyone (bumps + final-four order)
+    if ccg and nh:
+        full = cons.assign(Score=[round(scores[k] + bumps.get(k, 0.0), 4)
+                                  for k in zip(cons["LeagueID"], cons["RosterID"])])
+        full = full.sort_values(["Score", "BotAvgRank", "_t"], ascending=[False, True, True])
+    elif final or ccg:
         full = cons.drop(columns=["Status"]).copy()
     else:
         full = pb.consensus(cfg, rk, used, size)
@@ -144,6 +190,9 @@ def build(cfg, year, week, ptype, ballots, stamp, extra=None, pool="auto", games
     full["FirstPlaceVotes"] = full["BotFirst"]
     full["HumanPoints"] = full["HumanPct"] = ""
     allr = frame(year, week, pc.CONSENSUS, full, st, prev_ranks(year, week, consensus=True), 0, stamp)
+
+    if ccg:
+        return poll, allr, frozen_bots, used, nh
 
     names = {b["id"]: b["name"] for b in cfg["bots"]}
     tn = {(r.LeagueID, r.RosterID): r.Team for r in pc.teams(year).itertuples()}

@@ -3,7 +3,7 @@ playoff_bracket.py -- fixed-seed single-elimination playoff (CW, 2026-10-27: 1v3
 no reseeding, no byes). Round r is played in week playoff.first_week + r - 1.
 
 Seeds come from postseason.playoff.seeding:
-  "bots"    -> the poll's Seeding ballot (Poll_Season.csv / Poll_Historic.csv, PollType=Seeding)
+  "bots"    -> the CCG-week bot consensus filtered to the selected field (legacy: Seeding ballot)
   "manual"  -> playoff.manual_seeds_file (Year, Seed, LeagueName, RosterID) e.g. a manager panel
   --seeds history  -> the seeds actually used that year (Postseason_Historic; replays only)
 Rebuilt deterministically every run from seeds + finished results (nothing random to lock).
@@ -26,6 +26,7 @@ import pandas as pd
 
 import _postseason_common as ps
 import team_names as tn
+import league_config as lcfg
 
 
 def bracket_order(n):
@@ -41,8 +42,19 @@ def load_seeds(year, source, field_teams):
     if source == "bots":
         path = "data/Poll_Season.csv" if year == ps.current_season() else "data/Poll_Historic.csv"
         p = pd.read_csv(path, dtype=str)
-        p = p[(p["Year"] == str(year)) & (p["PollType"] == "Seeding")]
-        seeds = {(r.LeagueID, r.RosterID): int(float(r.Rank)) for r in p.itertuples()}
+        p = p[p["Year"] == str(year)]
+        legacy = p[p["PollType"] == "Seeding"]
+        if not legacy.empty:
+            return {(r.LeagueID, r.RosterID): int(float(r.Rank)) for r in legacy.itertuples()}
+        ccg_week = int(lcfg.cfg()["schedule"]["ccg_week"])
+        poll = p[p["ThroughWeek"] == str(ccg_week)]
+        if not (poll["PollType"] == "Top25").any():
+            return {}
+        order = poll[poll["PollType"] == "BotConsensus"].sort_values("Rank", key=lambda r: r.astype(int))
+        eligible = set(zip(field_teams["LeagueID"], field_teams["RosterID"])) if len(field_teams) else set()
+        ranked = [(r.LeagueID, r.RosterID) for r in order.itertuples()
+                  if (r.LeagueID, r.RosterID) in eligible]
+        seeds = {key: seed for seed, key in enumerate(ranked, 1)}
     elif source == "manual":
         f = cfg["playoff"]["manual_seeds_file"]
         if not os.path.exists(f):
