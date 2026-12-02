@@ -68,7 +68,7 @@ def pending(year):
     return out
 
 
-def cards(year, P, *, draft=True):
+def cards(year, P, *, draft=True, manifest=None):
     col = colors()
     short = {v: k for k, v in ps.league_short().items()}
     st = {key(r): r for r in ps.standings(year).to_dict("records")}
@@ -76,6 +76,11 @@ def cards(year, P, *, draft=True):
     secs, actions = [], []
     _, cfg = ps.config()
     prefix = "DRAFT · " if draft else ""
+
+    def record(card_id, title, week, leagues):
+        if manifest is not None:
+            manifest.append({"id": card_id, "png": f"{card_id}.png", "title": title,
+                             "weeks": [int(week)], "leagues": sorted(set(leagues))})
 
     def matchup_team(row):
         chip = bp.team(T(key(row)), col, short)
@@ -123,9 +128,11 @@ def cards(year, P, *, draft=True):
     if "bowls" in P:
         tier_of = {b["name"]: (i, b) for i, b in enumerate(B.bowl_list(cfg["bowls"]))}
         games = {}
+        leagues = {}
         for gid, g in P["bowls"].groupby("GameID", sort=False):
             bowl = g.iloc[0]
             i, b = tier_of.get(bowl["BowlName"], (99, {"name": bowl["BowlName"], "tier": "Other", "week": bowl["Week"]}))
+            leagues.setdefault(b["tier"], set()).update(g["LeagueID"])
             games.setdefault(b["tier"], []).append((i, b, [matchup_team(r) for r in g.to_dict("records")]))
         for tier, gs in games.items():
             week = gs[0][1]["week"]
@@ -134,6 +141,7 @@ def cards(year, P, *, draft=True):
                            f'<div class="vs">{"".join(ts)}</div></div></div>'
                            for _, b, ts in sorted(gs, key=lambda x: x[0]))
             slug = tier.split()[0].lower()
+            record(f"bowls-{slug}", tier, week, leagues[tier])
             secs.append(f'<section class="card shot" id="bowls-{slug}"><h2>{e(tier)} '
                         f'<small>{prefix}week {e(str(week))}</small></h2>{rows}</section>')
         if draft:
@@ -151,7 +159,7 @@ def cards(year, P, *, draft=True):
         for gid, g in d.groupby("GameID", sort=True):
             label = f'Group {gid.rsplit("-", 1)[-1]}' if is_group_stage else g["BowlName"].iloc[0]
             content = "".join(matchup_team(r) for r in g.to_dict("records"))
-            groups.append((label, f'<div class="grp"><p class="bn">{e(label)}</p>{content}</div>'))
+            groups.append((label, f'<div class="grp"><p class="bn">{e(label)}</p>{content}</div>', list(g["LeagueID"])))
 
         # Published cards retain the two-column layout and cap each image at six rows.
         page_size = 12 if not draft and is_group_stage else len(groups)
@@ -161,9 +169,10 @@ def cards(year, P, *, draft=True):
             if len(groups) > page_size:
                 card_id += f"-{start // page_size + 1}"
                 title += f' · Groups {part[0][0].split()[-1]}–{part[-1][0].split()[-1]}'
+            record(card_id, title, week, (league for _, _, leagues in part for league in leagues))
             secs.append(f'<section class="card shot" id="{card_id}"><h2>{e(title)} '
                         f'<small>{prefix}week {e(str(week))}</small></h2>'
-                        f'<div class="grps">{"".join(html for _, html in part)}</div></section>')
+                        f'<div class="grps">{"".join(html for _, html, _ in part)}</div></section>')
         if draft:
             actions.append(f"**NIT {stage}** (draw seed {d['DrawSeed'].iloc[0]}) → approve: script `nit_publish` · new draw: `nit_redraw`")
     return secs, actions

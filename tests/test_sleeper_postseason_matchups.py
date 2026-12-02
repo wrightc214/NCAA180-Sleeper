@@ -40,6 +40,7 @@ def test_postseason_matchups_route_only_pending_current_round_games():
     assert posts[0][1] == "100"
     assert "Arizona State & @manager_one vs. Auburn" in posts[0][2]
     assert "Good luck!" not in posts[0][2]
+    assert posts[0][2].endswith("https://ncaa180.short.gy/postseason")
     assert posts[1][1] == "200"
     assert "Arizona State vs. Auburn & @manager_two" in posts[1][2]
     assert "Good luck!" not in posts[1][2]
@@ -56,7 +57,7 @@ def test_same_league_mentions_both_managers_once():
                                lambda league, roster: {"1": "one", "2": "two"}[roster]))
     assert len(posts) == 1
     assert "Arizona State & @one vs. Utah & @two" in posts[0][2]
-    assert posts[0][2].endswith("Good luck!")
+    assert posts[0][2].endswith("Good luck!\nhttps://ncaa180.short.gy/postseason")
 
 
 def test_hold_code_is_stable_per_week():
@@ -214,13 +215,14 @@ def test_combines_events_and_renders_configured_playoff_round_and_seeds():
         "Playoff · First Round\n#1 Team A & @user1 vs. #2 Team B & @user2\n\n"
         "Bowls\nCitrus Bowl: Team C & @user1 vs. Team D & @user2\n\n"
         "NIT · Opening Groups\nGroup D: Team E & @user1 · Team F & @user2\n\n"
-        "Good luck!\nLast playoff at-large in: example"
+        "Good luck!\nLast playoff at-large in: example\n"
+        "https://ncaa180.short.gy/postseason"
     )
     [bowl_post] = list(notifications.matchup_posts(
         rows[2:4], "2026", "13", {"100": "SEC"}, lambda *_: "",
         cut_line="Last playoff at-large in: example",
     ))
-    assert bowl_post[-1] == "Good luck!"
+    assert bowl_post[-1] == "Good luck!\nhttps://ncaa180.short.gy/postseason"
 
 
 def test_splits_at_section_boundary_with_numbering_and_one_footer():
@@ -298,3 +300,237 @@ def test_multipart_retry_preserves_confirmed_parts_and_client_keys(tmp_path, mon
     monkeypatch.setenv("SLEEPER_SESSION_TOKEN", "test-token")
     notifications.main()
     assert len(attempts) == 3
+
+
+def _card_manifest(root, year, week, entries):
+    root.mkdir(parents=True)
+    (root / "cards.json").write_text(json.dumps({
+        "year": year, "rendered_week": week, "cards": [
+            {"id": card, "png": f"{card}.png", "title": card, "weeks": weeks, "leagues": leagues}
+            for card, weeks, leagues in entries
+        ],
+    }))
+    for card, _, _ in entries:
+        (root / f"{card}.png").touch()
+
+
+def test_card_selection_by_week_league_and_nit_part(tmp_path):
+    playoff = tmp_path / "playoff/2026"
+    published = tmp_path / "2026"
+    _card_manifest(playoff, 2026, 13, [
+        ("playoff-field", [13], ["100", "200"]),
+        ("road-to-the-title", [13, 14, 15, 16, 17], ["100", "200"]),
+        ("quad-peach", [13, 14], ["100"]),
+    ])
+    _card_manifest(published, 2026, 13, [
+        ("nit-opening-groups-1", [13], ["100"]),
+        ("nit-opening-groups-2", [13], ["200"]),
+        ("bowls-opening", [13], ["100", "200"]),
+        ("bowls-premier", [15], ["200"]),
+    ])
+    names = {"100": "SEC", "200": "ACC"}
+    photos, issues = notifications.cards.select(2026, 13, names, [], "First Round", tmp_path)
+    assert not issues
+    assert [photo[0] for photo in photos["100"]] == [
+        "playoff-field", "quad-peach", "bowls-opening", "nit-opening-groups-1",
+    ]
+    assert [photo[0] for photo in photos["200"]] == [
+        "playoff-field", "bowls-opening", "nit-opening-groups-2",
+    ]
+    assert photos["100"][1][2] == "Peach Quad · First Round · Week 13"
+
+    photos, issues = notifications.cards.select(
+        2026, 13, names, [], "First Round", tmp_path, all_bowl_weeks=True,
+    )
+    assert not issues
+    assert [photo[0] for photo in photos["200"]] == [
+        "playoff-field", "bowls-opening", "bowls-premier", "nit-opening-groups-2",
+    ]
+    assert photos["200"][2][2] == "bowls-premier · Week 15"
+
+    for directory in (playoff, published):
+        manifest = directory / "cards.json"
+        data = json.loads(manifest.read_text())
+        data["rendered_week"] = 15
+        manifest.write_text(json.dumps(data))
+    photos, issues = notifications.cards.select(2026, 15, names, [], "Quarterfinals", tmp_path)
+    assert not issues
+    assert "100" not in photos
+    assert [photo[0] for photo in photos["200"]] == ["bowls-premier"]
+
+
+def test_held_release_sends_text_then_photos_once(tmp_path, monkeypatch):
+    key, calls = _wednesday_setup(tmp_path, monkeypatch, 13, ["--scheduled"])
+    notifications.HOLDS.write_text(json.dumps({"2026/13": {"held": True}}))
+    _card_manifest(Path("reports/postseason/playoff/2026"), 2026, 13, [
+        ("road-to-the-title", [13], ["100"]),
+        ("quad-peach", [13], ["100"]),
+    ])
+
+    def save(records, message, path=None):
+        (path or notifications.LEDGER).write_text(json.dumps(records))
+
+    def send(year, league, path, caption, *, token, client_id, before_post):
+        before_post()
+        reserved = json.loads(notifications.LEDGER.read_text())[f"{key}/card-{path.stem}"]
+        assert reserved["status"] == "pending"
+        assert reserved["client_id"] == client_id
+        calls.append(path.stem)
+        return path.stem
+
+    monkeypatch.setattr(notifications, "save_state", save)
+    monkeypatch.setattr(notifications.cards, "send", send)
+    notifications.main()
+    assert calls == []
+    monkeypatch.setattr(sys, "argv", ["x", "--release", notifications.hold_code("2026", 13)])
+    notifications.main()
+    assert calls == ["send", "quad-peach"]
+    assert all(record["status"] == "sent"
+               for record in json.loads(notifications.LEDGER.read_text()).values())
+    monkeypatch.setenv("SLEEPER_SESSION_TOKEN", "test-token")
+    notifications.main()
+    assert calls == ["send", "quad-peach"]
+
+
+def test_stale_and_missing_photos_are_reported_without_blocking_text(tmp_path, monkeypatch):
+    _, calls = _wednesday_setup(tmp_path, monkeypatch, 14, ["--scheduled"])
+    playoff = Path("reports/postseason/playoff/2026")
+    _card_manifest(playoff, 2026, 12, [("quad-peach", [14], ["100"])])
+    published = Path("reports/postseason/2026")
+    _card_manifest(published, 2026, 14, [("bowls-opening", [14], ["100"])])
+    (published / "bowls-opening.png").unlink()
+    reported = []
+    monkeypatch.setattr(notifications.cards, "report_issues",
+                        lambda year, week, issues: reported.extend(issues))
+    monkeypatch.setattr(notifications.cards, "send", lambda *a, **kw: pytest.fail("sent invalid photo"))
+    notifications.main()
+    assert "send" in calls
+    assert reported == ["bowls-opening.png: missing", "quad-peach.png: stale (rendered Week 12)"]
+
+
+def test_smoke_replay_routes_text_and_all_photos_only_to_test_league(tmp_path, monkeypatch):
+    _, calls = _wednesday_setup(tmp_path, monkeypatch, 13, ["--test-source", "SEC"])
+    _card_manifest(Path("reports/postseason/playoff/2026"), 2026, 13, [
+        ("road-to-the-title", [13], ["100"]),
+        ("quad-peach", [13], ["100"]),
+    ])
+    monkeypatch.setattr(notifications, "send_post",
+                        lambda key, league, caption, token: calls.append((league, "text")))
+    monkeypatch.setattr(notifications, "send_photo",
+                        lambda year, league, path, *a, **kw: calls.append((league, path.stem)))
+    notifications.main()
+    assert calls == [(notifications.TEST_LEAGUE, part)
+                     for part in ("text", "quad-peach")]
+
+
+def test_rejected_private_lm_report_does_not_fail_delivery(monkeypatch, capsys):
+    import poll_discord
+
+    monkeypatch.setenv("DISCORD_WEBHOOK_LM_PRIVATE_DATA", "https://discord.com/api/webhooks/1/test")
+
+    def reject(*args, **kwargs):
+        raise SystemExit(1)
+
+    monkeypatch.setattr(poll_discord, "send", reject)
+    notifications.cards.report_issues("2026", 13, ["bowls-opening.png: missing"])
+    assert "Private LM card report failed" in capsys.readouterr().out
+
+
+def test_newly_published_nit_missing_from_an_existing_manifest_is_reported(tmp_path):
+    _card_manifest(tmp_path / "2026", 2026, 13, [("bowls-opening", [13], ["100"])])
+    photos, issues = notifications.cards.select(
+        2026, 13, {"100": "ACC"}, [{"Year": "2026", "Week": "13", "Round": "NIT"}],
+        "First Round", tmp_path,
+    )
+    assert [card[0] for card in photos["100"]] == ["bowls-opening"]
+    assert issues == [f"{tmp_path}/2026/cards.json: no nit card for Week 13"]
+
+
+def test_initial_text_includes_four_bowl_weeks_only_for_participating_leagues():
+    rows = [
+        dict(Year="2026", Week=str(week), Round="Bowl", Status="Pending",
+             BowlName=f"Bowl {week}", GameID=f"bowl-{week}", LeagueID=league,
+             RosterID=str(week), Team=f"Team {league}", Stage="")
+        for week in (16, 13, 15, 14)
+        for league in ("100", "200" if week == 16 else "300")
+    ]
+    names = {"100": "ACC", "200": "Big Sky", "300": "SEC"}
+    posts = dict((post[1], post[3][0]) for post in notifications.matchup_posts(
+        rows, "2026", "13", names, lambda *_: "", all_bowl_weeks=True,
+    ))
+    assert posts["100"] == (
+        "Bowls\nWeek 13\nBowl 13: Team 100 vs. Team 300\n"
+        "Week 14\nBowl 14: Team 100 vs. Team 300\n"
+        "Week 15\nBowl 15: Team 100 vs. Team 300\n"
+        "Week 16\nBowl 16: Team 100 vs. Team 200"
+    )
+    assert posts["200"] == "Bowls\nWeek 16\nBowl 16: Team 100 vs. Team 200"
+    assert "Bowl 16" not in posts["300"]
+    later = list(notifications.matchup_posts(rows, "2026", "14", names, lambda *_: ""))
+    assert [post[1] for post in later] == ["100", "300"]
+    assert later[0][3] == ["Bowls\nBowl 14: Team 100 vs. Team 300"]
+
+
+def test_missing_full_field_keeps_quad_and_reports_skip(tmp_path):
+    _card_manifest(tmp_path / "playoff/2026", 2026, 13, [("quad-peach", [13, 14], ["100"])])
+    rows = [{"Year": "2026", "Week": "13", "Round": "Playoff"}]
+    photos, issues = notifications.cards.select(2026, 13, {"100": "ACC"}, rows,
+                                                 "First Round", tmp_path)
+    assert [card[0] for card in photos["100"]] == ["quad-peach"]
+    assert issues == [f"{tmp_path}/playoff/2026/cards.json: no playoff-field card for Week 13"]
+
+
+def test_release_waits_only_between_leagues_with_new_deliveries(tmp_path, monkeypatch):
+    _, calls = _wednesday_setup(
+        tmp_path, monkeypatch, 13, ["--release", notifications.hold_code("2026", 13)],
+    )
+    league_ids = ("100", "200", "300")
+    posts = [(f"2026/13/{league}", league, "Week 13", ["Matchups"], "")
+             for league in league_ids]
+    monkeypatch.setattr(notifications, "matchup_posts", lambda *a, **kw: iter(posts))
+    notifications.LEDGER.write_text(json.dumps({
+        "2026/13/200": {"status": "sent"},
+        "2026/13/300": {"status": "sent"},
+    }))
+    photos = {league: [("quad-peach", Path("quad-peach.png"), "Peach Quad")]
+              for league in ("100", "300")}
+    monkeypatch.setattr(notifications.cards, "select", lambda *a, **kw: (photos, []))
+    monkeypatch.setattr(notifications, "save_state", lambda *a, **kw: None)
+    monkeypatch.setattr(notifications, "sleep", lambda seconds: calls.append(("wait", seconds)))
+    monkeypatch.setattr(notifications, "send_post",
+                        lambda key, league, *a: calls.append(("text", league)) or "text-id")
+
+    def send_photo(year, league, path, caption, *, token, client_id, before_post):
+        before_post()
+        calls.append(("photo", league))
+        return "photo-id"
+
+    monkeypatch.setattr(notifications.cards, "send", send_photo)
+    notifications.main()
+    assert calls == [("text", "100"), ("photo", "100"), ("wait", 15), ("photo", "300")]
+
+
+@pytest.mark.parametrize("manual", [False, True], ids=["scheduled", "manual"])
+def test_opening_release_blocks_before_delivery_when_full_field_is_missing(
+    tmp_path, monkeypatch, manual,
+):
+    argv = ["--release", notifications.hold_code("2026", 13)] if manual else ["--scheduled"]
+    _, calls = _wednesday_setup(tmp_path, monkeypatch, 13, argv)
+    playoff = Path("reports/postseason/playoff/2026")
+    _card_manifest(playoff, 2026, 13, [
+        ("playoff-field", [13], ["100"]),
+        ("quad-peach", [13, 14], ["100"]),
+    ])
+    (playoff / "playoff-field.png").unlink()
+    if manual:
+        notifications.HOLDS.write_text('{"2026/13": {"held": true}}')
+        original_hold = notifications.HOLDS.read_bytes()
+
+    monkeypatch.setattr(notifications.cards, "send", lambda *a, **kw: calls.append("photo send"))
+    with pytest.raises(SystemExit, match=r"playoff-field\.png: missing"):
+        notifications.main()
+
+    assert calls == []
+    assert not notifications.LEDGER.exists()
+    if manual:
+        assert notifications.HOLDS.read_bytes() == original_hold

@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+from time import sleep
 import urllib.error
 import urllib.request
 import uuid
@@ -16,6 +17,8 @@ from zoneinfo import ZoneInfo
 
 import _postseason_common as postseason
 import league_config
+import sleeper_postseason_cards as cards
+from sleeper_post import send as send_photo
 import week_gate
 
 LEDGER = Path("data/SleeperPostseasonMatchupPosts.json")
@@ -23,7 +26,9 @@ HOLDS = Path("data/SleeperPostseasonMatchupHolds.json")
 API = "https://api.sleeper.app/v1"
 EVENTS = ("Playoff", "Bowl", "NIT")
 MESSAGE_LIMIT = 10_000
+LEAGUE_DELAY_SECONDS = 15
 TEST_LEAGUE = "1432137859359313920"
+POSTSEASON_URL = "https://ncaa180.short.gy/postseason"
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -51,12 +56,14 @@ def playoff_cut_line(year, last_regular_week):
 
 
 def matchup_posts(rows, year, week, league_names, handle_for, *,
-                  playoff_rounds=(), cut_line=""):
+                  playoff_rounds=(), cut_line="", all_bowl_weeks=False):
     """Yield league keys, league IDs, and the ordered blocks of each combined post."""
     games = defaultdict(list)
     for row in rows:
-        if (row["Year"] == year and row["Week"] == week and row["GameID"]
-                and row["Round"] in EVENTS):
+        upcoming_bowl = (all_bowl_weeks and row["Round"] == "Bowl"
+                         and row["Week"].isdigit() and int(row["Week"]) >= int(week))
+        if (row["Year"] == year and (row["Week"] == week or upcoming_bowl)
+                and row["GameID"] and row["Round"] in EVENTS):
             games[row["GameID"]].append(row)
 
     by_league = defaultdict(lambda: defaultdict(list))
@@ -112,11 +119,21 @@ def matchup_posts(rows, year, week, league_names, handle_for, *,
                 title = "Bowls"
             elif first["Stage"]:
                 title = f"NIT · {first['Stage']}"
-            blocks.append("\n".join([title, *(line for _, line in sections[event])]))
+            games = sections[event]
+            if event == "Bowl" and all_bowl_weeks:
+                by_week = defaultdict(list)
+                for game, line in games:
+                    by_week[int(game["Week"])].append(line)
+                lines = [line for game_week, matchups in sorted(by_week.items())
+                         for line in [f"Week {game_week}", *matchups]]
+            else:
+                lines = [line for _, line in games]
+            blocks.append("\n".join([title, *lines]))
         # Omit the sign-off only for a Playoff-only post.
         footer = "" if set(sections) == {"Playoff"} else "Good luck!"
         if cut_line and "Playoff" in sections:
             footer = f"{footer}\n{cut_line}".strip()
+        footer = "\n".join(filter(None, (footer, POSTSEASON_URL)))
         yield f"{year}/{week}/{league_id}", league_id, heading, blocks, footer
 
 
@@ -151,6 +168,7 @@ def legacy_leagues(records, year, week):
         parts[3]
         for key in records
         if len(parts := key.split("/")) == 4 and parts[:2] == [year, str(week)]
+        and not parts[3].startswith("card-")
     }
 
 
@@ -197,7 +215,7 @@ def hold_code(year, week):
     return hashlib.sha256(f"ncaa180-matchup-hold/{year}/{week}".encode()).hexdigest()[:10]
 
 
-def post_private_review(year, week, code, posts):
+def post_private_review(year, week, code, posts, photos, issues):
     from discord_post import valid
     from poll_discord import send
 
@@ -213,9 +231,12 @@ def post_private_review(year, week, code, posts):
         f"`{code}`"
     )
     send(hook, summary, mentions=[contact] if contact else [])
-    for _, _, heading, sections, footer in posts:
+    for _, league_id, heading, sections, footer in posts:
         for caption in render_parts(heading, sections, footer, limit=1800):
             send(hook, caption, mentions=[])
+        filenames = ", ".join(path.name for _, path, _ in photos.get(league_id, ()))
+        send(hook, f"{heading} · Images: {filenames or 'None'}", mentions=[])
+    cards.report_issues(year, week, issues)
 
 
 def main():
@@ -224,8 +245,9 @@ def main():
     parser.add_argument("--review", action="store_true")
     parser.add_argument("--hold", default="")
     parser.add_argument("--release", default="")
+    parser.add_argument("--test-source", default="", metavar="CONFERENCE")
     args = parser.parse_args()
-    if sum((args.scheduled, args.review, bool(args.hold), bool(args.release))) > 1:
+    if sum((args.scheduled, args.review, bool(args.hold), bool(args.release), bool(args.test_source))) > 1:
         parser.error("select one notification stage")
     if args.scheduled and datetime.now(ZoneInfo("America/New_York")).weekday() != 2:
         return
@@ -256,7 +278,7 @@ def main():
         }
     publish = args.scheduled or bool(args.release)
     token = os.environ.pop("SLEEPER_SESSION_TOKEN", "")
-    if publish and not token:
+    if (publish or args.test_source) and not token:
         raise SystemExit("The SLEEPER_SESSION_TOKEN Actions secret is missing.")
     records = json.loads(LEDGER.read_text(encoding="utf-8")) if LEDGER.exists() else {}
     rosters = {}
@@ -281,46 +303,80 @@ def main():
 
     rows = postseason.read_season().to_dict("records")
     playoff = config["postseason"]["playoff"]
+    first_week = int(playoff["first_week"])
+    all_bowl_weeks = week == first_week
     cut_line = ""
-    if week == int(playoff["first_week"]) and any(
+    if all_bowl_weeks and any(
         row["Year"] == year and row["Week"] == str(week)
         and row["Round"] == "Playoff" and row["Status"] == "Pending" for row in rows
     ):
         cut_line = playoff_cut_line(year, config["schedule"]["last_regular_week"])
     posts = list(matchup_posts(
         rows, year, str(week), league_names, handle_for,
-        playoff_rounds=playoff.get("rounds", ()), cut_line=cut_line,
+        playoff_rounds=playoff.get("rounds", ()), cut_line=cut_line, all_bowl_weeks=all_bowl_weeks,
     ))
+    rounds = playoff.get("rounds", ())
+    stage_index = week - first_week
+    stage = rounds[stage_index] if 0 <= stage_index < len(rounds) else ""
+    photos, issues = cards.select(
+        year, week, league_names, rows, stage,
+        quad_weeks=(first_week, first_week + 1), all_bowl_weeks=all_bowl_weeks,
+    )
+    if publish and week == first_week and issues:
+        raise SystemExit("Postseason release blocked by card validation:\n" + "\n".join(issues))
+
+    # A card can be relevant to a conference with no matchup of its own this week.
+    paired = {league_id for _, league_id, *_ in posts}
+    for league_id in sorted(photos.keys() - paired):
+        heading = f"NCAA 180 Postseason · Week {week} · {league_names[league_id]}"
+        posts.append((f"{year}/{week}/{league_id}", league_id, heading,
+                      ["Follow the NCAA 180 postseason in this week's cards."], POSTSEASON_URL))
+
+    if args.test_source:
+        matches = [post for post in posts if league_names[post[1]] == args.test_source]
+        if len(matches) != 1 or not photos.get(matches[0][1]) or issues:
+            raise SystemExit("Select one conference with a complete published photo set.")
+        key, source, heading, sections, footer = matches[0]
+        for index, caption in enumerate(render_parts(heading, sections, footer), 1):
+            message_id = send_post(f"test/{key}/{index}", TEST_LEAGUE, caption, token)
+            print(f"Test text {message_id}:\n{caption}")
+        for _, path, caption in photos[source]:
+            print(f"Test photo: {path.name} · {caption}", flush=True)
+            send_photo(year, TEST_LEAGUE, path, caption, token=token,
+                       intended_league=f"{key}/{path.stem}")
+        return
+
     legacy = legacy_leagues(records, year, week)
     for league_id in sorted(legacy):
-        print(f"{hold_key}/{league_id}: legacy matchup ledger entry exists, skipping league.")
+        print(f"{hold_key}/{league_id}: legacy matchup ledger entry exists, skipping text.")
 
     if args.hold:
         if hold_key in holds:
             print(f"{hold_key} is already held.")
             return
-        if not any(league_id not in legacy and key not in records
+        if not any((league_id not in legacy and key not in records)
+                   or any(f"{key}/card-{card_id}" not in records
+                          for card_id, _, _ in photos.get(league_id, ()))
                    for key, league_id, *_ in posts):
             raise SystemExit("There are no unsent postseason posts this week to hold.")
         holds[hold_key] = {"held": True}
         save_state(holds, f"Hold Sleeper postseason posts for {hold_key}", HOLDS)
         return
     if args.review:
-        if posts:
-            post_private_review(year, week, code, posts)
+        if posts or issues:
+            post_private_review(year, week, code, posts, photos, issues)
         return
 
     deliveries = []
     for key, league_id, heading, sections, footer in posts:
         if publish and league_id in legacy:
+            deliveries.append((key, league_id, []))
             continue
         record = records.get(key) if publish else None
         if record is not None:
             if record["status"] == "pending":
                 print(f"{key}: check the league chat before retrying this post.")
-            if record["status"] != "in_progress":
-                continue
-            parts = record["parts"]
+            parts = record["parts"] if record["status"] == "in_progress" else []
         else:
             parts = [{"caption": caption} for caption in render_parts(heading, sections, footer)]
         deliveries.append((key, league_id, parts))
@@ -330,6 +386,16 @@ def main():
             raise SystemExit("No published postseason matchups are ready for release.")
         del holds[hold_key]
         save_state(holds, f"Release Sleeper postseason posts for {hold_key}", HOLDS)
+
+    last_league = None
+
+    def pace_league(league_id):
+        nonlocal last_league
+        if last_league is not None and last_league != league_id:
+            print(f"Waiting {LEAGUE_DELAY_SECONDS} seconds before sending to league {league_id}.",
+                  flush=True)
+            sleep(LEAGUE_DELAY_SECONDS)
+        last_league = league_id
 
     failures = 0
     count = 0
@@ -347,6 +413,7 @@ def main():
             if not publish:
                 continue
 
+            pace_league(league_id)
             part["status"] = "pending"
             records[key] = (part if len(parts) == 1
                             else {"status": "in_progress", "parts": parts})
@@ -361,6 +428,14 @@ def main():
             if all(item.get("status") == "sent" for item in parts):
                 records[key]["status"] = "sent"
             save_state(records, f"Confirm Sleeper matchup post {part_key}")
+        if publish and (league_id in legacy or records.get(key, {}).get("status") == "sent"):
+            failures += cards.deliver(year, key, league_id, photos.get(league_id, ()),
+                                      token, records, save_state, before_attempt=pace_league)
+        elif not publish:
+            for _, path, caption in photos.get(league_id, ()):
+                print(f"{key} · {path.name} · {caption}")
+    if publish:
+        cards.report_issues(year, week, issues)
     print(f"{count} eligible postseason matchup messages.")
     if failures:
         raise SystemExit("One or more matchup deliveries need review.")
