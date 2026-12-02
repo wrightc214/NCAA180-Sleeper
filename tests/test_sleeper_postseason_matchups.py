@@ -478,3 +478,33 @@ def test_missing_full_field_keeps_quad_and_reports_skip(tmp_path):
                                                  "First Round", tmp_path)
     assert [card[0] for card in photos["100"]] == ["quad-peach"]
     assert issues == [f"{tmp_path}/playoff/2026/cards.json: no playoff-field card for Week 13"]
+
+
+def test_release_waits_only_between_leagues_with_new_deliveries(tmp_path, monkeypatch):
+    _, calls = _wednesday_setup(
+        tmp_path, monkeypatch, 13, ["--release", notifications.hold_code("2026", 13)],
+    )
+    league_ids = ("100", "200", "300")
+    posts = [(f"2026/13/{league}", league, "Week 13", ["Matchups"], "")
+             for league in league_ids]
+    monkeypatch.setattr(notifications, "matchup_posts", lambda *a, **kw: iter(posts))
+    notifications.LEDGER.write_text(json.dumps({
+        "2026/13/200": {"status": "sent"},
+        "2026/13/300": {"status": "sent"},
+    }))
+    photos = {league: [("quad-peach", Path("quad-peach.png"), "Peach Quad")]
+              for league in ("100", "300")}
+    monkeypatch.setattr(notifications.cards, "select", lambda *a, **kw: (photos, []))
+    monkeypatch.setattr(notifications, "save_state", lambda *a, **kw: None)
+    monkeypatch.setattr(notifications, "sleep", lambda seconds: calls.append(("wait", seconds)))
+    monkeypatch.setattr(notifications, "send_post",
+                        lambda key, league, *a: calls.append(("text", league)) or "text-id")
+
+    def send_photo(year, league, path, caption, *, token, client_id, before_post):
+        before_post()
+        calls.append(("photo", league))
+        return "photo-id"
+
+    monkeypatch.setattr(notifications.cards, "send", send_photo)
+    notifications.main()
+    assert calls == [("text", "100"), ("photo", "100"), ("wait", 15), ("photo", "300")]

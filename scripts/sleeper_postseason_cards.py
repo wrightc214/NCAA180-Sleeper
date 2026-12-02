@@ -105,7 +105,7 @@ def report_issues(year, week, issues):
         print(f"Private LM card report failed: {type(error).__name__}")
 
 
-def deliver(year, key, league_id, photos, token, records, save_state):
+def deliver(year, key, league_id, photos, token, records, save_state, *, before_attempt):
     failures = 0
     for card_id, image, caption in photos:
         image_key = f"{key}/card-{card_id}"
@@ -120,6 +120,7 @@ def deliver(year, key, league_id, photos, token, records, save_state):
             records[image_key] = record
             save_state(records, f"Reserve Sleeper postseason photo {image_key}")
 
+        before_attempt(league_id)
         try:
             message_id = send(year, league_id, image, caption, token=token,
                               client_id=client_id, before_post=reserve)

@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+from time import sleep
 import urllib.error
 import urllib.request
 import uuid
@@ -25,6 +26,7 @@ HOLDS = Path("data/SleeperPostseasonMatchupHolds.json")
 API = "https://api.sleeper.app/v1"
 EVENTS = ("Playoff", "Bowl", "NIT")
 MESSAGE_LIMIT = 10_000
+LEAGUE_DELAY_SECONDS = 15
 TEST_LEAGUE = "1432137859359313920"
 POSTSEASON_URL = "https://ncaa180.short.gy/postseason"
 
@@ -383,6 +385,16 @@ def main():
         del holds[hold_key]
         save_state(holds, f"Release Sleeper postseason posts for {hold_key}", HOLDS)
 
+    last_league = None
+
+    def pace_league(league_id):
+        nonlocal last_league
+        if last_league is not None and last_league != league_id:
+            print(f"Waiting {LEAGUE_DELAY_SECONDS} seconds before sending to league {league_id}.",
+                  flush=True)
+            sleep(LEAGUE_DELAY_SECONDS)
+        last_league = league_id
+
     failures = 0
     count = 0
     for key, league_id, parts in deliveries:
@@ -399,6 +411,7 @@ def main():
             if not publish:
                 continue
 
+            pace_league(league_id)
             part["status"] = "pending"
             records[key] = (part if len(parts) == 1
                             else {"status": "in_progress", "parts": parts})
@@ -415,7 +428,7 @@ def main():
             save_state(records, f"Confirm Sleeper matchup post {part_key}")
         if publish and (league_id in legacy or records.get(key, {}).get("status") == "sent"):
             failures += cards.deliver(year, key, league_id, photos.get(league_id, ()),
-                                      token, records, save_state)
+                                      token, records, save_state, before_attempt=pace_league)
         elif not publish:
             for _, path, caption in photos.get(league_id, ()):
                 print(f"{key} · {path.name} · {caption}")
