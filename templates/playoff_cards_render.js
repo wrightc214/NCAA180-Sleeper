@@ -64,9 +64,9 @@
       return `<section class="single" style="top:${top}px">${img(quadLogo,q.bowl || q.name+" Bowl","quad-mark")}
         <div class="participants"></div>${dotSlot(game.winner)}</section>`;
     }
-    const winner = game.winner;
+    const sides = game.sides || [];
     return `<section class="single" style="top:${top}px">${img(quadLogo,q.bowl || q.name+" Bowl","quad-mark")}
-      <div class="qrows">${row(winner)}</div></section>`;
+      <div class="qrows">${sides.map(row).join("")}</div></section>`;
   }
   function semiNode(semi, i, week) {
     const y = i === 0 ? 386 : 886;
