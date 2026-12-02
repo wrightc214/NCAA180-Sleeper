@@ -393,11 +393,11 @@ def test_held_release_sends_text_then_photos_once(tmp_path, monkeypatch):
 
 
 def test_stale_and_missing_photos_are_reported_without_blocking_text(tmp_path, monkeypatch):
-    _, calls = _wednesday_setup(tmp_path, monkeypatch, 13, ["--scheduled"])
+    _, calls = _wednesday_setup(tmp_path, monkeypatch, 14, ["--scheduled"])
     playoff = Path("reports/postseason/playoff/2026")
-    _card_manifest(playoff, 2026, 12, [("quad-peach", [13], ["100"])])
+    _card_manifest(playoff, 2026, 12, [("quad-peach", [14], ["100"])])
     published = Path("reports/postseason/2026")
-    _card_manifest(published, 2026, 13, [("bowls-opening", [13], ["100"])])
+    _card_manifest(published, 2026, 14, [("bowls-opening", [14], ["100"])])
     (published / "bowls-opening.png").unlink()
     reported = []
     monkeypatch.setattr(notifications.cards, "report_issues",
@@ -508,3 +508,29 @@ def test_release_waits_only_between_leagues_with_new_deliveries(tmp_path, monkey
     monkeypatch.setattr(notifications.cards, "send", send_photo)
     notifications.main()
     assert calls == [("text", "100"), ("photo", "100"), ("wait", 15), ("photo", "300")]
+
+
+@pytest.mark.parametrize("manual", [False, True], ids=["scheduled", "manual"])
+def test_opening_release_blocks_before_delivery_when_full_field_is_missing(
+    tmp_path, monkeypatch, manual,
+):
+    argv = ["--release", notifications.hold_code("2026", 13)] if manual else ["--scheduled"]
+    _, calls = _wednesday_setup(tmp_path, monkeypatch, 13, argv)
+    playoff = Path("reports/postseason/playoff/2026")
+    _card_manifest(playoff, 2026, 13, [
+        ("playoff-field", [13], ["100"]),
+        ("quad-peach", [13, 14], ["100"]),
+    ])
+    (playoff / "playoff-field.png").unlink()
+    if manual:
+        notifications.HOLDS.write_text('{"2026/13": {"held": true}}')
+        original_hold = notifications.HOLDS.read_bytes()
+
+    monkeypatch.setattr(notifications.cards, "send", lambda *a, **kw: calls.append("photo send"))
+    with pytest.raises(SystemExit, match=r"playoff-field\.png: missing"):
+        notifications.main()
+
+    assert calls == []
+    assert not notifications.LEDGER.exists()
+    if manual:
+        assert notifications.HOLDS.read_bytes() == original_hold
