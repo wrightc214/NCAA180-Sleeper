@@ -117,7 +117,7 @@
   function renderFieldCard(data) {
     const root = document.getElementById("poster");
     const quadCards = data.quads.map(fieldQuad).join("");
-    const semis = data.semis.map((s,i) => fieldMark(s, "field-semi semi-"+i, s.bowl)).join("");
+    const semis = data.semis.map((s,i) => fieldMark(s, "field-semi field-semi-"+i, s.bowl)).join("");
     const title = fieldMark({logo:data.quad_logo},"field-championship","National Championship");
     root.innerHTML = `${frame}<header class="field-header">${img(data.quad_logo,"National Championship","field-nc-logo")}<div><div class="field-title">PLAYOFF FIELD</div><div class="status">${esc(data.year)} · 32 Teams</div></div></header><svg class="wires field-wires" viewBox="0 0 1080 1350" aria-hidden="true"></svg>${quadCards}${semis}${title}`;
     const svg = root.querySelector("svg");
