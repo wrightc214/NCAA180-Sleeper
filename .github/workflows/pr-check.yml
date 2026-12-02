@@ -1,8 +1,8 @@
 name: PR validation (read-only)
 on:
-  pull_request:
   push:
-    branches: [main]
+    branches: ['test/5.35.2-pr-validation']
+    paths: ['.github/workflows/pr-check.yml']
 permissions:
   contents: read
 jobs:
