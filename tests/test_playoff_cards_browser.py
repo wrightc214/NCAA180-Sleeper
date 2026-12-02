@@ -88,9 +88,9 @@ class PlayoffCardBrowser(unittest.TestCase):
                 "sides": [self.team(1+i, f"Team {i} A"), self.team(8+i, f"Team {i} B")],
                 "inputs": [None, None], "winner": None}})
         model = {"year": 2026, "week": 15, "status": "2026 · Elite 8 · Week 15", "city": "Las Vegas",
-                 "quad_logo": "", "quads": quads,
-                 "semis": [{"bowl": "Orange", "logo": "", "game": {"inputs": [None, None], "sides": [], "winner": None}},
-                           {"bowl": "Cotton", "logo": "", "game": {"inputs": [None, None], "sides": [], "winner": None}}],
+                 "quad_logo": "nc.png", "quads": quads,
+                 "semis": [{"bowl": "Orange", "logo": "orange.png", "game": {"inputs": [None, None], "sides": [], "winner": None}},
+                           {"bowl": "Cotton", "logo": "cotton.png", "game": {"inputs": [None, None], "sides": [], "winner": None}}],
                  "championship": {"inputs": [None, None], "winner": None}}
         page = self.page("playoff_road_card.html")
         page.evaluate("data => renderRoadCard(data)", model)
