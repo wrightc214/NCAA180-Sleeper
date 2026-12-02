@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       script_to_run:
-        description: 'Script to run (league_ids, rosters, users, rosterhistory, matchups, scores, standard_scores, max_points, weekly_awards, players, transactions, drafts, standings, orphans, lineup_streaks, push_teams, app_page, push_announce, game_settle, player_values, transactions_page, draft_picks, weekly_report, roster_map, poll, poll_page, matchups_page, gametime_projections, manager_lineups, managers_page, records_page, standings_page, team_pages, conference_pages, postseason_export, guillotine, dwight_fight, special_page, trophies, trophies_allow_changes, champions_league, champions_league_page, postseason_page, league_staff, about_page, bowl_projection, bowl_projection_publish, game_of_the_week, scoreboard, conference_championships, selection_watch, ccg_race, playoff_field, playoff_bracket, playoff_publish, bowls, bowls_publish, bowls_redraw, nit, nit_publish, nit_redraw, patch_orphans, all). Postseason scripts are manual only (except conference_championships, which runs in all).'
+        description: 'Script to run (league_ids, rosters, users, rosterhistory, matchups, scores, standard_scores, max_points, weekly_awards, players, transactions, drafts, standings, orphans, lineup_streaks, push_teams, app_page, push_announce, game_settle, player_values, transactions_page, draft_picks, weekly_report, roster_map, poll, poll_page, matchups_page, gametime_projections, manager_lineups, managers_page, records_page, standings_page, team_pages, conference_pages, postseason_export, guillotine, dwight_fight, special_page, trophies, trophies_allow_changes, champions_league, champions_league_page, postseason_page, league_staff, about_page, bowl_projection, bowl_projection_publish, game_of_the_week, scoreboard, conference_championships, selection_watch, ccg_race, playoff_field, playoff_bracket, playoff_publish, playoff_cards, bowls, bowls_publish, bowls_redraw, nit, nit_publish, nit_redraw, patch_orphans, all). Postseason scripts are manual only (except conference_championships, which runs in all).'
         required: true
         default: 'all'
       post:
@@ -99,7 +99,7 @@ jobs:
           BLOCKED=""  # set by zero_check: a finished week has a 0-0 game -> run nothing else
           run() {  # run <name> <file> [in_all]
               if [ -n "$BLOCKED" ]; then return; fi
-              if [ "$SCRIPT_TO_RUN" = "$1" ] || { [ "$3" = "all" ] && [ "$SCRIPT_TO_RUN" = "all" ]; }; then
+              if [ "$SCRIPT_TO_RUN" = "$1" ] || { [ "$3" = "all" ] && [ "$SCRIPT_TO_RUN" = "all" ]; } || { [ "$1" = "playoff_bracket_refresh" ] && [ "$SCRIPT_TO_RUN" = "playoff_cards" ]; }; then
                   echo "::group::$1"
                   python scripts/$2  # unquoted: "$2" may carry flags, e.g. "bowls.py --publish"
                   rc=$?
@@ -173,6 +173,31 @@ jobs:
           # a new or changed draft is previewed to lm-private-data (Postseason review step).
           run playoff_field_draft   "playoff_field.py --auto" all
           run playoff_bracket_draft "playoff_bracket.py --auto" all
+          # Cards read published results only. Refresh a published bracket before rendering it.
+          if [ -z "$BLOCKED" ] && { [ "$SCRIPT_TO_RUN" = "all" ] || [ "$SCRIPT_TO_RUN" = "playoff_cards" ]; }; then
+              if python -c 'import _postseason_common as p, week_gate, league_config as c; y,w,_=week_gate.state(); d=p.read_season(); s=c.cfg()["schedule"]; raise SystemExit(0 if int(s["postseason_start_week"])<=w<=int(s["postseason_end_week"]) and ((d["Year"].astype(str)==str(y))&(d["Round"]=="Playoff")).any() else 1)'; then
+                  run playoff_bracket_refresh playoff_bracket.py all
+              fi
+              PLAYOFF_CARDS_REQUESTED="$SCRIPT_TO_RUN" python - <<'PY'
+          import csv
+          import os
+          from pathlib import Path
+          import week_gate
+          import league_config as cfg
+          year, week, _ = week_gate.state()
+          schedule = cfg.cfg()["schedule"]
+          start, end = int(schedule["postseason_start_week"]), int(schedule["postseason_end_week"])
+          path = Path("data/Postseason_Season.csv")
+          published = False
+          if path.is_file():
+              with path.open(encoding="utf-8-sig", newline="") as source:
+                  published = any(row.get("Year") == str(year) and row.get("Round") == "Playoff"
+                                  for row in csv.DictReader(source))
+          if start <= week <= end and (published or os.environ["PLAYOFF_CARDS_REQUESTED"] == "playoff_cards"):
+              Path("work").mkdir(exist_ok=True)
+              Path("work/playoff_cards.requested").write_text(f"{year},{week}\\n")
+          PY
+          fi
           run postseason_export     postseason_export.py     all
           # The Guillotine (every team, weeks 12-16): no-op cuts until week 12 is final; writes the
           # page data even before (all teams alive). Then the Special Events page shell.
@@ -307,14 +332,14 @@ jobs:
 
       - name: Install Playwright
         id: pw
-        if: always() && (steps.needpng.outputs.render == 'true' || steps.orphan.outputs.render == 'true' || steps.pollchk.outputs.published == 'true' || hashFiles('work/bowl_projection.built') != '')
+        if: always() && (steps.needpng.outputs.render == 'true' || steps.orphan.outputs.render == 'true' || steps.pollchk.outputs.published == 'true' || hashFiles('work/bowl_projection.built') != '' || hashFiles('work/playoff_cards.requested') != '')
         run: |
           pip install playwright
           echo "version=$(python -c 'import importlib.metadata as m; print(m.version("playwright"))')" >> "$GITHUB_OUTPUT"
 
       # Browser is cached per Playwright version: downloaded once, then reused.
       - name: Cache Playwright browser
-        if: always() && (steps.needpng.outputs.render == 'true' || steps.orphan.outputs.render == 'true' || steps.pollchk.outputs.published == 'true' || hashFiles('work/bowl_projection.built') != '')
+        if: always() && (steps.needpng.outputs.render == 'true' || steps.orphan.outputs.render == 'true' || steps.pollchk.outputs.published == 'true' || hashFiles('work/bowl_projection.built') != '' || hashFiles('work/playoff_cards.requested') != '')
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
@@ -340,7 +365,7 @@ jobs:
           python scripts/poll_bot_cards.py
 
       - name: Render bowl projection
-        if: always() && hashFiles('work/bowl_projection.built') != ''
+        if: always() && hashFiles('work/bowl_projection.built') != '' || hashFiles('work/playoff_cards.requested') != ''
         continue-on-error: true
         run: |
           python -m playwright install-deps chromium
@@ -404,6 +429,15 @@ jobs:
             python -m playwright install --with-deps --only-shell chromium &&
             python scripts/postseason_published_cards.py ||
             { echo "postseason_cards" >> /tmp/failed_scripts.txt; exit 1; }
+
+      - name: Render playoff cards
+        if: always() && steps.pub.outputs.ok == 'true' && hashFiles('work/playoff_cards.requested') != ''
+        env:
+          DISCORD_WEBHOOK_LM_PRIVATE_DATA: ${{ secrets.DISCORD_WEBHOOK_LM_PRIVATE_DATA }}
+        run: |
+          python -m playwright install-deps chromium
+          python -m playwright install --only-shell chromium
+          python scripts/playoff_cards.py --preview || { echo "playoff_cards" >> /tmp/failed_scripts.txt; exit 1; }
 
       # Mark the Sleeper week done only after a clean full run, so a failed run retries.
       - name: Mark week processed
@@ -529,7 +563,7 @@ jobs:
       # Bowl projection -> league channel with the other weekly posts (CW, 2026-11-03). Same gate as the
       # weekly post: never when publishing is blocked or any script failed (the weekly post is held then too).
       - name: Post bowl projection to Discord
-        if: always() && hashFiles('work/bowl_projection.built') != '' && steps.pub.outputs.ok == 'true' && ((github.event_name == 'schedule' || github.event.inputs.as_scheduled == 'true') || github.event.inputs.post == 'true')
+        if: always() && hashFiles('work/bowl_projection.built') != '' || hashFiles('work/playoff_cards.requested') != '' && steps.pub.outputs.ok == 'true' && ((github.event_name == 'schedule' || github.event.inputs.as_scheduled == 'true') || github.event.inputs.post == 'true')
         continue-on-error: true
         env:
           DISCORD_WEBHOOK_TEAM_STATS: ${{ secrets.DISCORD_WEBHOOK_TEAM_STATS }}
