@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1080, initial-scale=1">
+<title>NCAA 180 National Championship</title><style>
+*{box-sizing:border-box}html,body{margin:0;background:#080607;color:#f4efe4;font-family:Arial,Helvetica,sans-serif}
+.poster{width:1080px;height:1350px;position:relative;overflow:hidden;background:#130c0e;color:#f4efe4}
+.frame{position:absolute;inset:20px;border:3px solid #c28c19;border-radius:28px;pointer-events:none;z-index:5}
+.wires{position:absolute;inset:0;width:1080px;height:1350px;pointer-events:none}
+.title-header{position:absolute;left:48px;right:48px;top:38px;height:190px;border-bottom:4px solid #c28c19;display:flex;align-items:center;gap:34px}
+.title-badge{width:180px;height:170px;object-fit:contain}.title-status{flex:1;text-align:right}.status{font-size:29px;line-height:1.25;color:#c28c19;font-weight:800;letter-spacing:1.5px}.city{font-size:24px;color:#f4efe4;opacity:.82;margin-top:12px}
+.title-matchup{position:absolute;left:58px;right:58px;top:285px;display:flex;flex-direction:column;gap:140px}
+.title-team{height:310px;border:3px solid #c28c19;border-radius:24px;background:var(--bg);color:var(--ink);display:flex;align-items:center;gap:30px;padding:22px 34px;overflow:hidden}
+.title-team.loser{opacity:.4}
+.title-team-logo{width:250px;height:250px;object-fit:contain;flex:0 0 250px;background:#f4efe4;border-radius:20px;padding:12px}
+.title-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:13px}
+.title-seed{font-size:24px;font-weight:900;letter-spacing:2px;opacity:.85}
+.title-name{font-size:58px;line-height:1.02;font-weight:900;overflow-wrap:anywhere}
+.title-meta{font-size:27px;font-weight:700}
+.title-score{font-size:72px;font-weight:900;min-width:100px;text-align:center}
+.title-vs{position:absolute;left:50%;top:625px;transform:translate(-50%,-50%);width:108px;height:108px;border-radius:50%;border:4px solid #c28c19;background:#130c0e;color:#c28c19;display:grid;place-items:center;font-size:29px;font-weight:900;letter-spacing:2px;z-index:2}
+</style></head><body><main class="poster" id="poster"></main>
+<script id="card-data" type="application/json">__PLAYOFF_CARD_DATA__</script>
+<script src="../../../../templates/playoff_cards_render.js"></script><script>renderTitleCard(JSON.parse(document.getElementById('card-data').textContent));</script>
+</body></html>

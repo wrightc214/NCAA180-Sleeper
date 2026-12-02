@@ -156,6 +156,46 @@ class PlayoffCardBrowser(unittest.TestCase):
         self.assertEqual(title_rows.nth(1).evaluate(
             "el => getComputedStyle(el).opacity"), "0.38")
 
+    def test_full_field_places_four_quads_and_semifinal_paths(self):
+        quads = []
+        for i, name in enumerate(("Peach", "Fiesta", "Rose", "Sugar")):
+            games = []
+            for j in range(4):
+                games.append({"id": f"R1-G{i*4+j+1}", "sides": [
+                    {**self.team(i*8+j*2+1, f"Team {i}-{j}A"), "logo": f"{i}-{j}a.png"},
+                    {**self.team(i*8+j*2+2, f"Team {i}-{j}B"), "logo": f"{i}-{j}b.png"}]})
+            quads.append({"name": name, "badge": f"{name}-quad.png", "first": games})
+        model = {"year": 2026, "quads": quads, "semis": [
+            {"bowl": "Orange Bowl", "logo": "orange.png"},
+            {"bowl": "Cotton Bowl", "logo": "cotton.png"}], "quad_logo": "nc.png"}
+        page = self.page("playoff_field_card.html")
+        page.evaluate("data => renderFieldCard(data)", model)
+        self.assertEqual(page.locator(".field-quad").count(), 4)
+        self.assertEqual(page.locator(".field-badge").count(), 4)
+        self.assertEqual(page.locator(".field-game").count(), 16)
+        self.assertEqual(page.locator(".field-team").count(), 32)
+        self.assertEqual(page.locator(".field-logo").count(), 32)
+        self.assertEqual(page.locator(".field-semi .field-round-logo").count(), 2)
+        self.assertEqual(page.locator(".field-championship .field-round-logo").count(), 1)
+        self.assertEqual(page.locator(".field-wires .wire").count(), 6)
+
+    def test_title_game_uses_final_scores_and_dims_loser(self):
+        winner = {**self.team(1, "Iowa"), "logo": "iowa.png", "points": "31"}
+        loser = {**self.team(3, "Brown"), "logo": "brown.png", "points": "24", "dim": True}
+        model = {"status": "2026 · Championship · Week 17", "city": "Las Vegas",
+                 "quad_logo": "nc.png", "championship": {"final": True, "sides": [winner, loser],
+                    "inputs": [winner, loser]}}
+        page = self.page("playoff_title_card.html")
+        page.evaluate("data => renderTitleCard(data)", model)
+        self.assertEqual(page.locator(".title-team").count(), 2)
+        self.assertEqual(page.locator(".title-team-logo").count(), 2)
+        self.assertEqual(page.locator(".title-score").all_inner_texts(), ["31", "24"])
+        self.assertEqual(page.locator(".title-team.loser").count(), 1)
+        self.assertIn("Iowa", page.locator(".title-matchup").inner_text())
+        model["championship"]["final"] = False
+        page.evaluate("data => renderTitleCard(data)", model)
+        self.assertEqual(page.locator(".title-score").all_inner_texts(), ["", ""])
+
     def test_production_renderer_writes_nonblank_previews_outside_output_root(self):
         from PIL import Image
         import hashlib
@@ -180,7 +220,7 @@ class PlayoffCardBrowser(unittest.TestCase):
             subprocess.run([sys.executable, "-c", script, json.dumps(model), tmp],
                            cwd=ROOT, check=True, capture_output=True, text=True)
             outputs = list(Path(tmp).glob("*.png"))
-            self.assertEqual(len(outputs), 5)
+            self.assertEqual(len(outputs), 6)
             hashes = []
             for output in outputs:
                 with Image.open(output) as image:

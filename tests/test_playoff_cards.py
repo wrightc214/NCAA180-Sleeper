@@ -188,11 +188,11 @@ def test_card_manifest_exposes_weeks_and_league_targets():
     model = input_data(week=13)
     leagues = [{"Year": "2026", "LeagueID": str(1000 + i)} for i in range(15)]
     manifest = cards.card_manifest(model, leagues)
-    assert len(manifest["cards"]) == 5
-    road = manifest["cards"][0]
+    assert len(manifest["cards"]) == 6
+    road = next(card for card in manifest["cards"] if card["id"] == "road-to-the-title")
     assert road["weeks"] == [13, 14, 15, 16, 17]
     assert len(road["leagues"]) == 15
-    for quad in manifest["cards"][1:]:
+    assert next(card for card in manifest["cards"] if card["id"] == "playoff-field")["weeks"] == [13]\n    for quad in [card for card in manifest["cards"] if card["id"].startswith("quad-")]:
         assert quad["weeks"] == [13, 14]
         assert 1 <= len(quad["leagues"]) <= 8
 
@@ -213,9 +213,9 @@ def test_archive_target_keeps_only_initial_set_and_final_road_card():
     assert final == cards.OUT_ROOT / "2026" / "final"
     assert final_quads is False
 
-    final_model = input_data(week=17)
+    final_model = input_data(final_through=5, week=17)
     final_manifest = cards.card_manifest(final_model, [], include_quads=False, snapshot_week=17)
-    assert [card["id"] for card in final_manifest["cards"]] == ["road-to-the-title"]
+    assert [card["id"] for card in final_manifest["cards"]] == ["road-to-the-title", "title-game"]
     assert final_manifest["cards"][0]["weeks"] == [17]
 
 
@@ -253,3 +253,12 @@ def test_partial_published_rounds_keep_quadrant_game_numbers():
                               team_logo=lambda team, background: "")
     assert model["quads"][0]["final"]["id"] == ""
     assert model["quads"][1]["final"]["id"].endswith("G02")
+
+
+def test_title_game_manifest_appears_after_semifinalists_are_known():
+    model = input_data(final_through=4, week=16)
+    leagues = [{"Year": "2026", "LeagueID": "1001"}]
+    manifest = cards.card_manifest(model, leagues, include_quads=False, snapshot_week=16)
+    title = next(card for card in manifest["cards"] if card["id"] == "title-game")
+    assert title["weeks"] == [16]
+    assert title["png"] == "title-game.png"

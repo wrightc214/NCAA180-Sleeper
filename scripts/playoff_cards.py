@@ -1,4 +1,4 @@
-"""Render the four NCAA 180 Quad cards and Road to the Title as PNGs.
+"""Render NCAA 180 playoff field, Quad, Road to the Title, and championship cards as PNGs.
 
 The renderer reads only the published playoff rows in Postseason_Season.csv. It never
 creates or changes a field, a seed, a pairing, or a result.
@@ -340,14 +340,23 @@ def build_model(year, week, postseason_rows, regular_rows, colors_rows, handles,
 
 
 def card_manifest(model, league_rows, *, include_quads=True, snapshot_week=None):
-    """Machine-readable card map, optionally limited to a saved weekly snapshot."""
+    """Machine-readable card map, limited to cards saved in this render."""
     start = int(lcfg.cfg()["postseason"]["playoff"]["first_week"])
-    end = int(lcfg.cfg()["schedule"]["postseason_end_week"])
     all_leagues = sorted({str(r["LeagueID"]) for r in league_rows
                           if str(r.get("Year")) == str(model["year"]) and str(r.get("LeagueID", "")).isdigit()})
-    road_weeks = [int(snapshot_week)] if snapshot_week is not None else list(range(start, end + 1))
+    week_list = [int(snapshot_week)] if snapshot_week is not None else []
     rows = [{"id": "road-to-the-title", "png": "road-to-the-title.png",
-             "weeks": road_weeks, "leagues": all_leagues}]
+             "weeks": week_list or list(range(start, int(lcfg.cfg()["schedule"]["postseason_end_week"]) + 1)),
+             "leagues": all_leagues}]
+    if snapshot_week is None or int(snapshot_week) == start:
+        rows.append({"id": "playoff-field", "png": "playoff-field.png",
+                     "weeks": [start] if snapshot_week is None else week_list,
+                     "leagues": all_leagues})
+    has_finalists = sum(bool(side) for side in (model.get("championship", {}).get("inputs") or [])) == 2
+    if has_finalists:
+        rows.append({"id": "title-game", "png": "title-game.png",
+                     "weeks": week_list or list(range(start + int(model["semifinal_round"]) - 1, int(lcfg.cfg()["schedule"]["postseason_end_week"]) + 1)),
+                     "leagues": all_leagues})
     for quad in model["quads"] if include_quads else []:
         league_ids = sorted({str(side["league_id"]) for game in quad["first"] for side in game["sides"]
                              if str(side.get("league_id", "")).isdigit()})
@@ -356,7 +365,6 @@ def card_manifest(model, league_rows, *, include_quads=True, snapshot_week=None)
                      "png": f"quad-{quad['name'].lower().replace(' ', '-')}.png",
                      "weeks": quad_weeks, "leagues": league_ids})
     return {"year": model["year"], "rendered_week": model["week"], "cards": rows}
-
 
 def _template(name, data):
     raw = (TEMPLATE_DIR / name).read_text(encoding="utf-8")
@@ -373,11 +381,17 @@ def render(model, out_dir=None, *, include_quads=True):
     out_dir = Path(out_dir or OUT_ROOT / str(model["year"]))
     out_dir.mkdir(parents=True, exist_ok=True)
     jobs = []
+    first_week = int(lcfg.cfg()["postseason"]["playoff"]["first_week"])
+    if int(model["week"]) == first_week:
+        jobs.append(("playoff-field", "playoff_field_card.html", model))
     if include_quads:
         for quad in model["quads"]:
             q_model = dict(model, active_quad=quad)
             jobs.append((f"quad-{quad['name'].lower().replace(' ', '-')}", "playoff_quad_card.html", q_model))
     jobs.append(("road-to-the-title", "playoff_road_card.html", model))
+    finalists = [side for side in (model.get("championship", {}).get("inputs") or []) if side]
+    if len(finalists) == 2:
+        jobs.append(("title-game", "playoff_title_card.html", model))
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT}, device_scale_factor=1,
@@ -386,8 +400,7 @@ def render(model, out_dir=None, *, include_quads=True):
         html_dir.mkdir(parents=True, exist_ok=True)
         try:
             for slug, template_name, data in jobs:
-                # The annual HTML references scripts and logos at a fixed path depth from OUT_ROOT.
-                # Keep temporary pages there even when PNGs are being written to a preview directory.
+                # Keep temporary pages under the annual output root so shared assets resolve.
                 html_path = html_dir / f".{slug}.render.html"
                 png_path = out_dir / f"{slug}.png"
                 html_path.write_text(_template(template_name, data), encoding="utf-8")
@@ -413,7 +426,6 @@ def render(model, out_dir=None, *, include_quads=True):
     print(f"{manifest_path}: delivery map for {len(manifest['cards'])} cards")
     return [out_dir / f"{slug}.png" for slug, _, _ in jobs]
 
-
 def build(year, week, *, postseason_path=POSTSEASON, standings_path=STANDINGS,
           colors_path=TEAM_COLORS, fetch_json=None, do_render=True, out_dir=None,
           include_quads=True):
@@ -436,7 +448,7 @@ def build(year, week, *, postseason_path=POSTSEASON, standings_path=STANDINGS,
 
 
 def archive_target(year, week, first_week, last_week, *, initial_exists, championship_final):
-    """Persist only the opening card set and the completed Road to the Title card."""
+    """Persist the opening announcement set and the completed title cards."""
     initial_dir = OUT_ROOT / str(year) / "initial"
     final_dir = OUT_ROOT / str(year) / "final"
     if int(week) == int(first_week) and not initial_exists:
