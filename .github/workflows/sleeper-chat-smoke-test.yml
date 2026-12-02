@@ -39,9 +39,8 @@ jobs:
               'parent_type: "league", text: $text) '
               '{ message_id parent_id text } }'
           )
-          def probe(length):
-              header = f"NCAA 180 task 5.36 test-only length probe ({length})\n"
-              message = header.ljust(length - 4, "x") + " END"
+          def probe(message):
+              length = len(message)
               body = {"operationName": operation,
                       "query": query.replace("CLIENT", str(uuid.uuid4())),
                       "variables": {"text": message}}
@@ -65,11 +64,15 @@ jobs:
               print(f"{length}: rejected, {result.get('errors')}")
               return False
 
-          for limit in (10000, 16384, 20000, 32768, 65535):
-              if not probe(limit + 1):
-                  if probe(limit):
-                      print(f"Confirmed exact ASCII limit: {limit}")
-                  break
-          else:
-              print("Messages exceeded 65535 characters.")
+          message = (
+              "NCAA 180 Postseason · Week 13 · Test League\n\n"
+              "Playoff · First Round\n#1 Test State & @test_manager vs. #32 Example Tech\n\n"
+              "Bowls\nExample Bowl: Test Central vs. Example A&M\n\n"
+              "NIT · Opening Groups\nGroup D: Test North · Test South · Test East · Test West\n\n"
+              "Good luck!\nLast playoff at-large in: 8–3, 1,723.4 pts. Think there's an error? Let us know."
+          )
+          if not probe(message):
+              raise SystemExit("The combined post was not confirmed verbatim.")
+          if not probe(message.ljust(9996, "x") + " END"):
+              raise SystemExit("The 10,000-character Unicode boundary was not confirmed.")
           PY
