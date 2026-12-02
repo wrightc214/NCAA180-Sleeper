@@ -180,6 +180,12 @@ class PlayoffCardBrowser(unittest.TestCase):
         self.assertEqual(page.locator(".semi-band-title").nth(0).inner_text(), "Peach Quad + Fiesta Quad → Orange Bowl")
         self.assertEqual(page.locator(".semi-band-title").nth(1).inner_text(), "Rose Quad + Sugar Quad → Cotton Bowl")
         self.assertEqual(page.locator(".field-wires .wire").count(), 6)
+        championship = page.locator(".field-championship").bounding_box()
+        lower_pairing = page.locator(".semi-band-title").nth(1).bounding_box()
+        self.assertLessEqual(championship["y"] + championship["height"], lower_pairing["y"])
+        cards = page.locator(".field-quad").evaluate_all(
+            "els => els.map(el => ({name:el.dataset.quad, x:el.offsetLeft, y:el.offsetTop}))")
+        self.assertEqual([(x["name"], x["x"]) for x in cards[:2]], [("Peach", 32), ("Fiesta", 658)])
 
     def test_title_game_uses_final_scores_and_dims_loser(self):
         winner = {**self.team(1, "Iowa"), "logo": "iowa.png", "points": "31"}
