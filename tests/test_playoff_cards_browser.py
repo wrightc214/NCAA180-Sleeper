@@ -114,8 +114,9 @@ class PlayoffCardBrowser(unittest.TestCase):
                                  "winner": semifinal_winner}
         page.evaluate("data => renderRoadCard(data)", model)
         self.assertEqual(page.locator(".semi-out, .champion").count(), 0)
-        self.assertEqual(page.locator(".semi .slot").count(), 2)
-        self.assertEqual(page.locator(".semi .slot").nth(1).evaluate(
+        semi_slots = page.locator(".semi").first.locator(".slot")
+        self.assertEqual(semi_slots.count(), 2)
+        self.assertEqual(semi_slots.nth(1).evaluate(
             "el => getComputedStyle(el).opacity"), "0.36")
         self.assertEqual(page.locator(".title-node .finalists .slot").count(), 2)
         self.assertEqual(page.locator(".title-node .finalists .slot").nth(1).evaluate(
