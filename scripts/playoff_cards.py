@@ -6,11 +6,11 @@ creates or changes a field, a seed, a pairing, or a result.
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import csv
+import hashlib
 import json
 import os
 from pathlib import Path
 import re
-import subprocess
 from urllib.parse import quote
 import urllib.request
 
@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 POSTSEASON = ROOT / "data" / "Postseason_Season.csv"
 STANDINGS = ROOT / "data" / "Standings_Season.csv"
 TEAM_COLORS = ROOT / "data" / "Colors - Teams.csv"
+PREVIEW_STATE = ROOT / "data" / "PlayoffCardPreviewHashes_Current.json"
 OUT_ROOT = ROOT / "reports" / "postseason" / "playoff"
 TEMPLATE_DIR = ROOT / "templates"
 API = "https://api.sleeper.app/v1"
@@ -338,20 +339,22 @@ def build_model(year, week, postseason_rows, regular_rows, colors_rows, handles,
             else "quad-winners"}
 
 
-def card_manifest(model, league_rows):
-    """Machine-readable delivery map for task 5.35.2 (card, eligible week, league IDs)."""
+def card_manifest(model, league_rows, *, include_quads=True, snapshot_week=None):
+    """Machine-readable card map, optionally limited to a saved weekly snapshot."""
     start = int(lcfg.cfg()["postseason"]["playoff"]["first_week"])
     end = int(lcfg.cfg()["schedule"]["postseason_end_week"])
     all_leagues = sorted({str(r["LeagueID"]) for r in league_rows
                           if str(r.get("Year")) == str(model["year"]) and str(r.get("LeagueID", "")).isdigit()})
-    rows = [{"id": "road-to-the-title", "png": f"road-to-the-title.png",
-             "weeks": list(range(start, end + 1)), "leagues": all_leagues}]
-    for quad in model["quads"]:
+    road_weeks = [int(snapshot_week)] if snapshot_week is not None else list(range(start, end + 1))
+    rows = [{"id": "road-to-the-title", "png": "road-to-the-title.png",
+             "weeks": road_weeks, "leagues": all_leagues}]
+    for quad in model["quads"] if include_quads else []:
         league_ids = sorted({str(side["league_id"]) for game in quad["first"] for side in game["sides"]
                              if str(side.get("league_id", "")).isdigit()})
+        quad_weeks = [int(snapshot_week)] if snapshot_week is not None else [start, start + 1]
         rows.append({"id": f"quad-{quad['name'].lower().replace(' ', '-')}",
                      "png": f"quad-{quad['name'].lower().replace(' ', '-')}.png",
-                     "weeks": [start, start + 1], "leagues": league_ids})
+                     "weeks": quad_weeks, "leagues": league_ids})
     return {"year": model["year"], "rendered_week": model["week"], "cards": rows}
 
 
@@ -363,16 +366,17 @@ def _template(name, data):
     return raw.replace("__PLAYOFF_CARD_DATA__", payload)
 
 
-def render(model, out_dir=None):
-    """Render stable PNG outputs with Playwright; temporary HTML is removed even on failure."""
+def render(model, out_dir=None, *, include_quads=True):
+    """Render PNG outputs with Playwright; temporary HTML is removed even on failure."""
     from playwright.sync_api import sync_playwright
 
     out_dir = Path(out_dir or OUT_ROOT / str(model["year"]))
     out_dir.mkdir(parents=True, exist_ok=True)
     jobs = []
-    for quad in model["quads"]:
-        q_model = dict(model, active_quad=quad)
-        jobs.append((f"quad-{quad['name'].lower().replace(' ', '-')}", "playoff_quad_card.html", q_model))
+    if include_quads:
+        for quad in model["quads"]:
+            q_model = dict(model, active_quad=quad)
+            jobs.append((f"quad-{quad['name'].lower().replace(' ', '-')}", "playoff_quad_card.html", q_model))
     jobs.append(("road-to-the-title", "playoff_road_card.html", model))
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
@@ -402,7 +406,8 @@ def render(model, out_dir=None):
             browser.close()
     league_rows = (pd.read_csv(ROOT / "data" / "LeagueIDs_AllYears.csv", dtype=str, keep_default_na=False)
                    .to_dict("records"))
-    manifest = card_manifest(model, league_rows)
+    manifest = card_manifest(model, league_rows, include_quads=include_quads,
+                             snapshot_week=model["week"])
     manifest_path = out_dir / "cards.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"{manifest_path}: delivery map for {len(manifest['cards'])} cards")
@@ -410,7 +415,8 @@ def render(model, out_dir=None):
 
 
 def build(year, week, *, postseason_path=POSTSEASON, standings_path=STANDINGS,
-          colors_path=TEAM_COLORS, fetch_json=None, do_render=True):
+          colors_path=TEAM_COLORS, fetch_json=None, do_render=True, out_dir=None,
+          include_quads=True):
     if not Path(postseason_path).is_file():
         print(f"Playoff cards {year}: no postseason results file")
         return []
@@ -426,18 +432,37 @@ def build(year, week, *, postseason_path=POSTSEASON, standings_path=STANDINGS,
     color_rows = pd.read_csv(colors_path, dtype=str, keep_default_na=False, encoding="utf-8-sig").to_dict("records")
     handles = verified_usernames(published, fetch_json=fetch_json)
     model = build_model(year, week, published_card_rows(year, post_rows), reg_rows, color_rows, handles)
-    return render(model) if do_render else model
+    return render(model, out_dir=out_dir, include_quads=include_quads) if do_render else model
+
+
+def archive_target(year, week, first_week, last_week, *, initial_exists, championship_final):
+    """Persist only the opening card set and the completed Road to the Title card."""
+    initial_dir = OUT_ROOT / str(year) / "initial"
+    final_dir = OUT_ROOT / str(year) / "final"
+    if int(week) == int(first_week) and not initial_exists:
+        return initial_dir, True
+    if int(week) >= int(last_week) and championship_final:
+        return final_dir, False
+    return ROOT / "work" / "playoff-card-renders" / str(year) / f"week-{int(week)}", True
 
 
 def post_changed_preview(paths, model):
     """Post only changed PNGs to the private LM webhook; never publish to a league channel."""
+    state = {}
+    if PREVIEW_STATE.is_file():
+        try:
+            state = json.loads(PREVIEW_STATE.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            state = {}
+    season_state = state.get(str(model["year"]), {})
     paths = [Path(path) for path in paths]
     changed = []
+    current_hashes = {}
     for path in paths:
-        rel = str(path.relative_to(ROOT))
-        state = subprocess.run(["git", "status", "--porcelain", "--", rel], cwd=ROOT,
-                               text=True, capture_output=True, check=True).stdout.strip()
-        if state:
+        card_id = path.stem
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        current_hashes[card_id] = digest
+        if season_state.get(card_id) != digest:
             changed.append(str(path))
     if not changed:
         print("Playoff cards: no image changes; private preview skipped")
@@ -460,6 +485,9 @@ def post_changed_preview(paths, model):
             fh.close()
     if response.status_code >= 300 or not response.json().get("id"):
         raise RuntimeError(f"Private playoff preview returned HTTP {response.status_code}")
+    state[str(model["year"])] = {**season_state, **current_hashes}
+    PREVIEW_STATE.parent.mkdir(parents=True, exist_ok=True)
+    PREVIEW_STATE.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"Playoff cards: sent {len(changed)} changed image(s) to private LM")
     return True
 
@@ -482,7 +510,21 @@ def main():
     if not start <= week <= end:
         print(f"Playoff cards: week {week} is outside {start}–{end}; no cards rendered")
         return
-    paths = build(year, week)
+    championship_is_final = False
+    if POSTSEASON.is_file():
+        rows = pd.read_csv(POSTSEASON, dtype=str, keep_default_na=False).to_dict("records")
+        field = matchup_groups([r for r in rows if str(r.get("Year")) == str(year)
+                                and r.get("Round") == "Playoff"])
+        championship_is_final = bool(field.get(len(cfg["postseason"]["playoff"]["rounds"]), [{}])[0].get("final"))
+
+    first_week = int(cfg["postseason"]["playoff"]["first_week"])
+    final_week = int(cfg["schedule"]["postseason_end_week"])
+    out_dir, include_quads = archive_target(
+        year, week, first_week, final_week,
+        initial_exists=(OUT_ROOT / str(year) / "initial" / "cards.json").is_file(),
+        championship_final=championship_is_final,
+    )
+    paths = build(year, week, out_dir=out_dir, include_quads=include_quads)
     if args.preview and paths:
         post_changed_preview(paths, {"year": year, "week": week})
 

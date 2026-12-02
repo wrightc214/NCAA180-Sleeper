@@ -96,31 +96,43 @@ class PlayoffCardBrowser(unittest.TestCase):
         page.evaluate("data => renderRoadCard(data)", model)
         self.assertEqual(page.locator(".quad-node .team").count(), 8)
         self.assertEqual(page.locator(".quad-node .quad-mark").first.get_attribute("src"), "bowl-0.png")
+        self.assertEqual(page.locator(".semi .slot").count(), 4)
         self.assertEqual(page.locator(".semi-out").count(), 0)
         self.assertEqual(page.locator(".footer").count(), 0)
         model["week"] = 16
+        for i, quad in enumerate(model["quads"]):
+            quad["final"]["winner"] = self.team(1 + i, f"Quad winner {i + 1}")
+        model["semis"][0]["game"]["inputs"] = [
+            self.team(1, "Semi 1A"), self.team(4, "Semi 1B")]
+        model["semis"][1]["game"]["inputs"] = [
+            self.team(2, "Semi 2A"), self.team(3, "Semi 2B")]
         page.evaluate("data => renderRoadCard(data)", model)
         self.assertEqual(page.locator(".quad-node .team").count(), 0)
         self.assertEqual(page.locator(".single").count(), 4)
+        self.assertEqual(page.locator(".single .team").count(), 4)
+        self.assertEqual(page.locator(".semi .team").count(), 4)
+        self.assertEqual(page.locator(".semi .slot").count(), 0)
         self.assertEqual(page.locator(".semi-out").count(), 0)
         # Final results are shown by fading the runner-up in both bowl games.
         semifinal_winner = {**self.team(1, "Semi winner"), "logo": "semi-winner.png"}
         semifinal_loser = {**self.team(4, "Semi loser"), "logo": "semi-loser.png", "dim": True}
+        title_loser = {**self.team(2, "Title runner-up"), "logo": "title-runner-up.png", "dim": True}
         model["week"] = 17
         model["semis"][0]["game"] = {"inputs": [semifinal_winner, semifinal_loser],
                                        "sides": [{"outcome": "Win"}, {"outcome": "Loss"}],
                                        "winner": semifinal_winner}
-        model["championship"] = {"inputs": [semifinal_winner, semifinal_loser],
+        model["championship"] = {"inputs": [semifinal_winner, title_loser],
                                  "winner": semifinal_winner}
         page.evaluate("data => renderRoadCard(data)", model)
         self.assertEqual(page.locator(".semi-out, .champion").count(), 0)
-        semi_slots = page.locator(".semi").first.locator(".slot")
-        self.assertEqual(semi_slots.count(), 2)
-        self.assertEqual(semi_slots.nth(1).evaluate(
-            "el => getComputedStyle(el).opacity"), "0.36")
-        self.assertEqual(page.locator(".title-node .finalists .slot").count(), 2)
-        self.assertEqual(page.locator(".title-node .finalists .slot").nth(1).evaluate(
-            "el => getComputedStyle(el).opacity"), "0.36")
+        semi_rows = page.locator(".semi").first.locator(".team")
+        self.assertEqual(semi_rows.count(), 2)
+        self.assertEqual(semi_rows.nth(1).evaluate(
+            "el => getComputedStyle(el).opacity"), "0.38")
+        title_rows = page.locator(".title-node .team")
+        self.assertEqual(title_rows.count(), 2)
+        self.assertEqual(title_rows.nth(1).evaluate(
+            "el => getComputedStyle(el).opacity"), "0.38")
 
     def test_production_renderer_writes_nonblank_previews_outside_output_root(self):
         from PIL import Image

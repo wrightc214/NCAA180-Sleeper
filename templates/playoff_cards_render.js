@@ -21,7 +21,7 @@
   function fitNames(root) {
     root.querySelectorAll(".team .name").forEach(el => {
       let size = parseFloat(getComputedStyle(el).fontSize) || 30;
-      const min = 15;
+      const min = el.closest(".road-team-rows") ? 12 : 15;
       while (size > min && el.scrollWidth > el.clientWidth + 1) {
         size -= 1;
         el.style.fontSize = size + "px";
@@ -59,25 +59,36 @@
       return `<section class="quad-node" style="top:${top}px">${img(quadLogo,q.bowl || q.name+" Bowl","quad-mark")}<div class="qrows">${teams}</div></section>`;
     }
     const game = q.final || {};
+    if (week < 15) {
+      return `<section class="single" style="top:${top}px">${img(quadLogo,q.bowl || q.name+" Bowl","quad-mark")}
+        <div class="participants"></div>${dotSlot(game.winner)}</section>`;
+    }
     const winner = game.winner;
-    const parts = week >= 16 ? (game.inputs || []).map(x=>logoSlot(x)).join("") : "";
-    return `<section class="single" style="top:${top}px">${img(quadLogo,q.bowl || q.name+" Bowl","quad-mark")}<div class="participants">${parts}</div>${dotSlot(winner)}</section>`;
+    return `<section class="single" style="top:${top}px">${img(quadLogo,q.bowl || q.name+" Bowl","quad-mark")}
+      <div class="qrows">${row(winner)}</div></section>`;
   }
-  function semiNode(semi, i) {
+  function semiNode(semi, i, week) {
     const y = i === 0 ? 386 : 886;
     const game = semi.game || {};
     const inputs = game.inputs || [];
+    const hasTeams = inputs.some(Boolean);
+    const participants = week >= 16 && hasTeams
+      ? `<div class="road-team-rows">${inputs.map(row).join("")}</div>`
+      : `<div class="participants">${inputs.map((x,j)=>dotSlot(x,game.sides && game.sides[j] && game.sides[j].outcome === "Loss" ? "loser" : "")).join("")}</div>`;
     return `<section class="semi" style="top:${y}px">${img(semi.logo,semi.bowl,"bowl")}
-      <div class="participants">${inputs.map((x,j)=>dotSlot(x,game.sides && game.sides[j] && game.sides[j].outcome === "Loss" ? "loser" : "")).join("")}</div></section>`;
+      ${participants}</section>`;
   }
   function renderRoadCard(data) {
     const root = document.getElementById("poster");
     const quadCards = data.quads.map((q,i)=>quadNode(q,i,data.week)).join("");
-    const semiCards = data.semis.map(semiNode).join("");
+    const semiCards = data.semis.map((semi,i)=>semiNode(semi,i,data.week)).join("");
     const final = data.championship || {};
     const finalInputs = final.inputs || [];
+    const finalists = data.week >= 16 && finalInputs.some(Boolean)
+      ? `<div class="road-team-rows">${finalInputs.map(row).join("")}</div>`
+      : `<div class="finalists">${finalInputs.map(x=>dotSlot(x)).join("")}</div>`;
     const title = `<section class="title-node" style="top:585px">${img(data.quad_logo,"National Championship logo","title-logo")}
-       <div class="finalists">${finalInputs.map(x=>dotSlot(x)).join("")}</div></section>`;
+       ${finalists}</section>`;
     root.innerHTML = `${frame}${header(data.quad_logo,data.status,data.city)}<svg class="wires" viewBox="0 0 1080 1350" aria-hidden="true"></svg>${quadCards}${semiCards}${title}`;
     const svg = root.querySelector("svg");
     const qy = [364,614,864,1114];

@@ -437,6 +437,8 @@ jobs:
         run: |
           python -m playwright install-deps chromium
           python -m playwright install --only-shell chromium
+          # Initial cards and the final title bracket are saved under reports/.
+          # Weekly intermediate renders and previews stay under ignored work/.
           python scripts/playoff_cards.py --preview || { echo "playoff_cards" >> /tmp/failed_scripts.txt; exit 1; }
 
       # Mark the Sleeper week done only after a clean full run, so a failed run retries.
@@ -472,6 +474,7 @@ jobs:
           git add data/CoinTossAlert.json 2>/dev/null || true  # coin-toss alert sent (posted once per situation)
           git add data/push 2>/dev/null || true  # push ledger: stops a result being announced twice
           git add data/projections 2>/dev/null || true; git add data/ScoringCheck_Current.json 2>/dev/null || true
+          git add data/PlayoffCardPreviewHashes_Current.json 2>/dev/null || true
           git add reports/ || true
           git commit -m "Auto-update CSVs" || echo "No changes to commit"
           git push

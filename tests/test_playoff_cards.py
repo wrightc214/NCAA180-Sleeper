@@ -197,6 +197,28 @@ def test_card_manifest_exposes_weeks_and_league_targets():
         assert 1 <= len(quad["leagues"]) <= 8
 
 
+def test_archive_target_keeps_only_initial_set_and_final_road_card():
+    initial, initial_quads = cards.archive_target(
+        2026, 13, 13, 17, initial_exists=False, championship_final=False)
+    assert initial == cards.OUT_ROOT / "2026" / "initial"
+    assert initial_quads is True
+
+    intermediate, intermediate_quads = cards.archive_target(
+        2026, 16, 13, 17, initial_exists=True, championship_final=False)
+    assert intermediate == cards.ROOT / "work" / "playoff-card-renders" / "2026" / "week-16"
+    assert intermediate_quads is True
+
+    final, final_quads = cards.archive_target(
+        2026, 17, 13, 17, initial_exists=True, championship_final=True)
+    assert final == cards.OUT_ROOT / "2026" / "final"
+    assert final_quads is False
+
+    final_model = input_data(week=17)
+    final_manifest = cards.card_manifest(final_model, [], include_quads=False, snapshot_week=17)
+    assert [card["id"] for card in final_manifest["cards"]] == ["road-to-the-title"]
+    assert final_manifest["cards"][0]["weeks"] == [17]
+
+
 def test_lower_seed_uses_secondary_for_similar_primary_colors():
     teams = {"Team 8": {"background": "#8C1D40", "text": "#FFC627",
                         "primary": "#8C1D40", "secondary": "#FFC627"},
