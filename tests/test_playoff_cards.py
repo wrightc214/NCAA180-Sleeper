@@ -18,6 +18,7 @@ def bracket_rows(final_through=0):
     order = bracket_order(32)
     teams = {seed: {"Year": "2026", "LeagueID": league_id(seed), "RosterID": str(seed),
                     "Seed": str(seed), "Team": {7: "Middle Tennessee State", 13: "Hawaii", 20: "UNLV"}.get(seed, f"Team {seed}"),
+                    "LeagueName": "NCAA BIG TEN",
                     "OwnerName": "DISPLAY NAME MUST NEVER APPEAR"}
              for seed in range(1, 33)}
     out, current = [], [[teams[order[i]], teams[order[i + 1]]] for i in range(0, 32, 2)]
@@ -118,6 +119,7 @@ def test_record_includes_ccg_but_not_playoff_results():
     iowa = next(side for quad in model["quads"] for game in quad["first"]
                 for side in game["sides"] if side["seed"] == 1)
     assert iowa["record"] == "11-1"
+    assert iowa["conference"] == "BIG TEN"
     cornell = next(side for quad in model["quads"] for game in quad["first"]
                    for side in game["sides"] if side["seed"] == 2)
     assert cornell["record"] == "10-2"
@@ -188,11 +190,16 @@ def test_card_manifest_exposes_weeks_and_league_targets():
     model = input_data(week=13)
     leagues = [{"Year": "2026", "LeagueID": str(1000 + i)} for i in range(15)]
     manifest = cards.card_manifest(model, leagues)
-    assert len(manifest["cards"]) == 5
-    road = manifest["cards"][0]
+    assert len(manifest["cards"]) == 6
+    field = next(card for card in manifest["cards"] if card["id"] == "playoff-field")
+    assert field["weeks"] == [13]
+    assert len(field["leagues"]) == 15
+    road = next(card for card in manifest["cards"] if card["id"] == "road-to-the-title")
     assert road["weeks"] == [13, 14, 15, 16, 17]
     assert len(road["leagues"]) == 15
-    for quad in manifest["cards"][1:]:
+    quads = [card for card in manifest["cards"] if card["id"].startswith("quad-")]
+    assert len(quads) == 4
+    for quad in quads:
         assert quad["weeks"] == [13, 14]
         assert 1 <= len(quad["leagues"]) <= 8
 

@@ -244,6 +244,8 @@ def build_model(year, week, postseason_rows, regular_rows, colors_rows, handles,
         team = str(source.get("Team") or "")
         row = {"seed": int(source.get("Seed") or 0), "team": team,
                "league_id": k[0],
+               "conference": re.sub(r"^NCAA\s+", "", str(source.get("LeagueName") or "").strip(),
+                                    flags=re.I).upper(),
                "handle": handles.get(k, ""), "record": record_label(records.get(k)),
                "outcome": source.get("Outcome", ""), "dim": bool(dim),
                "points": source.get("Points", "") if score else ""}
@@ -312,10 +314,13 @@ def build_model(year, week, postseason_rows, regular_rows, colors_rows, handles,
 
     semis = []
     semi_games = field.get(semifinal_round, [])
-    for i, semi_bowl in enumerate(bowl_semis):
+    pairings = semifinal_pairings(bowl_quads, bowl_semis)
+    for i, pairing in enumerate(pairings):
+        semi_bowl = pairing["bowl"]
         game = _game_by_number(semi_games, i + 1)
         qgames = [_game_by_number(field.get(quad_round), 2 * i + j + 1) for j in range(2)]
         semis.append({"bowl": semi_bowl, "logo": asset_logo(f"{semi_bowl}.png"),
+                      "quads": pairing["quads"],
                       "game": game_view(game, inputs=advanced_inputs(qgames, game)) if game else
                       {"id": "", "final": False, "sides": [], "winner": None,
                        "inputs": advanced_inputs(qgames)}})
@@ -344,7 +349,10 @@ def card_manifest(model, league_rows):
     end = int(lcfg.cfg()["schedule"]["postseason_end_week"])
     all_leagues = sorted({str(r["LeagueID"]) for r in league_rows
                           if str(r.get("Year")) == str(model["year"]) and str(r.get("LeagueID", "")).isdigit()})
-    rows = [{"id": "road-to-the-title", "png": f"road-to-the-title.png",
+    first_week = int(lcfg.cfg()["postseason"]["playoff"]["first_week"])
+    rows = [{"id": "playoff-field", "png": "playoff-field.png",
+             "weeks": [first_week], "leagues": all_leagues},
+            {"id": "road-to-the-title", "png": f"road-to-the-title.png",
              "weeks": list(range(start, end + 1)), "leagues": all_leagues}]
     for quad in model["quads"]:
         league_ids = sorted({str(side["league_id"]) for game in quad["first"] for side in game["sides"]
@@ -373,6 +381,7 @@ def render(model, out_dir=None):
     for quad in model["quads"]:
         q_model = dict(model, active_quad=quad)
         jobs.append((f"quad-{quad['name'].lower().replace(' ', '-')}", "playoff_quad_card.html", q_model))
+    jobs.append(("playoff-field", "playoff_field_card.html", model))
     jobs.append(("road-to-the-title", "playoff_road_card.html", model))
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
@@ -390,7 +399,7 @@ def render(model, out_dir=None):
                 try:
                     page.goto(html_path.resolve().as_uri(), wait_until="load")
                     page.wait_for_function(
-                        "document.querySelector('.poster svg.wires') !== null", timeout=5000,
+                        "document.querySelector('.poster svg') !== null", timeout=5000,
                     )
                     page.evaluate("document.fonts.ready")
                     page.evaluate("Promise.all(Array.from(document.images).map(i=>i.decode().catch(()=>{})))")

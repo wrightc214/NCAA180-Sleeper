@@ -146,12 +146,12 @@ class PlayoffCardBrowser(unittest.TestCase):
             subprocess.run([sys.executable, "-c", script, json.dumps(model), tmp],
                            cwd=ROOT, check=True, capture_output=True, text=True)
             outputs = list(Path(tmp).glob("*.png"))
-            self.assertEqual(len(outputs), 5)
+            self.assertEqual(len(outputs), 6)
             hashes = []
             for output in outputs:
                 with Image.open(output) as image:
                     self.assertEqual(image.size, (1080, 1350))
                     self.assertGreater(len(set(image.convert("RGB").getdata())), 1)
                 hashes.append(hashlib.sha256(output.read_bytes()).hexdigest())
-            self.assertEqual(len(set(hashes)), 5)
+            self.assertEqual(len(set(hashes)), 6)
 
