@@ -118,25 +118,25 @@
     const root = document.getElementById("poster");
     const quadByName = new Map(data.quads.map(q => [q.name, q]));
     const bands = data.semis.map((semi, i) => {
-      const y = i === 0 ? 190 : 780;
+      const y = i === 0 ? 190 : 800;
       const pair = (semi.quads || []).map(name => quadByName.get(name)).filter(Boolean);
       const fallback = pair.length ? pair : (i === 0 ? data.quads.slice(0, 2) : data.quads.slice(2, 4));
       const left = fieldQuad(fallback[0], 32, y);
       const right = fieldQuad(fallback[1], 658, y);
       const names = fallback.map(q => q.name + " Quad").join(" + ");
-      const titleTop = i === 0 ? 142 : 732;
+      const titleTop = i === 0 ? 142 : 758;
       return `<div class="semi-band-title" style="top:${titleTop}px">${esc(names)} <span>→</span> ${esc(semi.bowl)}</div>${left}${right}`;
     }).join("");
     const semis = data.semis.map(fieldSemi).join("");
     const title = fieldMark({logo:data.quad_logo},"field-championship","National Championship");
     root.innerHTML = `${frame}<header class="field-header">${img(data.quad_logo,"National Championship","field-nc-logo")}<div><div class="field-headline">PLAYOFF FIELD</div><div class="status">${esc(data.year)} · 32 Teams</div></div></header><svg class="wires field-wires" viewBox="0 0 1080 1350" aria-hidden="true"><defs><marker id="gold-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#c28c19"></path></marker></defs></svg>${bands}${semis}${title}`;
     const svg = root.querySelector("svg");
-    [395,995].forEach(y => {
+    [410,1027].forEach(y => {
       wire(svg,`M422 ${y} H445`, "field-flow");
       wire(svg,`M658 ${y} H635`, "field-flow");
     });
-    wire(svg,"M540 505 V620","field-flow");
-    wire(svg,"M540 885 V780","field-flow");
+    wire(svg,"M540 520 V634","field-flow");
+    wire(svg,"M540 917 V750","field-flow");
   }
   function renderTitleCard(data) {
     const root = document.getElementById("poster");
