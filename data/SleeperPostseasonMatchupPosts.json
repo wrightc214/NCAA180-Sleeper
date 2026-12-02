@@ -678,7 +678,8 @@
   "2026/13/1331775170712444928/card-bowls-prestige": {
     "caption": "Prestige Bowls \u00b7 Week 16",
     "client_id": "b91e14dc-a564-54b4-a70a-083e5c366fd4",
-    "status": "pending"
+    "message_id": "1433930559519735808",
+    "status": "sent"
   },
   "2026/13/1331775170712444928/card-bowls-showcase": {
     "caption": "Showcase Bowls \u00b7 Week 14",
