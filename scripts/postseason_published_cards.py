@@ -1,5 +1,6 @@
 """Render published bowls and NIT cards without modifying postseason data."""
 import argparse
+import json
 import os
 import re
 from pathlib import Path
@@ -11,6 +12,7 @@ import _postseason_common as ps
 import league_config as lcfg
 import nit
 import postseason_preview as preview
+import week_gate
 from discord_post import note, valid
 
 WORK = Path("work")
@@ -55,13 +57,15 @@ def fill_results(year, cards):
         cards[name] = pd.DataFrame(results, columns=ps.COLUMNS)
 
 
-def render(year):
+def render(year, week=None):
     CHANGES.unlink(missing_ok=True)
     cards = published(year)
     if not cards:
         return []
     fill_results(year, cards)
-    sections, _ = preview.cards(year, cards, draft=False)
+    week = week if week is not None else week_gate.state()[1]
+    manifest = []
+    sections, _ = preview.cards(year, cards, draft=False, manifest=manifest)
     WORK.mkdir(exist_ok=True)
     html = WORK / "postseason-published.html"
     preview.write_page(sections, html, f"{lcfg.brand()} published postseason")
@@ -75,6 +79,12 @@ def render(year):
                 out.mkdir(parents=True, exist_ok=True)
                 source.replace(target)
                 changed.append(str(target))
+    if manifest:
+        manifest_path = out / "cards.json"
+        manifest_path.write_text(
+            json.dumps({"year": year, "rendered_week": week, "cards": manifest}, indent=2) + "\n",
+            encoding="utf-8",
+        )
     CHANGES.write_text("".join(f"{path}\n" for path in changed), encoding="utf-8")
     return changed
 
@@ -100,6 +110,7 @@ def weekly_ready(year):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--year", type=int)
+    parser.add_argument("--week", type=int)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--notify", action="store_true")
     mode.add_argument("--check-week", action="store_true")
@@ -111,7 +122,7 @@ def main():
     if args.notify:
         notify(year)
     else:
-        changed = render(year)
+        changed = render(year, args.week)
         print(f"Published postseason cards {year}: {len(changed)} image(s) changed")
 
 

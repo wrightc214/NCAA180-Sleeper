@@ -298,3 +298,114 @@ def test_multipart_retry_preserves_confirmed_parts_and_client_keys(tmp_path, mon
     monkeypatch.setenv("SLEEPER_SESSION_TOKEN", "test-token")
     notifications.main()
     assert len(attempts) == 3
+
+
+def _card_manifest(root, year, week, entries):
+    root.mkdir(parents=True)
+    (root / "cards.json").write_text(json.dumps({
+        "year": year, "rendered_week": week, "cards": [
+            {"id": card, "png": f"{card}.png", "title": card, "weeks": weeks, "leagues": leagues}
+            for card, weeks, leagues in entries
+        ],
+    }))
+    for card, _, _ in entries:
+        (root / f"{card}.png").touch()
+
+
+def test_card_selection_by_week_league_and_nit_part(tmp_path):
+    playoff = tmp_path / "playoff/2026"
+    published = tmp_path / "2026"
+    _card_manifest(playoff, 2026, 13, [
+        ("road-to-the-title", [13, 14, 15, 16, 17], ["100", "200"]),
+        ("quad-peach", [13, 14], ["100"]),
+    ])
+    _card_manifest(published, 2026, 13, [
+        ("nit-opening-groups-1", [13], ["100"]),
+        ("nit-opening-groups-2", [13], ["200"]),
+        ("bowls-opening", [13], ["100", "200"]),
+        ("bowls-premier", [15], ["200"]),
+    ])
+    names = {"100": "SEC", "200": "ACC"}
+    photos, issues = notifications.cards.select(2026, 13, names, [], "First Round", tmp_path)
+    assert not issues
+    assert [photo[0] for photo in photos["100"]] == [
+        "road-to-the-title", "quad-peach", "bowls-opening", "nit-opening-groups-1",
+    ]
+    assert [photo[0] for photo in photos["200"]] == [
+        "road-to-the-title", "bowls-opening", "nit-opening-groups-2",
+    ]
+    assert photos["100"][1][2] == "Peach Quad · First Round · Week 13"
+
+    for directory in (playoff, published):
+        manifest = directory / "cards.json"
+        data = json.loads(manifest.read_text())
+        data["rendered_week"] = 15
+        manifest.write_text(json.dumps(data))
+    photos, issues = notifications.cards.select(2026, 15, names, [], "Quarterfinals", tmp_path)
+    assert not issues
+    assert [photo[0] for photo in photos["100"]] == ["road-to-the-title"]
+    assert [photo[0] for photo in photos["200"]] == ["road-to-the-title", "bowls-premier"]
+
+
+def test_held_release_sends_text_then_photos_once(tmp_path, monkeypatch):
+    key, calls = _wednesday_setup(tmp_path, monkeypatch, 13, ["--scheduled"])
+    notifications.HOLDS.write_text(json.dumps({"2026/13": {"held": True}}))
+    _card_manifest(Path("reports/postseason/playoff/2026"), 2026, 13, [
+        ("road-to-the-title", [13], ["100"]),
+        ("quad-peach", [13], ["100"]),
+    ])
+
+    def save(records, message, path=None):
+        (path or notifications.LEDGER).write_text(json.dumps(records))
+
+    def send(year, league, path, caption, *, token, client_id, before_post):
+        before_post()
+        reserved = json.loads(notifications.LEDGER.read_text())[f"{key}/card-{path.stem}"]
+        assert reserved["status"] == "pending"
+        assert reserved["client_id"] == client_id
+        calls.append(path.stem)
+        return path.stem
+
+    monkeypatch.setattr(notifications, "save_state", save)
+    monkeypatch.setattr(notifications.cards, "send", send)
+    notifications.main()
+    assert calls == []
+    monkeypatch.setattr(sys, "argv", ["x", "--release", notifications.hold_code("2026", 13)])
+    notifications.main()
+    assert calls == ["send", "road-to-the-title", "quad-peach"]
+    assert all(record["status"] == "sent"
+               for record in json.loads(notifications.LEDGER.read_text()).values())
+    monkeypatch.setenv("SLEEPER_SESSION_TOKEN", "test-token")
+    notifications.main()
+    assert calls == ["send", "road-to-the-title", "quad-peach"]
+
+
+def test_stale_and_missing_photos_are_reported_without_blocking_text(tmp_path, monkeypatch):
+    _, calls = _wednesday_setup(tmp_path, monkeypatch, 13, ["--scheduled"])
+    playoff = Path("reports/postseason/playoff/2026")
+    _card_manifest(playoff, 2026, 12, [("road-to-the-title", [13], ["100"])])
+    published = Path("reports/postseason/2026")
+    _card_manifest(published, 2026, 13, [("bowls-opening", [13], ["100"])])
+    (published / "bowls-opening.png").unlink()
+    reported = []
+    monkeypatch.setattr(notifications.cards, "report_issues",
+                        lambda year, week, issues: reported.extend(issues))
+    monkeypatch.setattr(notifications.cards, "send", lambda *a, **kw: pytest.fail("sent invalid photo"))
+    notifications.main()
+    assert "send" in calls
+    assert reported == ["bowls-opening.png: missing", "road-to-the-title.png: stale (rendered Week 12)"]
+
+
+def test_smoke_replay_routes_text_and_all_photos_only_to_test_league(tmp_path, monkeypatch):
+    _, calls = _wednesday_setup(tmp_path, monkeypatch, 13, ["--test-source", "SEC"])
+    _card_manifest(Path("reports/postseason/playoff/2026"), 2026, 13, [
+        ("road-to-the-title", [13], ["100"]),
+        ("quad-peach", [13], ["100"]),
+    ])
+    monkeypatch.setattr(notifications, "send_post",
+                        lambda key, league, caption, token: calls.append((league, "text")))
+    monkeypatch.setattr(notifications, "send_photo",
+                        lambda year, league, path, *a, **kw: calls.append((league, path.stem)))
+    notifications.main()
+    assert calls == [(notifications.TEST_LEAGUE, part)
+                     for part in ("text", "road-to-the-title", "quad-peach")]

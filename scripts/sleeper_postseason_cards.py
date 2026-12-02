@@ -1,0 +1,113 @@
+"""Select published postseason photos and deliver them with durable reservations."""
+from collections import defaultdict
+import json
+import os
+from pathlib import Path
+import uuid
+
+from discord_post import valid
+from sleeper_post import send
+
+ROOT = Path("reports/postseason")
+
+
+def select(year, week, league_names, rows, playoff_stage, root=None):
+    """Return ordered photos per league and any files that cannot be sent."""
+    root = root or ROOT
+    photos = defaultdict(list)
+    issues = set()
+    playoff_dir = root / "playoff" / str(year)
+    published_dir = root / str(year)
+    events = {row["Round"] for row in rows if row["Year"] == str(year)
+              and (row["Round"] == "Playoff" or row["Week"] == str(week))}
+    for directory, expected in (
+        (playoff_dir, "Playoff" in events),
+        (published_dir, bool(events & {"Bowl", "NIT"})),
+    ):
+        manifest = directory / "cards.json"
+        try:
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            if expected:
+                issues.add(f"{manifest}: missing or unreadable manifest")
+            continue
+        for card in data["cards"]:
+            if week not in card["weeks"]:
+                continue
+            card_id = card["id"]
+            leagues = sorted(set(card["leagues"]) & league_names.keys())
+            if not leagues:
+                continue
+            path = directory / card["png"]
+            if data.get("rendered_week") != week or str(data.get("year")) != str(year):
+                issues.add(f"{path.name}: stale (rendered Week {data.get('rendered_week')})")
+                continue
+            if not path.is_file():
+                issues.add(f"{path.name}: missing")
+                continue
+            if directory == playoff_dir:
+                title = "Road to the Title"
+                if card_id.startswith("quad-"):
+                    title = f"{card_id.removeprefix('quad-').title()} Quad"
+                if playoff_stage:
+                    title += f" · {playoff_stage}"
+            else:
+                title = card["title"]
+            for league in leagues:
+                photos[league].append((card_id, path, f"{title} · Week {week}"))
+
+    def order(photo):
+        card_id = photo[0]
+        if card_id == "road-to-the-title":
+            return 0
+        if card_id.startswith("quad-"):
+            return 1
+        return 2 if card_id.startswith("bowls-") else 3
+
+    for cards in photos.values():
+        cards.sort(key=order)
+    return photos, sorted(issues)
+
+
+def report_issues(year, week, issues):
+    if not issues:
+        return
+    message = f"Sleeper postseason cards skipped · {year} Week {week}\n" + "\n".join(issues)
+    print(message)
+    hook = os.environ.get("DISCORD_WEBHOOK_LM_PRIVATE_DATA", "")
+    if not valid(hook):
+        print("The LM private-data Discord webhook is not configured.")
+        return
+    from poll_discord import send as discord_send
+
+    try:
+        discord_send(hook, message, mentions=[])
+    except Exception as error:
+        print(f"Private LM card report failed: {type(error).__name__}")
+
+
+def deliver(year, key, league_id, photos, token, records, save_state):
+    failures = 0
+    for card_id, image, caption in photos:
+        image_key = f"{key}/card-{card_id}"
+        if image_key in records:
+            if records[image_key]["status"] == "pending":
+                print(f"{image_key}: check the league chat before retrying this photo.")
+            continue
+        client_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"ncaa180.postseason-photo/{image_key}"))
+        record = {"status": "pending", "caption": caption, "client_id": client_id}
+
+        def reserve():
+            records[image_key] = record
+            save_state(records, f"Reserve Sleeper postseason photo {image_key}")
+
+        try:
+            message_id = send(year, league_id, image, caption, token=token,
+                              client_id=client_id, before_post=reserve)
+        except (SystemExit, ValueError, KeyError) as error:
+            print(f"{image_key}: {type(error).__name__}. Check the workflow log and league chat.")
+            failures += 1
+            continue
+        record.update(status="sent", message_id=message_id)
+        save_state(records, f"Confirm Sleeper postseason photo {image_key}")
+    return failures
