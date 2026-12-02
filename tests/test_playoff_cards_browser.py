@@ -106,7 +106,10 @@ class PlayoffCardBrowser(unittest.TestCase):
         self.assertEqual(page.locator(".footer").count(), 0)
         model["week"] = 16
         for i, quad in enumerate(model["quads"]):
-            quad["final"]["winner"] = self.team(1 + i, f"Quad winner {i + 1}")
+            winner = self.team(1 + i, f"Quad winner {i + 1}")
+            loser = {**self.team(8 + i, f"Quad runner-up {i + 1}"), "dim": True}
+            quad["final"]["winner"] = winner
+            quad["final"]["sides"] = [winner, loser]
         model["semis"][0]["game"]["inputs"] = [
             self.team(1, "Semi 1A"), self.team(4, "Semi 1B")]
         model["semis"][1]["game"]["inputs"] = [
@@ -114,7 +117,10 @@ class PlayoffCardBrowser(unittest.TestCase):
         page.evaluate("data => renderRoadCard(data)", model)
         self.assertEqual(page.locator(".quad-node .team").count(), 0)
         self.assertEqual(page.locator(".single").count(), 4)
-        self.assertEqual(page.locator(".single .team").count(), 4)
+        self.assertEqual(page.locator(".single .team").count(), 8)
+        self.assertEqual(page.locator(".single .team.loser").count(), 4)
+        self.assertEqual(page.locator(".single .team.loser").first.evaluate(
+            "el => getComputedStyle(el).opacity"), "0.38")
         self.assertEqual(page.locator(".semi .team").count(), 4)
         self.assertEqual(page.locator(".semi .slot").count(), 0)
         self.assertEqual(page.locator(".semi-out").count(), 0)
