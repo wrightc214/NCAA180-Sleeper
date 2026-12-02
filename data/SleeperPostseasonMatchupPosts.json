@@ -725,7 +725,8 @@
   "2026/13/1331775206619885568/card-bowls-prestige": {
     "caption": "Prestige Bowls \u00b7 Week 16",
     "client_id": "769eabe8-f560-5413-bec6-502bb1eb735e",
-    "status": "pending"
+    "message_id": "1433930747110002700",
+    "status": "sent"
   },
   "2026/13/1331775206619885568/card-playoff-field": {
     "caption": "Playoff Full Field \u00b7 First Round \u00b7 Week 13",
