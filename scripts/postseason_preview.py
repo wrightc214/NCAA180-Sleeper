@@ -74,6 +74,7 @@ def cards(year, P):
     st = {key(r): r for r in ps.standings(year).to_dict("records")}
     T = lambda k: st[k]  # noqa: E731
     secs, actions = [], []
+    _, cfg = ps.config()
 
     if "field" in P and len(P["field"]):
         f = P["field"]
@@ -103,25 +104,29 @@ def cards(year, P):
             rows = sorted(f.to_dict("records"), key=lambda r: (not str(r["BidType"]).startswith("Auto"), -int(float(r["Wins"]))))
             body = f'<div class="chips">{"".join(bp.team(T(key(r)), col, short, badge(key(r))) for r in rows)}</div>'
             sub = "Seeds pending (bots' seeding ballot, then playoff_bracket). AQ = conference champion."
-        secs.append(f'<section class="card shot" id="playoff"><h2>Playoff field <small>DRAFT · {len(f)} teams</small></h2>'
+        week = cfg["playoff"]["first_week"]
+        secs.append(f'<section class="card shot" id="playoff"><h2>Playoff field '
+                    f'<small>DRAFT · week {week} · {len(f)} teams</small></h2>'
                     f'<p class="sub">{e(sub)}</p>{body}{bub}</section>')
         actions.append("**Playoff field" + (" + seeds" if "bracket" in P else "") + "** → approve: script `playoff_publish`"
                        + ("" if "bracket" in P else " (or wait for the seeds: `playoff_bracket` after the seeding ballot)"))
 
     if "bowls" in P:
-        _, cfg = ps.config()
         tier_of = {b["name"]: (i, b) for i, b in enumerate(B.bowl_list(cfg["bowls"]))}
         games = {}
         for gid, g in P["bowls"].groupby("GameID", sort=False):
-            i, b = tier_of.get(g.iloc[0]["BowlName"], (99, {"name": g.iloc[0]["BowlName"], "tier": "Other"}))
+            bowl = g.iloc[0]
+            i, b = tier_of.get(bowl["BowlName"], (99, {"name": bowl["BowlName"], "tier": "Other", "week": bowl["Week"]}))
             games.setdefault(b["tier"], []).append((i, b, [T(key(r)) for r in g.to_dict("records")]))
         for tier, gs in games.items():
+            week = gs[0][1]["week"]
             rows = "".join(f'<div class="g"><div class="bl">{bp.bowl_logo(b["name"])}</div><div>'
                            f'<p class="bn">{e(b["name"])}<span>{e(bp.where(b))}</span></p>'
                            f'<div class="vs">{"".join(bp.team(t, col, short) for t in ts)}</div></div></div>'
                            for _, b, ts in sorted(gs, key=lambda x: x[0]))
             slug = tier.split()[0].lower()
-            secs.append(f'<section class="card shot" id="bowls-{slug}"><h2>{e(tier)} <small>DRAFT</small></h2>{rows}</section>')
+            secs.append(f'<section class="card shot" id="bowls-{slug}"><h2>{e(tier)} '
+                        f'<small>DRAFT · week {e(str(week))}</small></h2>{rows}</section>')
         seed = P["bowls"]["DrawSeed"].iloc[0]
         actions.append(f"**Bowls** (draw seed {seed}) → approve: script `bowls_publish` · new draw: `bowls_redraw`")
 
@@ -130,10 +135,11 @@ def cards(year, P):
         if d is None:
             continue
         stage = d["Stage"].iloc[0]
+        week = d["Week"].iloc[0]
         groups = "".join(f'<div class="grp"><p class="bn">{e(gid.split("-")[-1])}</p>'
                          f'{"".join(bp.team(T(key(r)), col, short) for r in g.to_dict("records"))}</div>'
                          for gid, g in d.groupby("GameID", sort=True))
-        secs.append(f'<section class="card shot" id="nit-{tag.lower()}"><h2>NIT · {e(stage)} <small>DRAFT</small></h2>'
+        secs.append(f'<section class="card shot" id="nit-{tag.lower()}"><h2>NIT · {e(stage)} <small>DRAFT · week {e(str(week))}</small></h2>'
                     f'<div class="grps">{groups}</div></section>')
         actions.append(f"**NIT {stage}** (draw seed {d['DrawSeed'].iloc[0]}) → approve: script `nit_publish` · new draw: `nit_redraw`")
     return secs, actions
