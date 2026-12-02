@@ -62,7 +62,7 @@
     const game = q.final || {};
     if (week < 15) {
       return `<section class="single" style="top:${top}px">${img(quadLogo,q.bowl || q.name+" Bowl","quad-mark")}
-        <div class="participants"></div>${dotSlot(game.winner)}</section>`;
+        <div class="single-label">${esc(q.bowl || q.name+" Bowl")}<br>Quad Final</div></section>`;
     }
     const sides = game.sides || [];
     return `<section class="single" style="top:${top}px">${img(quadLogo,q.bowl || q.name+" Bowl","quad-mark")}
@@ -75,9 +75,9 @@
     const hasTeams = inputs.some(Boolean);
     const participants = week >= 16 && hasTeams
       ? `<div class="road-team-rows">${inputs.map(row).join("")}</div>`
-      : week === 15 ? ""
+      : week <= 15 ? ""
       : `<div class="participants">${inputs.map((x,j)=>dotSlot(x,game.sides && game.sides[j] && game.sides[j].outcome === "Loss" ? "loser" : "")).join("")}</div>`;
-    return `<section class="semi${week === 15 ? " logo-only" : ""}" style="top:${y}px">${img(semi.logo,semi.bowl,"bowl")}
+    return `<section class="semi${week <= 15 ? " logo-only" : ""}" style="top:${y}px">${img(semi.logo,semi.bowl,"bowl")}
       ${participants}</section>`;
   }
   function renderRoadCard(data) {
@@ -88,9 +88,9 @@
     const finalInputs = final.inputs || [];
     const finalists = data.week >= 16 && finalInputs.some(Boolean)
       ? `<div class="road-team-rows">${finalInputs.map(row).join("")}</div>`
-      : data.week === 15 ? ""
+      : data.week <= 15 ? ""
       : `<div class="finalists">${finalInputs.map(x=>dotSlot(x)).join("")}</div>`;
-    const title = `<section class="title-node${data.week === 15 ? " logo-only" : ""}" style="top:585px">${img(data.quad_logo,"National Championship logo","title-logo")}
+    const title = `<section class="title-node${data.week <= 15 ? " logo-only" : ""}" style="top:585px">${img(data.quad_logo,"National Championship logo","title-logo")}
        ${finalists}</section>`;
     root.innerHTML = `${frame}${header(data.quad_logo,data.status,data.city)}<svg class="wires" viewBox="0 0 1080 1350" aria-hidden="true"></svg>${quadCards}${semiCards}${title}`;
     const svg = root.querySelector("svg");
