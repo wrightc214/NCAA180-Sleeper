@@ -128,7 +128,7 @@
     const out = edge + direction * 40;
     const centers = [y + 133, y + 237, y + 341, y + 445];
     const mids = [(centers[0] + centers[1]) / 2, (centers[2] + centers[3]) / 2];
-    const output = (direction > 0 ? 462 : 618);
+    const output = (direction > 0 ? 462 : 608);
     [[0,1],[2,3]].forEach(([a,b], index) => {
       const mid = mids[index];
       wire(svg,`M${edge} ${centers[a]} H${r2} V${mid} H${finalX}`);
@@ -148,9 +148,9 @@
       const left = fieldQuad(fallback[0], 32, y);
       const right = fieldQuad(fallback[1], 658, y);
       const names = fallback.map(q => q.name + " Quad").join(" + ");
-      const titleTop = i === 0 ? 142 : 758;
+      const titleTop = i === 0 ? 142 : 748;
       return `<div class="semi-band-title" style="top:${titleTop}px">${esc(names)} <span>→</span> ${esc(semi.bowl)}</div>${left}${right}
-        ${fieldQuadBowl(fallback[0],0,y+254)}${fieldQuadBowl(fallback[1],1,y+254)}`;
+        ${fieldQuadBowl(fallback[0],0,y+259)}${fieldQuadBowl(fallback[1],1,y+259)}`;
     }).join("");
     const semis = data.semis.map(fieldSemi).join("");
     const title = fieldMark({logo:data.quad_logo},"field-championship","National Championship");
@@ -159,10 +159,10 @@
     fieldBracket(svg,32,190,1); fieldBracket(svg,658,190,-1);
     fieldBracket(svg,32,800,1); fieldBracket(svg,658,800,-1);
     // Quad winners feed their configured semifinal bowl; the semifinals feed the title game.
-    wire(svg,"M497 514 V520 H540 V530","field-flow");
-    wire(svg,"M583 514 V520 H540 V530","field-flow");
-    wire(svg,"M497 1054 V950 H540 V880","field-flow");
-    wire(svg,"M583 1054 V950 H540 V880","field-flow");
+    wire(svg,"M492 509 V520 H540 V530","field-flow");
+    wire(svg,"M578 509 V520 H540 V530","field-flow");
+    wire(svg,"M492 1059 V950 H540 V880","field-flow");
+    wire(svg,"M578 1059 V950 H540 V880","field-flow");
     wire(svg,"M540 610 V640","field-flow");
     wire(svg,"M540 790 V730","field-flow");
   }
