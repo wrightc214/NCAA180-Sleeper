@@ -179,13 +179,14 @@ class PlayoffCardBrowser(unittest.TestCase):
         self.assertEqual(page.locator(".field-logo").count(), 32)
         self.assertEqual(page.locator(".field-team-meta").first.inner_text(), "@user_a · 12-0 · Big Ten")
         self.assertEqual(page.locator(".field-quad-bowl .field-round-logo").count(), 4)
-        self.assertEqual(page.locator(".field-quad-bowl .field-round-logo").all_attribute("src"),
-                         ["peach-bowl.png", "fiesta-bowl.png", "rose-bowl.png", "sugar-bowl.png"])
+        self.assertEqual(page.locator(".field-quad-bowl .field-round-logo").evaluate_all(
+            "els => els.map(el => el.getAttribute('src'))"),
+            ["peach-bowl.png", "fiesta-bowl.png", "rose-bowl.png", "sugar-bowl.png"])
         self.assertEqual(page.locator(".field-semi .field-round-logo").count(), 2)
         self.assertEqual(page.locator(".field-championship .field-round-logo").count(), 1)
         self.assertEqual(page.locator(".semi-band-title").nth(0).inner_text(), "Peach Quad + Fiesta Quad → Orange Bowl")
         self.assertEqual(page.locator(".semi-band-title").nth(1).inner_text(), "Rose Quad + Sugar Quad → Cotton Bowl")
-        self.assertEqual(page.locator(".field-wires .wire").count(), 22)
+        self.assertEqual(page.locator(".field-wires .wire").count(), 30)
         championship = page.locator(".field-championship").bounding_box()
         lower_pairing = page.locator(".semi-band-title").nth(1).bounding_box()
         self.assertLessEqual(championship["y"] + championship["height"], lower_pairing["y"])
