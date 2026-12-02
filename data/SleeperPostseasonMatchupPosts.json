@@ -380,5 +380,10 @@
     "client_id": "01a6660a-bc6e-5c1c-b4d4-0e236357538e",
     "message_id": "1433929414063697920",
     "status": "sent"
+  },
+  "2026/13/1331774741488369664/card-quad-sugar": {
+    "caption": "Sugar Quad \u00b7 First Round \u00b7 Week 13",
+    "client_id": "13f735f7-d52c-511e-8e3e-24406f7e5f9b",
+    "status": "pending"
   }
 }
