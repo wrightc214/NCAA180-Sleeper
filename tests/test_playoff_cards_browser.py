@@ -93,6 +93,17 @@ class PlayoffCardBrowser(unittest.TestCase):
                            {"bowl": "Cotton", "logo": "cotton.png", "game": {"inputs": [None, None], "sides": [], "winner": None}}],
                  "championship": {"inputs": [None, None], "winner": None}}
         page = self.page("playoff_road_card.html")
+        model["week"] = 13
+        page.evaluate("data => renderRoadCard(data)", model)
+        self.assertEqual(page.locator(".single-label").count(), 4)
+        self.assertEqual(page.locator(".single-label").first.inner_text(), "Bowl 0 Bowl\\nQuad Final")
+        self.assertEqual(page.locator(".single .slot").count(), 0)
+        self.assertEqual(page.locator(".semi .slot").count(), 0)
+        self.assertEqual(page.locator(".semi .bowl").first.evaluate(
+            "el => getComputedStyle(el).width"), "190px")
+        self.assertEqual(page.locator(".title-node .title-logo").evaluate(
+            "el => getComputedStyle(el).height"), "190px")
+        model["week"] = 15
         page.evaluate("data => renderRoadCard(data)", model)
         self.assertEqual(page.locator(".quad-node .team").count(), 8)
         self.assertEqual(page.locator(".quad-node .quad-mark").first.get_attribute("src"), "bowl-0.png")
