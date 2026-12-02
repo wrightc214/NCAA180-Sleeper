@@ -175,10 +175,10 @@ jobs:
           run playoff_bracket_draft "playoff_bracket.py --auto" all
           # Cards read published results only. Refresh a published bracket before rendering it.
           if [ -z "$BLOCKED" ] && { [ "$SCRIPT_TO_RUN" = "all" ] || [ "$SCRIPT_TO_RUN" = "playoff_cards" ]; }; then
-              if python -c 'import _postseason_common as p, week_gate, league_config as c; y,w,_=week_gate.state(); d=p.read_season(); s=c.cfg()["schedule"]; raise SystemExit(0 if int(s["postseason_start_week"])<=w<=int(s["postseason_end_week"]) and ((d["Year"].astype(str)==str(y))&(d["Round"]=="Playoff")).any() else 1)'; then
+              if PYTHONPATH=scripts python -c 'import _postseason_common as p, week_gate, league_config as c; y,w,_=week_gate.state(); d=p.read_season(); s=c.cfg()["schedule"]; raise SystemExit(0 if int(s["postseason_start_week"])<=w<=int(s["postseason_end_week"]) and ((d["Year"].astype(str)==str(y))&(d["Round"]=="Playoff")).any() else 1)'; then
                   run playoff_bracket_refresh playoff_bracket.py all
               fi
-              PLAYOFF_CARDS_REQUESTED="$SCRIPT_TO_RUN" python - <<'PY'
+              PYTHONPATH=scripts PLAYOFF_CARDS_REQUESTED="$SCRIPT_TO_RUN" python - <<'PY'
           import csv
           import os
           from pathlib import Path
