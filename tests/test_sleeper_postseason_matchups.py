@@ -312,7 +312,8 @@ def _card_manifest(root, year, week, entries):
         (root / f"{card}.png").touch()
 
 
-def test_card_selection_by_week_league_and_nit_part(tmp_path):
+def test_card_selection_by_week_league_and_nit_part(tmp_path, monkeypatch):
+    monkeypatch.setattr(notifications.cards, "INCLUDE_ROAD_TO_THE_TITLE", True)
     playoff = tmp_path / "playoff/2026"
     published = tmp_path / "2026"
     _card_manifest(playoff, 2026, 13, [
@@ -346,6 +347,12 @@ def test_card_selection_by_week_league_and_nit_part(tmp_path):
     assert [photo[0] for photo in photos["100"]] == ["road-to-the-title"]
     assert [photo[0] for photo in photos["200"]] == ["road-to-the-title", "bowls-premier"]
 
+    monkeypatch.setattr(notifications.cards, "INCLUDE_ROAD_TO_THE_TITLE", False)
+    photos, issues = notifications.cards.select(2026, 15, names, [], "Quarterfinals", tmp_path)
+    assert not issues
+    assert "100" not in photos
+    assert [photo[0] for photo in photos["200"]] == ["bowls-premier"]
+
 
 def test_held_release_sends_text_then_photos_once(tmp_path, monkeypatch):
     key, calls = _wednesday_setup(tmp_path, monkeypatch, 13, ["--scheduled"])
@@ -372,18 +379,18 @@ def test_held_release_sends_text_then_photos_once(tmp_path, monkeypatch):
     assert calls == []
     monkeypatch.setattr(sys, "argv", ["x", "--release", notifications.hold_code("2026", 13)])
     notifications.main()
-    assert calls == ["send", "road-to-the-title", "quad-peach"]
+    assert calls == ["send", "quad-peach"]
     assert all(record["status"] == "sent"
                for record in json.loads(notifications.LEDGER.read_text()).values())
     monkeypatch.setenv("SLEEPER_SESSION_TOKEN", "test-token")
     notifications.main()
-    assert calls == ["send", "road-to-the-title", "quad-peach"]
+    assert calls == ["send", "quad-peach"]
 
 
 def test_stale_and_missing_photos_are_reported_without_blocking_text(tmp_path, monkeypatch):
     _, calls = _wednesday_setup(tmp_path, monkeypatch, 13, ["--scheduled"])
     playoff = Path("reports/postseason/playoff/2026")
-    _card_manifest(playoff, 2026, 12, [("road-to-the-title", [13], ["100"])])
+    _card_manifest(playoff, 2026, 12, [("quad-peach", [13], ["100"])])
     published = Path("reports/postseason/2026")
     _card_manifest(published, 2026, 13, [("bowls-opening", [13], ["100"])])
     (published / "bowls-opening.png").unlink()
@@ -393,7 +400,7 @@ def test_stale_and_missing_photos_are_reported_without_blocking_text(tmp_path, m
     monkeypatch.setattr(notifications.cards, "send", lambda *a, **kw: pytest.fail("sent invalid photo"))
     notifications.main()
     assert "send" in calls
-    assert reported == ["bowls-opening.png: missing", "road-to-the-title.png: stale (rendered Week 12)"]
+    assert reported == ["bowls-opening.png: missing", "quad-peach.png: stale (rendered Week 12)"]
 
 
 def test_smoke_replay_routes_text_and_all_photos_only_to_test_league(tmp_path, monkeypatch):
@@ -408,7 +415,7 @@ def test_smoke_replay_routes_text_and_all_photos_only_to_test_league(tmp_path, m
                         lambda year, league, path, *a, **kw: calls.append((league, path.stem)))
     notifications.main()
     assert calls == [(notifications.TEST_LEAGUE, part)
-                     for part in ("text", "road-to-the-title", "quad-peach")]
+                     for part in ("text", "quad-peach")]
 
 
 def test_rejected_private_lm_report_does_not_fail_delivery(monkeypatch, capsys):

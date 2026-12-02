@@ -301,10 +301,12 @@ def main():
     rounds = playoff.get("rounds", ())
     stage_index = week - int(playoff["first_week"])
     stage = rounds[stage_index] if 0 <= stage_index < len(rounds) else ""
-    photos, issues = cards.select(year, week, league_names, rows, stage)
+    photos, issues = cards.select(
+        year, week, league_names, rows, stage,
+        quad_weeks=(int(playoff["first_week"]), int(playoff["first_week"]) + 1),
+    )
 
-    # The Road to the Title goes to every conference, including on weeks in
-    # which a conference has no matchup of its own.
+    # A card can be relevant to a conference with no matchup of its own this week.
     paired = {league_id for _, league_id, *_ in posts}
     for league_id in sorted(photos.keys() - paired):
         heading = f"NCAA 180 Postseason · Week {week} · {league_names[league_id]}"

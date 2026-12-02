@@ -9,9 +9,11 @@ from discord_post import valid
 from sleeper_post import send
 
 ROOT = Path("reports/postseason")
+# Hold this card from Sleeper while its layout is being revised.
+INCLUDE_ROAD_TO_THE_TITLE = False
 
 
-def select(year, week, league_names, rows, playoff_stage, root=None):
+def select(year, week, league_names, rows, playoff_stage, root=None, *, quad_weeks=(13, 14)):
     """Return ordered photos per league and any files that cannot be sent."""
     root = root or ROOT
     photos = defaultdict(list)
@@ -20,8 +22,11 @@ def select(year, week, league_names, rows, playoff_stage, root=None):
     published_dir = root / str(year)
     events = {row["Round"] for row in rows if row["Year"] == str(year)
               and (row["Round"] == "Playoff" or row["Week"] == str(week))}
+    playoff_expected = {"road-to-the-title"} if INCLUDE_ROAD_TO_THE_TITLE else set()
+    if week in quad_weeks:
+        playoff_expected.add("quad-")
     for directory, expected in (
-        (playoff_dir, {"road-to-the-title"} if "Playoff" in events else set()),
+        (playoff_dir, playoff_expected if "Playoff" in events else set()),
         (published_dir, {prefix for event, prefix in (("Bowl", "bowls-"), ("NIT", "nit-"))
                          if event in events}),
     ):
@@ -38,6 +43,8 @@ def select(year, week, league_names, rows, playoff_stage, root=None):
                 issues.add(f"{manifest}: no {prefix.rstrip('-')} card for Week {week}")
         for card in current:
             card_id = card["id"]
+            if card_id == "road-to-the-title" and not INCLUDE_ROAD_TO_THE_TITLE:
+                continue
             leagues = sorted(set(card["leagues"]) & league_names.keys())
             if not leagues:
                 continue
