@@ -244,7 +244,7 @@ def build_model(year, week, postseason_rows, regular_rows, colors_rows, handles,
         k = _key(source)
         team = str(source.get("Team") or "")
         league_name = str(source.get("LeagueName") or "").strip()
-        conference = re.sub(r"^NCAA\\s+", "", league_name, flags=re.I)
+        conference = re.sub(r"^NCAA\s+", "", league_name, flags=re.I)
         row = {"seed": int(source.get("Seed") or 0), "team": team,
                "league_id": k[0], "conference": conference,
                "handle": handles.get(k, ""), "record": record_label(records.get(k)),
