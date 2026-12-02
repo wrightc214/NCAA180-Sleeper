@@ -85,7 +85,8 @@ def test_published_cards_use_locked_pairings_and_fill_final_scores(monkeypatch, 
     assert "DRAFT · week 13" in draft[0]
 
     published.fill_results(2026, pairings)
-    sections, actions = preview.cards(2026, pairings, draft=False)
+    manifest = []
+    sections, actions = preview.cards(2026, pairings, draft=False, manifest=manifest)
     assert not actions
     assert len(sections) == 3
     for section in sections:
@@ -99,4 +100,9 @@ def test_published_cards_use_locked_pairings_and_fill_final_scores(monkeypatch, 
     assert 'Groups A–L' in sections[1]
     assert 'id="nit-opening-groups-2"' in sections[2]
     assert 'Groups M–W' in sections[2]
+    assert [(entry["png"], entry["weeks"], entry["leagues"]) for entry in manifest] == [
+        ("bowls-opening.png", [13], ["1"]),
+        ("nit-opening-groups-1.png", [13], ["1"]),
+        ("nit-opening-groups-2.png", [13], ["1"]),
+    ]
     assert path.read_bytes() == original

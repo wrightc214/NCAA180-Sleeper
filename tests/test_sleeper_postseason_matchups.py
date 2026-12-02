@@ -409,3 +409,16 @@ def test_smoke_replay_routes_text_and_all_photos_only_to_test_league(tmp_path, m
     notifications.main()
     assert calls == [(notifications.TEST_LEAGUE, part)
                      for part in ("text", "road-to-the-title", "quad-peach")]
+
+
+def test_rejected_private_lm_report_does_not_fail_delivery(monkeypatch, capsys):
+    import poll_discord
+
+    monkeypatch.setenv("DISCORD_WEBHOOK_LM_PRIVATE_DATA", "https://discord.com/api/webhooks/1/test")
+
+    def reject(*args, **kwargs):
+        raise SystemExit(1)
+
+    monkeypatch.setattr(poll_discord, "send", reject)
+    notifications.cards.report_issues("2026", 13, ["bowls-opening.png: missing"])
+    assert "Private LM card report failed" in capsys.readouterr().out

@@ -366,8 +366,6 @@ def main():
         del holds[hold_key]
         save_state(holds, f"Release Sleeper postseason posts for {hold_key}", HOLDS)
 
-    if publish:
-        cards.report_issues(year, week, issues)
     failures = 0
     count = 0
     for key, league_id, parts in deliveries:
@@ -404,6 +402,8 @@ def main():
         elif not publish:
             for _, path, caption in photos.get(league_id, ()):
                 print(f"{key} · {path.name} · {caption}")
+    if publish:
+        cards.report_issues(year, week, issues)
     print(f"{count} eligible postseason matchup messages.")
     if failures:
         raise SystemExit("One or more matchup deliveries need review.")

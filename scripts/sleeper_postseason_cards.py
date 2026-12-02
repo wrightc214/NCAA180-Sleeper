@@ -82,7 +82,7 @@ def report_issues(year, week, issues):
 
     try:
         discord_send(hook, message, mentions=[])
-    except Exception as error:
+    except (OSError, SystemExit) as error:
         print(f"Private LM card report failed: {type(error).__name__}")
 
 
