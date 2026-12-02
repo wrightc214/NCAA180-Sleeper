@@ -422,3 +422,13 @@ def test_rejected_private_lm_report_does_not_fail_delivery(monkeypatch, capsys):
     monkeypatch.setattr(poll_discord, "send", reject)
     notifications.cards.report_issues("2026", 13, ["bowls-opening.png: missing"])
     assert "Private LM card report failed" in capsys.readouterr().out
+
+
+def test_newly_published_nit_missing_from_an_existing_manifest_is_reported(tmp_path):
+    _card_manifest(tmp_path / "2026", 2026, 13, [("bowls-opening", [13], ["100"])])
+    photos, issues = notifications.cards.select(
+        2026, 13, {"100": "ACC"}, [{"Year": "2026", "Week": "13", "Round": "NIT"}],
+        "First Round", tmp_path,
+    )
+    assert [card[0] for card in photos["100"]] == ["bowls-opening"]
+    assert issues == [f"{tmp_path}/2026/cards.json: no nit card for Week 13"]

@@ -21,8 +21,9 @@ def select(year, week, league_names, rows, playoff_stage, root=None):
     events = {row["Round"] for row in rows if row["Year"] == str(year)
               and (row["Round"] == "Playoff" or row["Week"] == str(week))}
     for directory, expected in (
-        (playoff_dir, "Playoff" in events),
-        (published_dir, bool(events & {"Bowl", "NIT"})),
+        (playoff_dir, {"road-to-the-title"} if "Playoff" in events else set()),
+        (published_dir, {prefix for event, prefix in (("Bowl", "bowls-"), ("NIT", "nit-"))
+                         if event in events}),
     ):
         manifest = directory / "cards.json"
         try:
@@ -31,9 +32,11 @@ def select(year, week, league_names, rows, playoff_stage, root=None):
             if expected:
                 issues.add(f"{manifest}: missing or unreadable manifest")
             continue
-        for card in data["cards"]:
-            if week not in card["weeks"]:
-                continue
+        current = [card for card in data.get("cards", []) if week in card["weeks"]]
+        for prefix in expected:
+            if not any(card["id"].startswith(prefix) for card in current):
+                issues.add(f"{manifest}: no {prefix.rstrip('-')} card for Week {week}")
+        for card in current:
             card_id = card["id"]
             leagues = sorted(set(card["leagues"]) & league_names.keys())
             if not leagues:
@@ -105,7 +108,8 @@ def deliver(year, key, league_id, photos, token, records, save_state):
             message_id = send(year, league_id, image, caption, token=token,
                               client_id=client_id, before_post=reserve)
         except (SystemExit, ValueError, KeyError) as error:
-            print(f"{image_key}: {type(error).__name__}. Check the workflow log and league chat.")
+            reason = str(error) if isinstance(error, SystemExit) else type(error).__name__
+            print(f"{image_key}: {reason}")
             failures += 1
             continue
         record.update(status="sent", message_id=message_id)

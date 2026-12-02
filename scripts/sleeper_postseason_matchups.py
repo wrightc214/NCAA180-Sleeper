@@ -327,7 +327,7 @@ def main():
 
     legacy = legacy_leagues(records, year, week)
     for league_id in sorted(legacy):
-        print(f"{hold_key}/{league_id}: legacy matchup ledger entry exists, skipping league.")
+        print(f"{hold_key}/{league_id}: legacy matchup ledger entry exists, skipping text.")
 
     if args.hold:
         if hold_key in holds:
