@@ -77,7 +77,7 @@
       ? `<div class="road-team-rows">${inputs.map(row).join("")}</div>`
       : week === 15 ? ""
       : `<div class="participants">${inputs.map((x,j)=>dotSlot(x,game.sides && game.sides[j] && game.sides[j].outcome === "Loss" ? "loser" : "")).join("")}</div>`;
-    return `<section class="semi" style="top:${y}px">${img(semi.logo,semi.bowl,"bowl")}
+    return `<section class="semi${week === 15 ? " logo-only" : ""}" style="top:${y}px">${img(semi.logo,semi.bowl,"bowl")}
       ${participants}</section>`;
   }
   function renderRoadCard(data) {
@@ -90,7 +90,7 @@
       ? `<div class="road-team-rows">${finalInputs.map(row).join("")}</div>`
       : data.week === 15 ? ""
       : `<div class="finalists">${finalInputs.map(x=>dotSlot(x)).join("")}</div>`;
-    const title = `<section class="title-node" style="top:585px">${img(data.quad_logo,"National Championship logo","title-logo")}
+    const title = `<section class="title-node${data.week === 15 ? " logo-only" : ""}" style="top:585px">${img(data.quad_logo,"National Championship logo","title-logo")}
        ${finalists}</section>`;
     root.innerHTML = `${frame}${header(data.quad_logo,data.status,data.city)}<svg class="wires" viewBox="0 0 1080 1350" aria-hidden="true"></svg>${quadCards}${semiCards}${title}`;
     const svg = root.querySelector("svg");
