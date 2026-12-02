@@ -72,11 +72,21 @@ def pill(team, col, rank=None):
     return f'<span class="pt" style="background:{bg};color:{fg}">{e(r)}{e(team)}</span>'
 
 
-def rec(r):
-    if r.Wins == "" or pd.isna(r.Wins):
+def format_record(record):
+    wins, losses, ties = record
+    return f"{wins}-{losses}" + (f"-{ties}" if ties else "")
+
+
+def display_record(row, postseason):
+    if row.Wins == "" or pd.isna(row.Wins):
         return ""
-    t = int(float(r.Ties)) if str(r.Ties) not in ("", "nan") else 0
-    return f"{int(float(r.Wins))}-{int(float(r.Losses))}" + (f"-{t}" if t else "")
+    ties = int(float(row.Ties)) if str(row.Ties) not in ("", "nan") else 0
+    regular = (int(float(row.Wins)), int(float(row.Losses)), ties)
+    post = postseason.get((row.LeagueID, row.RosterID))
+    if not post:
+        return format_record(regular)
+    overall = tuple(a + b for a, b in zip(regular, post))
+    return f"{format_record(overall)} ({format_record(post)})"
 
 
 def postseason_records(poll):
@@ -93,8 +103,7 @@ def postseason_records(poll):
     out = {}
     for key, outcomes in games.groupby(["LeagueID", "RosterID"])["Outcome"]:
         counts = outcomes.value_counts()
-        wins, losses, ties = (counts.get(result, 0) for result in ("Win", "Loss", "Tie"))
-        out[key] = f"{wins}-{losses}" + (f"-{ties}" if ties else "")
+        out[key] = tuple(counts.get(result, 0) for result in ("Win", "Loss", "Tie"))
     return out
 
 
@@ -174,17 +183,12 @@ def poll_section(poll, col, prev_ranked, label, pct, link=None):
         return f'background:{bg};color:{fg}'
     postseason = postseason_records(ranked)
 
-    def display_record(row):
-        regular = rec(row)
-        post = postseason.get((row.LeagueID, row.RosterID))
-        return f"{regular} ({post})" if regular and post else regular
-
-    record_label = (" <small>Record (Postseason)</small>"
+    record_label = (" <small>Overall (Postseason)</small>"
                     if any((r.LeagueID, r.RosterID) in postseason for r in ranked.itertuples()) else "")
     rows = "".join(
         f'<tr><td class="rk">{"T-" if r.Tied == "True" else ""}{int(r.Rank)}</td><td class="mv">{mv(r, first)}</td>'
         f'<td class="lg">{logo(r.Team)}</td>'
-        f'<td class="band" style="{band(r.Team)}"><b>{e(r.Team)}</b><small>{display_record(r)} · {e(r.League)}</small></td>'
+        f'<td class="band" style="{band(r.Team)}"><b>{e(r.Team)}</b><small>{display_record(r, postseason)} · {e(r.League)}</small></td>'
         f'<td class="n bs" style="{band(r.Team)}">{pct(r.Score)}</td>'
         f'<td class="be" style="{band(r.Team)}">{"(" + str(int(float(r.FirstPlaceVotes))) + ")" if float(r.FirstPlaceVotes or 0) else ""}</td></tr>'
         for r in ranked.itertuples())

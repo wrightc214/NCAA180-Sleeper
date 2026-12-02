@@ -6,6 +6,10 @@ name: Poll
 # human_component is enabled in config/poll.json (then add a schedule after the ballot
 # deadline here).
 on:
+  # One-time refresh of the published poll images after the record display fix.
+  push:
+    branches: [main]
+    paths: [scripts/poll_page.py]
   workflow_dispatch:
     inputs:
       week:
@@ -44,6 +48,7 @@ jobs:
           pip install -r requirements.txt requests
 
       - name: Ingest panel ballots (skips itself while human_component is off)
+        if: github.event_name != 'push'
         env:
           POLL_BALLOTS_CSV_URL: ${{ secrets.POLL_BALLOTS_CSV_URL }}
         run: |
@@ -53,6 +58,7 @@ jobs:
           python scripts/poll_ingest.py $ARGS
 
       - name: Aggregate
+        if: github.event_name != 'push'
         id: agg
         run: |
           ARGS=""
@@ -62,18 +68,18 @@ jobs:
           python scripts/poll_aggregate.py $ARGS
 
       - name: Poll page
-        if: steps.agg.outputs.published == 'true'
+        if: github.event_name == 'push' || steps.agg.outputs.published == 'true'
         run: python scripts/poll_page.py
 
       - name: Install Playwright
         id: pw
-        if: steps.agg.outputs.published == 'true'
+        if: github.event_name == 'push' || steps.agg.outputs.published == 'true'
         run: |
           pip install playwright
           echo "version=$(python -c 'import importlib.metadata as m; print(m.version("playwright"))')" >> "$GITHUB_OUTPUT"
 
       - name: Cache Playwright browser
-        if: steps.agg.outputs.published == 'true'
+        if: github.event_name == 'push' || steps.agg.outputs.published == 'true'
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
@@ -81,8 +87,8 @@ jobs:
 
       - name: Render poll images
         id: render
-        if: steps.agg.outputs.published == 'true'
-        continue-on-error: true
+        if: github.event_name == 'push' || steps.agg.outputs.published == 'true'
+        continue-on-error: ${{ github.event_name != 'push' }}
         run: |
           python -m playwright install-deps chromium
           python -m playwright install --only-shell chromium
@@ -91,14 +97,18 @@ jobs:
 
       # Raw ballots stay in work/ (gitignored); only aggregates and pages are committed.
       - name: Commit
-        if: steps.agg.outputs.published == 'true'
+        if: github.event_name == 'push' || steps.agg.outputs.published == 'true'
         run: |
           git config --local user.name "github-actions[bot]"
           git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/Poll_Season.csv data/PollBots_Season.csv data/PollRanks_Current.csv data/RankedMatchups_Current.csv
           git add reports/poll*.html reports/discord-poll 2>/dev/null || true
           git add reports/poll-bots 2>/dev/null || true
-          git commit -m "Poll: ${{ steps.agg.outputs.poll_type }} through week ${{ steps.agg.outputs.week }}" || exit 0
+          if [ "${{ github.event_name }}" = "push" ]; then
+            git commit -m "Refresh poll visuals with overall and postseason records" || exit 0
+          else
+            git commit -m "Poll: ${{ steps.agg.outputs.poll_type }} through week ${{ steps.agg.outputs.week }}" || exit 0
+          fi
           for i in 1 2 3; do
             git pull --rebase && git push && exit 0
             sleep 10

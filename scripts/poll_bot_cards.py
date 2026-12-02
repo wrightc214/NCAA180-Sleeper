@@ -24,7 +24,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import poll_common as pc  # noqa: E402
-from poll_page import colors, logo  # noqa: E402
+from poll_page import colors, display_record, logo, postseason_records  # noqa: E402
 from site_common import menu_html, page_head  # noqa: E402
 import league_config as lcfg  # noqa: E402 (shared settings: config/league.json)
 
@@ -126,17 +126,16 @@ def card(title, sub, rows, cfg, ranks, n, col, drop, show_lg=True, postseason=No
             (f'<td class="b{" drop" if i in (hi, lo) else ""}" {cell(v)}>{v}</td>'
              if v is not None else '<td class="b">–</td>') for i, v in enumerate(vals))
         bg, fg = col.get(r.Team, ("#14213a", "#ffffff"))
-        rec = f"{int(float(r.Wins or 0))}-{int(float(r.Losses or 0))}" + (f"-{int(float(r.Ties))}" if float(r.Ties or 0) else "")
-        post = (postseason or {}).get(k)
-        if post:
-            rec += f" ({post})"
+        rec = display_record(r, postseason or {})
         spread = (max(ok) - min(ok)) if ok else ""
         body.append(
             f'<tr><td class="rk" data-p="{absp(int(r.Rank))}" data-r="{int(r.Rank)}">{int(r.Rank)}</td><td class="lg">{logo(r.Team)}</td>'
             f'<td class="tm" style="background:{bg};color:{fg}">{e(r.Team)}<small>{rec}{(" · " + e(r.League)) if show_lg else ""}</small></td>'
             f'{cells}<td class="sp">{spread}</td><td class="sc">{float(r.Score):+.2f}</td></tr>')
+    record_label = (" <small>Overall (Postseason)</small>"
+                    if any((r.LeagueID, r.RosterID) in (postseason or {}) for r in rows.itertuples()) else "")
     return (f'<section class="card"><h2>{e(title)} <small>{e(sub)}</small></h2>'
-            f'<div class="tbl"><table><thead><tr><th>Rk</th><th></th><th style="text-align:left">Team</th>{head}'
+            f'<div class="tbl"><table><thead><tr><th>Rk</th><th></th><th style="text-align:left">Team{record_label}</th>{head}'
             f'<th>Sprd</th><th>Score</th></tr></thead><tbody>{"".join(body)}</tbody></table></div>'
             f'<p class="note">Bot ranks are out of all {n} teams. <span class="web">Colours run over all {n} teams: rank 1 = best, {n} = worst.</span>'
             f'<span class="png" hidden>Colors span the counted votes on this card: green = {c_lo}, red = {c_hi}+.</span> Struck = dropped '
@@ -157,7 +156,6 @@ def build():
     t25 = t25.assign(_p=t25.apply(lambda r: next((int(x.Rank) for x in top.itertuples()
                                                    if (x.LeagueID, x.RosterID) == (r.LeagueID, r.RosterID)), r._r), axis=1))
     t25 = t25.sort_values("_p").assign(Rank=lambda d: d["_p"].astype(str))
-    from poll_page import postseason_records
     postseason = postseason_records(c)
     secs = [card("Top 25 · bot ballots", sub, t25, cfg, ranks, n, col, drop, postseason=postseason)]
     for lg, g in sorted(c.groupby("League"), key=lambda x: x[0]):
