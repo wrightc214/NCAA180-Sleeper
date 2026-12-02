@@ -96,7 +96,7 @@ class PlayoffCardBrowser(unittest.TestCase):
         model["week"] = 13
         page.evaluate("data => renderRoadCard(data)", model)
         self.assertEqual(page.locator(".single-label").count(), 4)
-        self.assertEqual(page.locator(".single-label").first.inner_text(), "Bowl 0 Bowl\\nQuad Final")
+        self.assertEqual(page.locator(".single-label").first.inner_text(), "Quad 0 Quad Final")
         self.assertEqual(page.locator(".single .slot").count(), 0)
         self.assertEqual(page.locator(".semi .slot").count(), 0)
         self.assertEqual(page.locator(".semi .bowl").first.evaluate(
