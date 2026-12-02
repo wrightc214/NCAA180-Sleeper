@@ -26,6 +26,7 @@ API = "https://api.sleeper.app/v1"
 EVENTS = ("Playoff", "Bowl", "NIT")
 MESSAGE_LIMIT = 10_000
 TEST_LEAGUE = "1432137859359313920"
+POSTSEASON_URL = "https://ncaa180.short.gy/postseason"
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -130,6 +131,7 @@ def matchup_posts(rows, year, week, league_names, handle_for, *,
         footer = "" if set(sections) == {"Playoff"} else "Good luck!"
         if cut_line and "Playoff" in sections:
             footer = f"{footer}\n{cut_line}".strip()
+        footer = "\n".join(filter(None, (footer, POSTSEASON_URL)))
         yield f"{year}/{week}/{league_id}", league_id, heading, blocks, footer
 
 
@@ -324,7 +326,7 @@ def main():
     for league_id in sorted(photos.keys() - paired):
         heading = f"NCAA 180 Postseason · Week {week} · {league_names[league_id]}"
         posts.append((f"{year}/{week}/{league_id}", league_id, heading,
-                      ["Follow the NCAA 180 postseason in this week's cards."], ""))
+                      ["Follow the NCAA 180 postseason in this week's cards."], POSTSEASON_URL))
 
     if args.test_source:
         matches = [post for post in posts if league_names[post[1]] == args.test_source]

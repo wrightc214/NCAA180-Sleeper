@@ -40,6 +40,7 @@ def test_postseason_matchups_route_only_pending_current_round_games():
     assert posts[0][1] == "100"
     assert "Arizona State & @manager_one vs. Auburn" in posts[0][2]
     assert "Good luck!" not in posts[0][2]
+    assert posts[0][2].endswith("https://ncaa180.short.gy/postseason")
     assert posts[1][1] == "200"
     assert "Arizona State vs. Auburn & @manager_two" in posts[1][2]
     assert "Good luck!" not in posts[1][2]
@@ -56,7 +57,7 @@ def test_same_league_mentions_both_managers_once():
                                lambda league, roster: {"1": "one", "2": "two"}[roster]))
     assert len(posts) == 1
     assert "Arizona State & @one vs. Utah & @two" in posts[0][2]
-    assert posts[0][2].endswith("Good luck!")
+    assert posts[0][2].endswith("Good luck!\nhttps://ncaa180.short.gy/postseason")
 
 
 def test_hold_code_is_stable_per_week():
@@ -214,13 +215,14 @@ def test_combines_events_and_renders_configured_playoff_round_and_seeds():
         "Playoff · First Round\n#1 Team A & @user1 vs. #2 Team B & @user2\n\n"
         "Bowls\nCitrus Bowl: Team C & @user1 vs. Team D & @user2\n\n"
         "NIT · Opening Groups\nGroup D: Team E & @user1 · Team F & @user2\n\n"
-        "Good luck!\nLast playoff at-large in: example"
+        "Good luck!\nLast playoff at-large in: example\n"
+        "https://ncaa180.short.gy/postseason"
     )
     [bowl_post] = list(notifications.matchup_posts(
         rows[2:4], "2026", "13", {"100": "SEC"}, lambda *_: "",
         cut_line="Last playoff at-large in: example",
     ))
-    assert bowl_post[-1] == "Good luck!"
+    assert bowl_post[-1] == "Good luck!\nhttps://ncaa180.short.gy/postseason"
 
 
 def test_splits_at_section_boundary_with_numbering_and_one_footer():
