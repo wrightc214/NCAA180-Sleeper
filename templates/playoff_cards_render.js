@@ -105,9 +105,10 @@
     return `<div class="field-mark ${cls}">${img(obj && obj.logo,label,"field-round-logo")}<span>${esc(label)}</span></div>`;
   }
   function fieldTeam(side) {
+    const meta = [side.handle ? "@" + side.handle : "@—", side.record || "—", side.conference || "—"].join(" · ");
     return `<div class="field-team" style="--bg:${esc(side.background || "#1d1517")};--ink:${esc(side.text || "#f4efe4")}" title="${esc(side.team)}">
       <span class="field-seed">${esc(side.seed)}</span>${img(side.logo,side.team || "Team logo","field-logo")}
-      <span class="field-team-name">${esc(side.team)}</span></div>`;
+      <span class="field-team-copy"><span class="field-team-name">${esc(side.team)}</span><span class="field-team-meta">${esc(meta)}</span></span></div>`;
   }
   function fieldQuad(q, x, y) {
     const games = (q.first || []).map(g => `<div class="field-game" data-game="${esc(g.id)}">${(g.sides || []).map(fieldTeam).join("")}</div>`).join("");
