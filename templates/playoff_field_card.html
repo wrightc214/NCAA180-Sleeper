@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1080, initial-scale=1">
+<title>NCAA 180 Playoff Field</title><style>
+*{box-sizing:border-box}html,body{margin:0;background:#080607;color:#f4efe4;font-family:Arial,Helvetica,sans-serif}
+.poster{width:1080px;height:1350px;position:relative;overflow:hidden;background:#130c0e;color:#f4efe4}
+.frame{position:absolute;inset:20px;border:3px solid #c28c19;border-radius:28px;pointer-events:none}
+.field-header{position:absolute;left:42px;right:42px;top:28px;height:102px;display:flex;align-items:center;gap:18px;border-bottom:4px solid #c28c19}
+.field-brand{width:78px;height:82px;object-fit:contain}.field-title{font-size:38px;line-height:1.08;font-weight:800;letter-spacing:3px}.field-subtitle{font-size:22px;line-height:1.2;color:#c28c19;font-weight:800;letter-spacing:1px;margin-top:4px}
+.field-quad{position:absolute;width:390px;height:520px;border:0;background:transparent}
+.field-quad-mark{position:absolute;left:50%;top:0;transform:translateX(-50%);width:88px;height:88px;object-fit:contain}
+.field-games{position:absolute;left:0;right:0;top:94px}
+.field-matchup{position:absolute;left:0;right:0;height:100px;border:1.5px solid rgba(194,140,25,.62);border-radius:12px;background:#1d1517;padding:3px;display:flex;flex-direction:column;gap:4px}
+.field-team-line{display:flex;align-items:stretch;gap:5px;height:44px;flex:0 0 44px;min-width:0}
+.field-seed{width:36px;height:44px;flex:0 0 36px;display:grid;place-items:center;background:#c28c19;color:#130c0e;border-radius:7px;font-size:17px;font-weight:900;line-height:1}
+.field-team-plaque{flex:1;min-width:0}
+.team{height:44px;flex:0 0 44px;border-radius:8px;display:flex;align-items:center;gap:7px;padding:3px 7px;color:var(--ink);background:var(--bg);overflow:hidden}
+.team.field-team-plaque{flex:1 1 0;min-width:0}
+.team.loser{opacity:.38}.team-logo{width:38px;height:38px;flex:0 0 38px;border-radius:6px;background:#f4efe4;display:grid;place-items:center;overflow:hidden}
+.team-logo-img{width:35px;height:35px;object-fit:contain}.team-copy{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:0}
+.field-team-plaque .meta{font-size:13.5px;line-height:15px}
+.team-heading{display:flex;align-items:center;gap:6px;min-width:0;height:23px;line-height:23px}.seed{height:28px;min-width:32px;padding:0 3px;display:grid;place-items:center;background:#c28c19;color:#130c0e;border-radius:4px;font-weight:900;font-size:17px;flex:0 0 auto}
+.name{font-weight:850;font-size:22px;line-height:23px;white-space:nowrap;overflow:hidden;text-overflow:clip;min-width:0;flex:1}.score{font-size:14px;font-weight:700;flex:0 0 auto;margin-left:3px}
+.meta{font-size:14px;font-weight:650;opacity:.96;white-space:nowrap;overflow:hidden;text-overflow:clip;line-height:16px}
+.field-semi{position:absolute;left:467px;width:146px;height:145px;display:grid;place-items:center}.field-bowl-logo{width:142px;height:145px;object-fit:contain}
+.field-championship{position:absolute;left:456px;top:668px;width:168px;height:180px;display:grid;place-items:center}.field-championship-logo{width:164px;height:176px;object-fit:contain}
+.field-wires{position:absolute;inset:0;width:1080px;height:1350px;pointer-events:none}.field-wire{fill:none;stroke:#c28c19;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+</style></head><body><main class="poster" id="poster"></main>
+<script id="card-data" type="application/json">__PLAYOFF_CARD_DATA__</script>
+<script src="../../../../templates/playoff_cards_render.js"></script><script>renderFieldCard(JSON.parse(document.getElementById('card-data').textContent));</script>
+</body></html>

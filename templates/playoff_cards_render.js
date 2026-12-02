@@ -10,12 +10,23 @@
   const fmtScore = value => value === "" || value == null ? "" : (Number.isFinite(Number(value)) ? Number(value).toFixed(Number(value)%1 ? 1 : 0) : String(value));
   function row(side) {
     if (!side) return `<div class="team empty"><span class="team-logo"><i class="dot"></i></span><div class="team-copy"><div class="team-heading"><span class="seed"></span><span class="name"></span></div><div class="meta"></div></div></div>`;
-    const meta = `${side.handle ? "@"+side.handle : "@—"} · ${side.record || "—"}`;
+    const meta = [`${side.handle ? "@"+side.handle : "@—"}`, side.record || "—", side.conference || ""]
+      .filter(Boolean).join(" · ");
     return `<div class="team${side.dim ? " loser" : ""}" style="--bg:${esc(side.background || "#1d1517")};--ink:${esc(side.text || "#f4efe4")}">
       <span class="team-logo">${img(side.logo,side.team,"team-logo-img")}</span>
       <span class="team-copy"><span class="team-heading"><span class="seed">${side.seed ? "#"+esc(side.seed) : ""}</span>
       <span class="name">${esc(side.team)}</span><span class="score">${side.points !== "" ? esc(fmtScore(side.points)) : ""}</span></span>
       <span class="meta">${esc(meta)}</span></span></div>`;
+  }
+  function fieldRow(side) {
+    if (!side) return `<div class="field-team-line"><span class="field-seed"></span><div class="team field-team-plaque"><span class="team-logo"><i class="dot"></i></span><span class="team-copy"><span class="name"></span><span class="meta"></span></span></div></div>`;
+    const meta = [`${side.handle ? "@"+side.handle : "@—"}`, side.record || "—", side.conference || ""]
+      .filter(Boolean).join(" · ");
+    return `<div class="field-team-line"><span class="field-seed">#${esc(side.seed)}</span>
+      <div class="team field-team-plaque${side.dim ? " loser" : ""}" style="--bg:${esc(side.background || "#1d1517")};--ink:${esc(side.text || "#f4efe4")}">
+        <span class="team-logo">${img(side.logo,side.team,"team-logo-img")}</span>
+        <span class="team-copy"><span class="name">${esc(side.team)}</span><span class="meta">${esc(meta)}</span></span>
+      </div></div>`;
   }
   function wire(svg, d) { svg.insertAdjacentHTML("beforeend", `<path class="wire" d="${d}"></path>`); }
   function fitNames(root) {
@@ -24,6 +35,15 @@
       const min = 15;
       while (size > min && el.scrollWidth > el.clientWidth + 1) {
         size -= 1;
+        el.style.fontSize = size + "px";
+      }
+    });
+  }
+  function fitFieldMetadata(root) {
+    root.querySelectorAll(".field-team-plaque .meta").forEach(el => {
+      let size = parseFloat(getComputedStyle(el).fontSize) || 13.5;
+      while (size > 11.5 && el.scrollWidth > el.clientWidth + 1) {
+        size = Math.max(11.5, size - .25);
         el.style.fontSize = size + "px";
       }
     });
@@ -86,6 +106,43 @@
     wire(svg,"M827 489 H838 V700 H846"); wire(svg,"M827 989 H838 V700 H846");
     fitNames(root);
   }
+  function renderFieldCard(data) {
+    const root = document.getElementById("poster");
+    const positions = [
+      {left:32, top:158}, {left:658, top:158},
+      {left:32, top:755}, {left:658, top:755}
+    ];
+    const quads = data.quads.map((q, i) => {
+      const p = positions[i];
+      const games = (q.first || []).map((game, j) =>
+        `<section class="field-matchup" style="top:${j*105}px">${(game.sides || []).map(fieldRow).join("")}</section>`
+      ).join("");
+      return `<section class="field-quad" data-quad="${esc(q.name)}" style="left:${p.left}px;top:${p.top}px">
+        ${img(q.badge || q.mark, q.name + " Quad", "field-quad-mark")}<div class="field-games">${games}</div></section>`;
+    }).join("");
+    const semis = (data.semis || []).map((semi, i) => {
+      const top = i === 0 ? 387 : 985;
+      const pair = (semi.quads || []).map(name => name.replace(/ Bowl$/i, "")).join(" + ");
+      return `<section class="field-semi" data-quads="${esc(pair)}" style="top:${top}px">
+        ${img(semi.logo, semi.bowl, "field-bowl-logo")}</section>`;
+    }).join("");
+    root.innerHTML = `${frame}<header class="field-header">
+      ${img(data.quad_logo, "NCAA 180 National Championship", "field-brand")}
+      <div><div class="field-title">PLAYOFF FIELD</div><div class="field-subtitle">${esc(data.year)} · 32 Teams</div></div>
+      </header><svg class="field-wires" viewBox="0 0 1080 1350" aria-hidden="true">
+        <defs><marker id="field-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#c28c19"></path></marker></defs>
+        <path class="field-wire" d="M422 459 H463" marker-end="url(#field-arrow)"></path>
+        <path class="field-wire" d="M658 459 H617" marker-end="url(#field-arrow)"></path>
+        <path class="field-wire" d="M422 1057 H463" marker-end="url(#field-arrow)"></path>
+        <path class="field-wire" d="M658 1057 H617" marker-end="url(#field-arrow)"></path>
+        <path class="field-wire" d="M540 532 V655" marker-end="url(#field-arrow)"></path>
+        <path class="field-wire" d="M540 985 V861" marker-end="url(#field-arrow)"></path>
+      </svg>${quads}${semis}
+      <section class="field-championship">${img(data.quad_logo, "National Championship", "field-championship-logo")}</section>`;
+    fitNames(root);
+    fitFieldMetadata(root);
+  }
   global.renderQuadCard = renderQuadCard;
   global.renderRoadCard = renderRoadCard;
+  global.renderFieldCard = renderFieldCard;
 })(window);
