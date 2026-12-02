@@ -387,7 +387,7 @@ jobs:
 
       - name: Render published bowl and NIT cards
         id: postseason_cards
-        if: always() && !cancelled() && steps.pub.outputs.ok == 'true' && (github.event_name == 'schedule' || contains(fromJSON('["all","bowls_publish","nit_publish"]'), github.event.inputs.script_to_run))
+        if: always() && !cancelled() && steps.pub.outputs.ok == 'true' && ((github.event_name == 'schedule' || github.event.inputs.as_scheduled == 'true') || contains(fromJSON('["all","bowls_publish","nit_publish"]'), github.event.inputs.script_to_run))
         env:
           SCRIPT_TO_RUN: ${{ github.event.inputs.script_to_run }}
         continue-on-error: true

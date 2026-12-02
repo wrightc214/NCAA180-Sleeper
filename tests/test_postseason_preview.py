@@ -65,7 +65,7 @@ def test_published_cards_use_locked_pairings_and_fill_final_scores(monkeypatch, 
             rows.extend(dict(team, Year="2026", Round=rnd, Stage=name, Week=week, GameID=gid,
                              BowlName=label, Status="Pending", Points="", DrawSeed="1") for team in teams)
 
-    season = pd.DataFrame(rows, columns=preview.ps.COLUMNS).fillna("")
+    season = pd.DataFrame(rows, columns=preview.ps.COLUMNS, dtype=object).fillna("")
     path = tmp_path / "Postseason_Season.csv"
     season.to_csv(path, index=False)
     original = path.read_bytes()
