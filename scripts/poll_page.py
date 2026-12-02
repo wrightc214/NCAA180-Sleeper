@@ -15,6 +15,7 @@ import sys
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _postseason_common as ps  # noqa: E402
 import poll_common as pc  # noqa: E402
 from site_common import SECTIONS_JS, logo_html, menu_html, page_head, team_colors  # noqa: E402
 from poll_aggregate import ranked_games  # noqa: E402
@@ -76,6 +77,25 @@ def rec(r):
         return ""
     t = int(float(r.Ties)) if str(r.Ties) not in ("", "nan") else 0
     return f"{int(float(r.Wins))}-{int(float(r.Losses))}" + (f"-{t}" if t else "")
+
+
+def postseason_records(poll):
+    """Count official postseason results through the poll's snapshot week."""
+    if poll.empty:
+        return {}
+    snapshot = poll.iloc[0]
+    games = ps.read_season()
+    games = games[(games["Year"] == str(snapshot.Year))
+                  & (pd.to_numeric(games["Week"], errors="coerce") <= int(snapshot.ThroughWeek))
+                  & (games["Round"].isin(("CCG", "Playoff", "Bowl", "NIT")))
+                  & (games["Status"] == "Final")
+                  & (games["Outcome"].isin(("Win", "Loss", "Tie")))]
+    out = {}
+    for key, outcomes in games.groupby(["LeagueID", "RosterID"])["Outcome"]:
+        counts = outcomes.value_counts()
+        wins, losses, ties = (counts.get(result, 0) for result in ("Win", "Loss", "Tie"))
+        out[key] = f"{wins}-{losses}" + (f"-{ties}" if ties else "")
+    return out
 
 
 def mv(r, first=False):
@@ -152,10 +172,19 @@ def poll_section(poll, col, prev_ranked, label, pct, link=None):
     def band(team):  # team color band: team name through score (rank, movement, logo stay outside)
         bg, fg = col.get(team, ("#14213a", "#ffffff"))
         return f'background:{bg};color:{fg}'
+    postseason = postseason_records(ranked)
+
+    def display_record(row):
+        regular = rec(row)
+        post = postseason.get((row.LeagueID, row.RosterID))
+        return f"{regular} ({post})" if regular and post else regular
+
+    record_label = (" <small>Record (Postseason)</small>"
+                    if any((r.LeagueID, r.RosterID) in postseason for r in ranked.itertuples()) else "")
     rows = "".join(
         f'<tr><td class="rk">{"T-" if r.Tied == "True" else ""}{int(r.Rank)}</td><td class="mv">{mv(r, first)}</td>'
         f'<td class="lg">{logo(r.Team)}</td>'
-        f'<td class="band" style="{band(r.Team)}"><b>{e(r.Team)}</b><small>{rec(r)} · {e(r.League)}</small></td>'
+        f'<td class="band" style="{band(r.Team)}"><b>{e(r.Team)}</b><small>{display_record(r)} · {e(r.League)}</small></td>'
         f'<td class="n bs" style="{band(r.Team)}">{pct(r.Score)}</td>'
         f'<td class="be" style="{band(r.Team)}">{"(" + str(int(float(r.FirstPlaceVotes))) + ")" if float(r.FirstPlaceVotes or 0) else ""}</td></tr>'
         for r in ranked.itertuples())
@@ -166,7 +195,7 @@ def poll_section(poll, col, prev_ranked, label, pct, link=None):
 
     more = f' <a href="{link}">Full poll</a>' if link else ""
     return (f'<section id="poll"><h2>{e(label)} <small>Score (first-place votes)</small></h2>'
-            f'<div class="tbl"><table><thead><tr><th class="r">Rk</th><th></th><th></th><th>Team</th><th class="r">Score</th><th></th></tr></thead>'
+            f'<div class="tbl"><table><thead><tr><th class="r">Rk</th><th></th><th></th><th>Team{record_label}</th><th class="r">Score</th><th></th></tr></thead>'
             f'<tbody>{rows}</tbody></table></div>'
             f'<p class="orv"><b>Others receiving votes:</b> {orv_html}</p>'
             + ("" if first else f'<p class="orv"><b>Dropped out:</b> {dropped_html}</p>') + f'{more}</section>')

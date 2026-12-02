@@ -91,7 +91,7 @@ def load():
     return cfg, year, week, c, top, ranks, len(c)
 
 
-def card(title, sub, rows, cfg, ranks, n, col, drop, show_lg=True):
+def card(title, sub, rows, cfg, ranks, n, col, drop, show_lg=True, postseason=None):
     """Page colours: every rank (overall and bot) on the good -> bad scale over the FULL field, 1 (best) .. n (worst),
     so a Top 25 card doesn't stretch 1-25 across the whole good/bad range (CW, 5.12.2). The PNG keeps its
     card-relative Standard shading (shade(), applied in shoot())."""
@@ -127,6 +127,9 @@ def card(title, sub, rows, cfg, ranks, n, col, drop, show_lg=True):
              if v is not None else '<td class="b">–</td>') for i, v in enumerate(vals))
         bg, fg = col.get(r.Team, ("#14213a", "#ffffff"))
         rec = f"{int(float(r.Wins or 0))}-{int(float(r.Losses or 0))}" + (f"-{int(float(r.Ties))}" if float(r.Ties or 0) else "")
+        post = (postseason or {}).get(k)
+        if post:
+            rec += f" ({post})"
         spread = (max(ok) - min(ok)) if ok else ""
         body.append(
             f'<tr><td class="rk" data-p="{absp(int(r.Rank))}" data-r="{int(r.Rank)}">{int(r.Rank)}</td><td class="lg">{logo(r.Team)}</td>'
@@ -154,14 +157,20 @@ def build():
     t25 = t25.assign(_p=t25.apply(lambda r: next((int(x.Rank) for x in top.itertuples()
                                                    if (x.LeagueID, x.RosterID) == (r.LeagueID, r.RosterID)), r._r), axis=1))
     t25 = t25.sort_values("_p").assign(Rank=lambda d: d["_p"].astype(str))
-    secs = [card("Top 25 · bot ballots", sub, t25, cfg, ranks, n, col, drop)]
+    from poll_page import postseason_records
+    postseason = postseason_records(c)
+    secs = [card("Top 25 · bot ballots", sub, t25, cfg, ranks, n, col, drop, postseason=postseason)]
     for lg, g in sorted(c.groupby("League"), key=lambda x: x[0]):
-        secs.append(card(f"{lg} · bot ballots", sub, g.sort_values("_r"), cfg, ranks, n, col, drop, show_lg=False))
+        secs.append(card(f"{lg} · bot ballots", sub, g.sort_values("_r"), cfg, ranks, n, col, drop, show_lg=False, postseason=postseason))
+    full = card(f"All {n} teams · bot ballots", sub, c.sort_values("_r"), cfg, ranks, n, col, drop,
+                postseason=postseason)
     legend = " · ".join(f'<b>{e(m.get("short", ""))}</b> {e(m["name"])}' for m in cfg["bots"] if m.get("enabled", True))
     doc = (page_head(f"{lcfg.brand()} bot ballots wk {week}", CSS) +
            f'<div class="wrap">{menu_html("poll-bots", ["poll"])}'
            f'<header><h1>{lcfg.brand()} <em>Bot ballots</em></h1></header>'
-           + "".join(secs) + f'<p class="note">{legend}</p></div>' + PAINT_JS + '</body></html>')
+           f'<p><a href="#all-bot-ranks">All {n} teams by bot rank</a></p>'
+           + "".join(secs) + f'<div id="all-bot-ranks">{full}</div>'
+           + f'<p class="note">{legend}</p></div>' + PAINT_JS + '</body></html>')
     with open(OUT_HTML, "w", encoding="utf-8") as f:
         f.write(doc)
     return week
@@ -190,7 +199,7 @@ def shoot():
             document.querySelectorAll('.note .png').forEach(x => x.replaceWith(x.textContent));
             document.querySelectorAll('.note').forEach(x => x.normalize()); }""",
                     {r: shade(float(r), N) for r in rs})
-        for i, s in enumerate(pg.query_selector_all("section.card")):
+        for i, s in enumerate(pg.query_selector_all(".wrap > section.card")):
             t = s.query_selector("h2").inner_text().split("\n")[0].split("·")[0]
             slug = re.sub(r"[^a-z0-9]+", "-", t.lower()).strip("-")
             path = os.path.join(OUT_DIR, f"{i:02d}-{slug}.png")
