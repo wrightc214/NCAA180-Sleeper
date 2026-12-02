@@ -52,12 +52,12 @@
     fitNames(root);
   }
   function quadNode(q, i, week) {
-    const top = (week === 15 ? 262 : 275) + i*250;
+    const top = 275 + i*250;
     const quadLogo = q.bowl_logo || q.mark;
     if (week >= 15 && week < 16) {
       const teams = (q.final && q.final.sides || []).map(row).join("");
       return `<section class="quad-node" style="top:${top}px">${img(quadLogo,q.bowl || q.name+" Bowl","quad-mark")}
-        <div class="road-team-rows">${teams}</div></section>`;
+        <div class="qrows">${teams}</div></section>`;
     }
     const game = q.final || {};
     if (week < 15) {
@@ -75,6 +75,7 @@
     const hasTeams = inputs.some(Boolean);
     const participants = week >= 16 && hasTeams
       ? `<div class="road-team-rows">${inputs.map(row).join("")}</div>`
+      : week === 15 ? ""
       : `<div class="participants">${inputs.map((x,j)=>dotSlot(x,game.sides && game.sides[j] && game.sides[j].outcome === "Loss" ? "loser" : "")).join("")}</div>`;
     return `<section class="semi" style="top:${y}px">${img(semi.logo,semi.bowl,"bowl")}
       ${participants}</section>`;
@@ -87,6 +88,7 @@
     const finalInputs = final.inputs || [];
     const finalists = data.week >= 16 && finalInputs.some(Boolean)
       ? `<div class="road-team-rows">${finalInputs.map(row).join("")}</div>`
+      : data.week === 15 ? ""
       : `<div class="finalists">${finalInputs.map(x=>dotSlot(x)).join("")}</div>`;
     const title = `<section class="title-node" style="top:585px">${img(data.quad_logo,"National Championship logo","title-logo")}
        ${finalists}</section>`;
