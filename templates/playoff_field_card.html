@@ -12,17 +12,23 @@
 .field-badge{width:100%;height:66px;object-fit:contain;display:block;margin:0 auto 6px}
 .field-games{display:flex;flex-direction:column;gap:4px}
 .field-game{height:86px;border-radius:10px;background:#21191b;border:1px solid #574118;padding:4px 9px;display:flex;flex-direction:column;justify-content:center;gap:2px}
-.field-team{height:38px;display:flex;align-items:center;gap:12px;min-width:0}
-.field-seed{width:44px;text-align:right;color:#c28c19;font-weight:900;font-size:21px}
-.field-logo{width:36px;height:36px;object-fit:contain;background:#f4efe4;border-radius:5px;padding:2px}
+.field-team{height:38px;display:flex;align-items:center;gap:6px;min-width:0;padding:2px 5px;border-radius:5px;background:var(--bg);color:var(--ink);overflow:hidden}
+.field-seed{width:32px;flex:0 0 32px;text-align:center;color:#130c0e;background:#c28c19;border-radius:3px;font-weight:900;font-size:17px}
+.field-logo{width:31px;height:31px;flex:0 0 31px;object-fit:contain;background:#f4efe4;border-radius:4px;padding:2px}
+.field-team-copy{display:flex;flex:1;min-width:0;flex-direction:column;justify-content:center;line-height:1}
+.field-team-name{font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.field-team-meta{font-size:10px;line-height:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
 .wires{position:absolute;inset:0;width:1080px;height:1350px;pointer-events:none;z-index:0}.wire{fill:none;stroke:#c28c19;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;opacity:.95}
 .field-flow{marker-end:url(#gold-arrow)}
 .field-mark{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#130c0e;border:2px solid #c28c19;border-radius:16px;padding:8px;z-index:2;text-align:center}
-.field-semi-0{left:445px;top:300px;width:190px;height:220px}.field-semi-1{left:445px;top:917px;width:190px;height:220px}
-.field-round-logo{width:158px;height:158px;object-fit:contain}
+.field-quad-bowl{width:70px;height:70px;border-radius:10px;padding:4px;z-index:3}
+.field-quad-bowl .field-round-logo{width:100%;height:100%;object-fit:contain}
+.field-semi-0{left:445px;top:520px;width:190px;height:90px}
+.field-semi-1{left:445px;top:790px;width:190px;height:90px}
+.field-round-logo{width:82px;height:68px;object-fit:contain}
 .field-mark span{font-size:16px;line-height:1.1;color:#c28c19;font-weight:900;letter-spacing:.6px}
-.field-championship{left:455px;top:634px;width:170px;height:116px}
-.field-championship .field-round-logo{width:100px;height:100px}
+.field-championship{left:455px;top:640px;width:170px;height:90px}
+.field-championship .field-round-logo{width:72px;height:72px}
 .field-championship span{display:none}
 </style></head><body><main class="poster" id="poster"></main>
 <script id="card-data" type="application/json">__PLAYOFF_CARD_DATA__</script>
