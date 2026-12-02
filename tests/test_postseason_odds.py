@@ -21,6 +21,11 @@ class FastRulesMatchEngine(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.year = ps.current_season()
+        # Valid only while CCG week is unplayed: once it is final, bowl_projection keeps the REAL CCG
+        # outcomes, while the fast rules still pick CCG winners by season average (the odds are no
+        # longer published then; Selection Watch takes over).
+        if ps.ccg_week() in ps.completed_weeks(cls.year):
+            raise unittest.SkipTest(f"{cls.year} CCG week is final: engine uses real CCG results")
         with contextlib.redirect_stdout(io.StringIO()):
             cls.P = bp.project(cls.year)
             cls.F = po.deterministic(cls.year)
