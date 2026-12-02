@@ -21,7 +21,8 @@ import week_gate
 LEDGER = Path("data/SleeperPostseasonMatchupPosts.json")
 HOLDS = Path("data/SleeperPostseasonMatchupHolds.json")
 API = "https://api.sleeper.app/v1"
-EVENTS = {"Playoff": "Playoff", "Bowl": "Bowl", "NIT": "NIT"}
+EVENTS = ("Playoff", "Bowl", "NIT")
+MESSAGE_LIMIT = 10_000
 TEST_LEAGUE = "1432137859359313920"
 
 
@@ -35,15 +36,6 @@ def fetch_json(url):
         return json.load(response)
 
 
-def opening_weeks(config):
-    events = config["postseason"]
-    return {
-        "Playoff": int(events["playoff"]["first_week"]),
-        "Bowl": min(int(tier["week"]) for tier in events["bowls"]["tiers"]),
-        "NIT": int(events["nit"]["group_stage_1"]["week"]),
-    }
-
-
 def playoff_cut_line(year):
     with open(postseason.FIELD_FILE, encoding="utf-8-sig", newline="") as source:
         selected = [row for row in csv.DictReader(source)
@@ -52,19 +44,21 @@ def playoff_cut_line(year):
         return ""
     # The published field preserves selection order, including a resolved cut-line tie.
     last = selected[-1]
-    return (f"Last at-large in: {int(last['Wins'])}–{int(last['Losses'])}, "
+    return (f"Last playoff at-large in: {int(last['Wins'])}–{int(last['Losses'])}, "
             f"{float(last['PointsFor']):,.1f} pts. Think there's an error? Let us know.")
 
 
-def matchup_posts(rows, year, week, league_ids, handle_for, recorded, *,
-                  events=EVENTS, cut_lines=None):
+def matchup_posts(rows, year, week, league_names, handle_for, *,
+                  playoff_rounds=(), cut_line=""):
+    """Yield league keys, league IDs, and the ordered blocks of each combined post."""
     games = defaultdict(list)
     for row in rows:
         if (row["Year"] == year and row["Week"] == week and row["GameID"]
-                and row["Round"] in events):
+                and row["Round"] in EVENTS):
             games[row["GameID"]].append(row)
 
-    for game_id, sides in sorted(games.items()):
+    by_league = defaultdict(lambda: defaultdict(list))
+    for _, sides in sorted(games.items()):
         group = sides[0]["Round"] == "NIT" and sides[0]["BowlName"].startswith("Group ")
         if (len(sides) < 2 or (len(sides) != 2 and not group)
                 or any(side["Status"] != "Pending" for side in sides)):
@@ -72,7 +66,7 @@ def matchup_posts(rows, year, week, league_ids, handle_for, recorded, *,
         if len({(side["LeagueID"], side["RosterID"]) for side in sides}) != len(sides):
             continue
         if any(
-            side["LeagueID"] not in league_ids or not side["RosterID"].isdigit()
+            side["LeagueID"] not in league_names or not side["RosterID"].isdigit()
             or not side["Team"]
             for side in sides
         ):
@@ -80,29 +74,81 @@ def matchup_posts(rows, year, week, league_ids, handle_for, recorded, *,
         first = sides[0]
         if any(side["Round"] != first["Round"] for side in sides):
             continue
-        event = EVENTS[first["Round"]]
-        details = first["BowlName"] or first["PlayoffRound"] or first["Stage"]
-        heading = f"{year} NCAA 180 {event} {'group' if group else 'matchup'}"
-        if details:
-            heading += f" · {details}"
+        event = first["Round"]
         for league_id in sorted({side["LeagueID"] for side in sides}):
-            key = f"{year}/{week}/{game_id}/{league_id}"
-            if key in recorded:
-                continue
             teams = []
             for side in sides:
                 team = side["Team"]
+                seed = side.get("Seed", "")
+                if event == "Playoff" and seed:
+                    team = f"#{seed} {team}"
                 if side["LeagueID"] == league_id:
                     handle = handle_for(league_id, side["RosterID"])
                     if handle:
                         team += f" & @{handle}"
                 teams.append(team)
             lineup = (" · " if group else " vs. ").join(teams)
-            caption = f"{heading}\n{lineup}\nGood luck!"
-            cut_line = (cut_lines or {}).get(first["Round"])
-            if cut_line:
-                caption += f"\n{cut_line}"
-            yield key, league_id, caption
+            if first["BowlName"]:
+                lineup = f"{first['BowlName']}: {lineup}"
+            by_league[league_id][event].append((first, lineup))
+
+    for league_id, sections in sorted(by_league.items()):
+        heading = f"NCAA 180 Postseason · Week {week} · {league_names[league_id]}"
+        blocks = []
+        for event in EVENTS:
+            if event not in sections:
+                continue
+            first = sections[event][0][0]
+            title = event
+            if event == "Playoff":
+                number = first["PlayoffRound"]
+                stage = first["Stage"]
+                if number.isdigit() and 1 <= int(number) <= len(playoff_rounds):
+                    stage = playoff_rounds[int(number) - 1]
+                title = f"Playoff · {stage or number}"
+            elif event == "Bowl":
+                title = "Bowls"
+            elif first["Stage"]:
+                title = f"NIT · {first['Stage']}"
+            blocks.append("\n".join([title, *(line for _, line in sections[event])]))
+        footer = "Good luck!"
+        if cut_line and "Playoff" in sections:
+            footer += f"\n{cut_line}"
+        yield f"{year}/{week}/{league_id}", league_id, heading, blocks, footer
+
+
+def render_parts(heading, sections, footer, limit=MESSAGE_LIMIT):
+    full = "\n\n".join([heading, *sections, footer])
+    if len(full) <= limit:
+        return [full]
+
+    digits = len(str(len(sections)))
+    heading_budget = len(heading) + 3 + digits * 2 + 1
+    bodies = []
+    body = ""
+    for index, section in enumerate(sections):
+        if index == len(sections) - 1:
+            section += f"\n\n{footer}"
+        joined = f"{body}\n\n{section}" if body else section
+        if body and heading_budget + 2 + len(joined) > limit:
+            bodies.append(body)
+            joined = section
+        if heading_budget + 2 + len(joined) > limit:
+            raise ValueError("A postseason section exceeds the Sleeper post limit.")
+        body = joined
+    bodies.append(body)
+    return [
+        f"{heading} · {index}/{len(bodies)}\n\n{body}"
+        for index, body in enumerate(bodies, 1)
+    ]
+
+
+def legacy_leagues(records, year, week):
+    return {
+        parts[3]
+        for key in records
+        if len(parts := key.split("/")) == 4 and parts[:2] == [year, str(week)]
+    }
 
 
 def save_state(records, message, path=LEDGER):
@@ -148,7 +194,7 @@ def hold_code(year, week):
     return hashlib.sha256(f"ncaa180-matchup-hold/{year}/{week}".encode()).hexdigest()[:10]
 
 
-def post_private_review(year, week, code, posts, league_names):
+def post_private_review(year, week, code, posts):
     from discord_post import valid
     from poll_discord import send
 
@@ -159,20 +205,14 @@ def post_private_review(year, week, code, posts, league_names):
     prefix = f"<@{contact}> " if contact else ""
     summary = (
         f"{prefix}**Sleeper matchup review · {year} Week {week}**\n"
-        "Opening posts send automatically on the Wednesday run. To block them, run "
-        "**Sleeper postseason matchups** in GitHub Actions and paste this hold code:\n"
+        "Unheld posts send on Wednesday. In **Sleeper postseason matchups**, use "
+        "`hold_code` to hold this week or `release_code` to release it immediately.\n"
         f"`{code}`"
     )
     send(hook, summary, mentions=[contact] if contact else [])
-    batch = ""
-    for _, league_id, caption in posts:
-        entry = f"**{league_names[league_id]}**\n{caption}"
-        if batch and len(batch) + len(entry) + 2 > 1800:
-            send(hook, batch, mentions=[])
-            batch = ""
-        batch = f"{batch}\n\n{entry}" if batch else entry
-    if batch:
-        send(hook, batch, mentions=[])
+    for _, _, heading, sections, footer in posts:
+        for caption in render_parts(heading, sections, footer, limit=1800):
+            send(hook, caption, mentions=[])
 
 
 def main():
@@ -180,8 +220,9 @@ def main():
     parser.add_argument("--scheduled", action="store_true")
     parser.add_argument("--review", action="store_true")
     parser.add_argument("--hold", default="")
+    parser.add_argument("--release", default="")
     args = parser.parse_args()
-    if sum((args.scheduled, args.review, bool(args.hold))) > 1:
+    if sum((args.scheduled, args.review, bool(args.hold), bool(args.release))) > 1:
         parser.error("select one notification stage")
     if args.scheduled and datetime.now(ZoneInfo("America/New_York")).weekday() != 2:
         return
@@ -192,10 +233,15 @@ def main():
         print(f"Week {week} is outside the NCAA 180 postseason window.")
         return
 
-    initial = {event for event, first in opening_weeks(config).items() if first == week}
-    if not initial and (args.review or args.hold):
-        if args.hold:
-            raise SystemExit("This week has no opening posts to hold.")
+    hold_key = f"{year}/{week}"
+    code = hold_code(year, week)
+    holds = json.loads(HOLDS.read_text(encoding="utf-8")) if HOLDS.exists() else {}
+    if args.hold and args.hold.strip() != code:
+        raise SystemExit("This hold code is not for the current week.")
+    if args.release and args.release.strip() != code:
+        raise SystemExit("This release code is not for the current week.")
+    if args.scheduled and hold_key in holds:
+        print(f"{hold_key}: postseason posts held. Enter the release code to send.")
         return
 
     short_names = {full: short for short, full in postseason.league_short().items()}
@@ -205,16 +251,11 @@ def main():
             for row in csv.DictReader(source)
             if row["Year"] == year and row["LeagueID"].isdigit() and row["LeagueID"] != TEST_LEAGUE
         }
-    league_ids = set(league_names)
-    publish = args.scheduled
+    publish = args.scheduled or bool(args.release)
     token = os.environ.pop("SLEEPER_SESSION_TOKEN", "")
     if publish and not token:
         raise SystemExit("The SLEEPER_SESSION_TOKEN Actions secret is missing.")
     records = json.loads(LEDGER.read_text(encoding="utf-8")) if LEDGER.exists() else {}
-    for key, record in records.items():
-        if key.startswith(f"{year}/{week}/") and record["status"] == "pending":
-            print(f"{key}: check the league chat before retrying this matchup.")
-
     rosters = {}
     accounts = {}
 
@@ -236,74 +277,88 @@ def main():
         return handle if re.fullmatch(r"[A-Za-z0-9_]+", handle) else ""
 
     rows = postseason.read_season().to_dict("records")
-    cut_lines = {}
-    if "Playoff" in initial and any(
+    playoff = config["postseason"]["playoff"]
+    cut_line = ""
+    if week == int(playoff["first_week"]) and any(
         row["Year"] == year and row["Week"] == str(week)
         and row["Round"] == "Playoff" and row["Status"] == "Pending" for row in rows
     ):
-        cut_lines["Playoff"] = playoff_cut_line(year)
-    initial_posts = list(matchup_posts(
-        rows, year, str(week), league_ids, handle_for, {}, events=initial, cut_lines=cut_lines,
+        cut_line = playoff_cut_line(year)
+    posts = list(matchup_posts(
+        rows, year, str(week), league_names, handle_for,
+        playoff_rounds=playoff.get("rounds", ()), cut_line=cut_line,
     ))
-    posts = [] if args.review or args.hold else list(matchup_posts(
-        rows, year, str(week), league_ids, handle_for, {}, events=EVENTS.keys() - initial,
-    ))
-    hold_key = f"{year}/{week}"
-    code = hold_code(year, week)
-    holds = json.loads(HOLDS.read_text(encoding="utf-8")) if HOLDS.exists() else {}
+    legacy = legacy_leagues(records, year, week)
+    for league_id in sorted(legacy):
+        print(f"{hold_key}/{league_id}: legacy matchup ledger entry exists, skipping league.")
+
     if args.hold:
-        if args.hold.strip() != code:
-            raise SystemExit("This hold code is not for the current week.")
-        if not initial_posts:
-            raise SystemExit("There are no opening posts this week to hold.")
-        if all(key in records for key, _, _ in initial_posts):
-            raise SystemExit(f"{hold_key}: opening posts were already sent. Nothing to hold.")
         if hold_key in holds:
             print(f"{hold_key} is already held.")
             return
+        if not any(league_id not in legacy and key not in records
+                   for key, league_id, *_ in posts):
+            raise SystemExit("There are no unsent postseason posts this week to hold.")
         holds[hold_key] = {"held": True}
-        try:
-            save_state(holds, f"Hold Sleeper opening matchups for {hold_key}", HOLDS)
-        except subprocess.CalledProcessError:
-            raise SystemExit("Could not save the hold to main. Opening posts are NOT held.") from None
-        print(f"Held opening posts for {hold_key}. Later-round posts are unaffected.")
+        save_state(holds, f"Hold Sleeper postseason posts for {hold_key}", HOLDS)
         return
     if args.review:
-        if initial_posts:
-            post_private_review(year, week, code, initial_posts, league_names)
+        if posts:
+            post_private_review(year, week, code, posts)
         return
-    if initial_posts:
-        if hold_key in holds:
-            print(f"{hold_key}: opening posts held by hold code. Not sent.")
+
+    deliveries = []
+    for key, league_id, heading, sections, footer in posts:
+        if publish and league_id in legacy:
+            continue
+        record = records.get(key) if publish else None
+        if record is not None:
+            if record["status"] == "pending":
+                print(f"{key}: check the league chat before retrying this post.")
+            if record["status"] != "in_progress":
+                continue
+            parts = record["parts"]
         else:
-            posts.extend(initial_posts)
+            parts = [{"caption": caption} for caption in render_parts(heading, sections, footer)]
+        deliveries.append((key, league_id, parts))
+
+    if args.release and hold_key in holds:
+        if not posts:
+            raise SystemExit("No published postseason matchups are ready for release.")
+        del holds[hold_key]
+        save_state(holds, f"Release Sleeper postseason posts for {hold_key}", HOLDS)
 
     failures = 0
     count = 0
-    for key, league_id, caption in posts:
-        if publish and key in records:
-            continue
-        count += 1
-        print(f"{key}\n{caption}\n", flush=True)
-        if not publish:
-            continue
-        records[key] = {"status": "pending", "caption": caption}
-        try:
-            save_state(records, f"Reserve Sleeper matchup post {key}")
-        except subprocess.CalledProcessError:
-            raise SystemExit("Could not save the matchup reservation. Further sends stopped.") from None
-        try:
-            message_id = send_post(key, league_id, caption, token)
-        except (OSError, ValueError) as error:
-            print(f"{key}: {type(error).__name__}. Check league chat before retrying.")
-            failures += 1
-            continue
-        records[key].update(status="sent", message_id=message_id)
-        try:
-            save_state(records, f"Confirm Sleeper matchup post {key}")
-        except subprocess.CalledProcessError:
-            raise SystemExit("Could not save the Sleeper confirmation. Further sends stopped.") from None
-    print(f"{count} eligible postseason matchup posts.")
+    for key, league_id, parts in deliveries:
+        for index, part in enumerate(parts, 1):
+            caption = part["caption"]
+            part_key = key if len(parts) == 1 else f"{key}/part-{index}"
+            if part.get("status") == "pending":
+                print(f"{part_key}: check the league chat before retrying this part.")
+                continue
+            if part.get("status") == "sent":
+                continue
+            count += 1
+            print(f"{part_key}\n{caption}\n", flush=True)
+            if not publish:
+                continue
+
+            part["status"] = "pending"
+            records[key] = (part if len(parts) == 1
+                            else {"status": "in_progress", "parts": parts})
+            save_state(records, f"Reserve Sleeper matchup post {part_key}")
+            try:
+                message_id = send_post(part_key, league_id, caption, token)
+            except (OSError, ValueError) as error:
+                print(f"{part_key}: {type(error).__name__}. Check league chat before retrying.")
+                failures += 1
+                continue
+            part.update(status="sent", message_id=message_id)
+            if all(item.get("status") == "sent" for item in parts):
+                records[key]["status"] = "sent"
+            save_state(records, f"Confirm Sleeper matchup post {part_key}")
+    print(f"{count} eligible postseason matchup messages.")
     if failures:
         raise SystemExit("One or more matchup deliveries need review.")
 

@@ -9,7 +9,13 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import sleeper_postseason_matchups as notifications
-from sleeper_postseason_matchups import matchup_posts
+def matchup_posts(rows, year, week, league_ids, handle_for):
+    names = {league_id: league_id for league_id in league_ids}
+    return [
+        (key, league_id, notifications.render_parts(heading, sections, footer)[0])
+        for key, league_id, heading, sections, footer in
+        notifications.matchup_posts(rows, year, week, names, handle_for)
+    ]
 
 
 def test_postseason_matchups_route_only_pending_current_round_games():
@@ -29,15 +35,12 @@ def test_postseason_matchups_route_only_pending_current_round_games():
     ]
     handles = {("100", "1"): "manager_one", ("200", "2"): "manager_two"}
     posts = list(matchup_posts(rows, "2026", "13", {"100", "200"},
-                               lambda league, roster: handles[league, roster], {}))
+                               lambda league, roster: handles[league, roster]))
     assert len(posts) == 2
     assert posts[0][1] == "100"
     assert "Arizona State & @manager_one vs. Auburn\n" in posts[0][2]
     assert posts[1][1] == "200"
     assert "Arizona State vs. Auburn & @manager_two\n" in posts[1][2]
-    assert list(matchup_posts(rows, "2026", "13", {"100", "200"},
-                              lambda league, roster: handles[league, roster],
-                              {posts[0][0]: {"status": "pending"}})) == posts[1:]
 
 
 def test_same_league_mentions_both_managers_once():
@@ -48,7 +51,7 @@ def test_same_league_mentions_both_managers_once():
     }
     rows = [dict(base, RosterID="1", Team="Arizona State"), dict(base, RosterID="2", Team="Utah")]
     posts = list(matchup_posts(rows, "2026", "13", {"100"},
-                               lambda league, roster: {"1": "one", "2": "two"}[roster], {}))
+                               lambda league, roster: {"1": "one", "2": "two"}[roster]))
     assert len(posts) == 1
     assert "Arizona State & @one vs. Utah & @two\n" in posts[0][2]
 
@@ -88,11 +91,11 @@ def _wednesday_setup(tmp_path, monkeypatch, week, argv):
         def to_dict(self, orient):
             return []
 
-    key = f"2026/{week}/first/100"
-    posts = [(key, "100", "Auburn & @one vs. Clemson")]
+    key = f"2026/{week}/100"
+    posts = [(key, "100", "Week preview", ["Auburn & @one vs. Clemson"], "Good luck!")]
     monkeypatch.setattr(notifications.postseason, "read_season", PublishedSlate)
     monkeypatch.setattr(notifications, "matchup_posts",
-                        lambda *args, events, **kwargs: iter(posts if "Playoff" in events else []))
+                        lambda *args, **kwargs: iter(posts))
     calls = []
     monkeypatch.setattr(notifications, "post_private_review", lambda *args: calls.append("review"))
     monkeypatch.setattr(notifications, "save_state",
@@ -101,8 +104,8 @@ def _wednesday_setup(tmp_path, monkeypatch, week, argv):
     return key, calls
 
 
-@pytest.mark.parametrize("week, held", [(13, False), (13, True), (14, False)])
-def test_wednesday_sends_unless_the_opening_week_is_held(tmp_path, monkeypatch, week, held):
+@pytest.mark.parametrize("week, held", [(13, False), (13, True), (14, False), (14, True)])
+def test_wednesday_sends_unless_the_week_is_held(tmp_path, monkeypatch, week, held):
     key, calls = _wednesday_setup(tmp_path, monkeypatch, week, ["--scheduled"])
     if held:
         (tmp_path / notifications.HOLDS).write_text(
@@ -116,20 +119,20 @@ def test_wednesday_sends_unless_the_opening_week_is_held(tmp_path, monkeypatch, 
     ])
 
 
-def test_hold_code_records_hold_for_opening_week_only(tmp_path, monkeypatch):
+def test_hold_code_records_hold_for_current_week(tmp_path, monkeypatch):
     _, calls = _wednesday_setup(tmp_path, monkeypatch, 13, ["--hold", "wrong"])
     with pytest.raises(SystemExit, match="not for the current week"):
         notifications.main()
     monkeypatch.setattr(sys, "argv", ["x", "--hold", notifications.hold_code("2026", 13)])
     notifications.main()
-    assert calls == ["Hold Sleeper opening matchups for 2026/13"]
+    assert calls == ["Hold Sleeper postseason posts for 2026/13"]
     monkeypatch.setattr(notifications.week_gate, "state", lambda: ("2026", 14, "postseason"))
     monkeypatch.setattr(sys, "argv", ["x", "--hold", notifications.hold_code("2026", 14)])
-    with pytest.raises(SystemExit, match="no opening posts to hold"):
-        notifications.main()
+    notifications.main()
+    assert calls[-1] == "Hold Sleeper postseason posts for 2026/14"
 
 
-def test_review_posts_hold_code_only_in_opening_week(tmp_path, monkeypatch):
+def test_review_posts_hold_and_release_code(tmp_path, monkeypatch):
     _, calls = _wednesday_setup(tmp_path, monkeypatch, 13, ["--review"])
     notifications.main()
     assert calls == ["review"]
@@ -167,7 +170,7 @@ def test_cut_line_is_only_on_initial_playoff_posts(tmp_path, monkeypatch, capsys
     notifications.main()
     output = capsys.readouterr().out
     assert "Auburn vs. Clemson" in output
-    assert ("Last at-large in: 8–4, 1,642.3 pts. Think there's an error? Let us know." in output) == expected
+    assert ("Last playoff at-large in: 8–4, 1,642.3 pts. Think there's an error? Let us know." in output) == expected
 
 
 def test_nit_opening_group_includes_all_managers_in_their_home_leagues():
@@ -177,7 +180,117 @@ def test_nit_opening_group_includes_all_managers_in_their_home_leagues():
     rows = [dict(base, LeagueID=league, RosterID=roster, Team=team)
             for league, roster, team in roster_data]
     posts = list(matchup_posts(rows, "2026", "13", {"100", "200"},
-                               lambda league, roster: f"manager_{roster}", {}))
+                               lambda league, roster: f"manager_{roster}"))
     assert len(posts) == 2
     assert "Auburn & @manager_1 · Clemson & @manager_2 · Utah" in posts[0][2]
     assert "Auburn · Clemson · Utah & @manager_3" in posts[1][2]
+
+
+def test_combines_events_and_renders_configured_playoff_round_and_seeds():
+    base = dict(Year="2026", Week="13", Status="Pending", LeagueID="100", Stage="")
+    rows = [
+        dict(base, Round=event, GameID=event, BowlName=bowl, PlayoffRound=round_id,
+             Seed=str(seed), Team=team, RosterID=str(seed), Stage=stage)
+        for event, bowl, round_id, stage, teams in [
+            ("NIT", "Group D", "", "Opening Groups", ["Team E", "Team F"]),
+            ("Bowl", "Citrus Bowl", "", "", ["Team C", "Team D"]),
+            ("Playoff", "", "1", "", ["Team A", "Team B"]),
+        ]
+        for seed, team in enumerate(teams, 1)
+    ]
+    [post] = list(notifications.matchup_posts(
+        rows, "2026", "13", {"100": "SEC"}, lambda league, roster: f"user{roster}",
+        playoff_rounds=["First Round"], cut_line="Last playoff at-large in: example",
+    ))
+    key, league_id, heading, sections, footer = post
+    assert (key, league_id) == ("2026/13/100", "100")
+    [caption] = notifications.render_parts(heading, sections, footer)
+    assert caption == (
+        "NCAA 180 Postseason · Week 13 · SEC\n\n"
+        "Playoff · First Round\n#1 Team A & @user1 vs. #2 Team B & @user2\n\n"
+        "Bowls\nCitrus Bowl: Team C & @user1 vs. Team D & @user2\n\n"
+        "NIT · Opening Groups\nGroup D: Team E & @user1 · Team F & @user2\n\n"
+        "Good luck!\nLast playoff at-large in: example"
+    )
+    [bowl_post] = list(notifications.matchup_posts(
+        rows[2:4], "2026", "13", {"100": "SEC"}, lambda *_: "",
+        cut_line="Last playoff at-large in: example",
+    ))
+    assert bowl_post[-1] == "Good luck!"
+
+
+def test_splits_at_section_boundary_with_numbering_and_one_footer():
+    heading = "Week 13"
+    sections = ["Playoff\n" + "A" * 30, "Bowls\n" + "B" * 30, "NIT\n" + "C" * 30]
+    parts = notifications.render_parts(heading, sections, "Good luck!", limit=100)
+    assert parts == [
+        f"{heading} · 1/2\n\n{sections[0]}\n\n{sections[1]}",
+        f"{heading} · 2/2\n\n{sections[2]}\n\nGood luck!",
+    ]
+    assert all(len(part) <= 100 for part in parts)
+
+
+def test_release_clears_hold_before_sending_on_a_tuesday(tmp_path, monkeypatch):
+    code = notifications.hold_code("2026", 13)
+    key, calls = _wednesday_setup(tmp_path, monkeypatch, 13, ["--release", code])
+    monkeypatch.setattr(notifications, "datetime", None)
+    notifications.HOLDS.write_text(json.dumps({"2026/13": {"held": True}, "2026/14": {}}))
+    def save(records, message, path=None):
+        calls.append(message)
+        if path == notifications.HOLDS:
+            assert records == {"2026/14": {}}
+    monkeypatch.setattr(notifications, "save_state", save)
+    notifications.main()
+    assert calls == [
+        "Release Sleeper postseason posts for 2026/13",
+        f"Reserve Sleeper matchup post {key}", "send", f"Confirm Sleeper matchup post {key}",
+    ]
+
+
+@pytest.mark.parametrize("ledger_key", ["2026/13/100", "2026/13/old-game/100"])
+def test_existing_league_entry_prevents_duplicate_send(tmp_path, monkeypatch, capsys, ledger_key):
+    _, calls = _wednesday_setup(tmp_path, monkeypatch, 13, ["--scheduled"])
+    notifications.LEDGER.write_text(json.dumps({ledger_key: {"status": "sent"}}))
+    notifications.main()
+    assert calls == []
+    assert ("legacy matchup ledger entry" in capsys.readouterr().out) == ("old-game" in ledger_key)
+
+
+def test_wrong_week_release_keeps_hold_and_sends_nothing(tmp_path, monkeypatch):
+    _, calls = _wednesday_setup(tmp_path, monkeypatch, 13, [
+        "--release", notifications.hold_code("2026", 14),
+    ])
+    notifications.HOLDS.write_text(json.dumps({"2026/13": {"held": True}}))
+    with pytest.raises(SystemExit, match="release code is not for the current week"):
+        notifications.main()
+    assert json.loads(notifications.HOLDS.read_text()) == {"2026/13": {"held": True}}
+    assert calls == []
+
+
+def test_multipart_retry_preserves_confirmed_parts_and_client_keys(tmp_path, monkeypatch):
+    key, _ = _wednesday_setup(tmp_path, monkeypatch, 13, ["--scheduled"])
+    parts = [{"caption": f"Part {index}"} for index in range(1, 4)]
+    monkeypatch.setattr(notifications, "render_parts", lambda *_: [part["caption"] for part in parts])
+    attempts = []
+
+    def save(records, message):
+        notifications.LEDGER.write_text(json.dumps(records))
+
+    def send(part_key, league, caption, token):
+        attempts.append(part_key)
+        if part_key.endswith("/part-2"):
+            raise OSError("delivery uncertain")
+        return "123"
+
+    monkeypatch.setattr(notifications, "save_state", save)
+    monkeypatch.setattr(notifications, "send_post", send)
+    with pytest.raises(SystemExit, match="deliveries need review"):
+        notifications.main()
+
+    assert attempts == [f"{key}/part-{index}" for index in range(1, 4)]
+    record = json.loads(notifications.LEDGER.read_text())[key]
+    assert [part["status"] for part in record["parts"]] == ["sent", "pending", "sent"]
+
+    monkeypatch.setenv("SLEEPER_SESSION_TOKEN", "test-token")
+    notifications.main()
+    assert len(attempts) == 3
