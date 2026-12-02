@@ -312,11 +312,11 @@ def _card_manifest(root, year, week, entries):
         (root / f"{card}.png").touch()
 
 
-def test_card_selection_by_week_league_and_nit_part(tmp_path, monkeypatch):
-    monkeypatch.setattr(notifications.cards, "INCLUDE_ROAD_TO_THE_TITLE", True)
+def test_card_selection_by_week_league_and_nit_part(tmp_path):
     playoff = tmp_path / "playoff/2026"
     published = tmp_path / "2026"
     _card_manifest(playoff, 2026, 13, [
+        ("playoff-field", [13], ["100", "200"]),
         ("road-to-the-title", [13, 14, 15, 16, 17], ["100", "200"]),
         ("quad-peach", [13, 14], ["100"]),
     ])
@@ -330,24 +330,27 @@ def test_card_selection_by_week_league_and_nit_part(tmp_path, monkeypatch):
     photos, issues = notifications.cards.select(2026, 13, names, [], "First Round", tmp_path)
     assert not issues
     assert [photo[0] for photo in photos["100"]] == [
-        "road-to-the-title", "quad-peach", "bowls-opening", "nit-opening-groups-1",
+        "playoff-field", "quad-peach", "bowls-opening", "nit-opening-groups-1",
     ]
     assert [photo[0] for photo in photos["200"]] == [
-        "road-to-the-title", "bowls-opening", "nit-opening-groups-2",
+        "playoff-field", "bowls-opening", "nit-opening-groups-2",
     ]
     assert photos["100"][1][2] == "Peach Quad · First Round · Week 13"
+
+    photos, issues = notifications.cards.select(
+        2026, 13, names, [], "First Round", tmp_path, all_bowl_weeks=True,
+    )
+    assert not issues
+    assert [photo[0] for photo in photos["200"]] == [
+        "playoff-field", "bowls-opening", "bowls-premier", "nit-opening-groups-2",
+    ]
+    assert photos["200"][2][2] == "bowls-premier · Week 15"
 
     for directory in (playoff, published):
         manifest = directory / "cards.json"
         data = json.loads(manifest.read_text())
         data["rendered_week"] = 15
         manifest.write_text(json.dumps(data))
-    photos, issues = notifications.cards.select(2026, 15, names, [], "Quarterfinals", tmp_path)
-    assert not issues
-    assert [photo[0] for photo in photos["100"]] == ["road-to-the-title"]
-    assert [photo[0] for photo in photos["200"]] == ["road-to-the-title", "bowls-premier"]
-
-    monkeypatch.setattr(notifications.cards, "INCLUDE_ROAD_TO_THE_TITLE", False)
     photos, issues = notifications.cards.select(2026, 15, names, [], "Quarterfinals", tmp_path)
     assert not issues
     assert "100" not in photos
@@ -439,3 +442,37 @@ def test_newly_published_nit_missing_from_an_existing_manifest_is_reported(tmp_p
     )
     assert [card[0] for card in photos["100"]] == ["bowls-opening"]
     assert issues == [f"{tmp_path}/2026/cards.json: no nit card for Week 13"]
+
+
+def test_initial_text_includes_four_bowl_weeks_only_for_participating_leagues():
+    rows = [
+        dict(Year="2026", Week=str(week), Round="Bowl", Status="Pending",
+             BowlName=f"Bowl {week}", GameID=f"bowl-{week}", LeagueID=league,
+             RosterID=str(week), Team=f"Team {league}", Stage="")
+        for week in (16, 13, 15, 14)
+        for league in ("100", "200" if week == 16 else "300")
+    ]
+    names = {"100": "ACC", "200": "Big Sky", "300": "SEC"}
+    posts = dict((post[1], post[3][0]) for post in notifications.matchup_posts(
+        rows, "2026", "13", names, lambda *_: "", all_bowl_weeks=True,
+    ))
+    assert posts["100"] == (
+        "Bowls\nWeek 13\nBowl 13: Team 100 vs. Team 300\n"
+        "Week 14\nBowl 14: Team 100 vs. Team 300\n"
+        "Week 15\nBowl 15: Team 100 vs. Team 300\n"
+        "Week 16\nBowl 16: Team 100 vs. Team 200"
+    )
+    assert posts["200"] == "Bowls\nWeek 16\nBowl 16: Team 100 vs. Team 200"
+    assert "Bowl 16" not in posts["300"]
+    later = list(notifications.matchup_posts(rows, "2026", "14", names, lambda *_: ""))
+    assert [post[1] for post in later] == ["100", "300"]
+    assert later[0][3] == ["Bowls\nBowl 14: Team 100 vs. Team 300"]
+
+
+def test_missing_full_field_keeps_quad_and_reports_skip(tmp_path):
+    _card_manifest(tmp_path / "playoff/2026", 2026, 13, [("quad-peach", [13, 14], ["100"])])
+    rows = [{"Year": "2026", "Week": "13", "Round": "Playoff"}]
+    photos, issues = notifications.cards.select(2026, 13, {"100": "ACC"}, rows,
+                                                 "First Round", tmp_path)
+    assert [card[0] for card in photos["100"]] == ["quad-peach"]
+    assert issues == [f"{tmp_path}/playoff/2026/cards.json: no playoff-field card for Week 13"]

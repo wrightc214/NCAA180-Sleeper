@@ -9,11 +9,11 @@ from discord_post import valid
 from sleeper_post import send
 
 ROOT = Path("reports/postseason")
-# Hold this card from Sleeper while its layout is being revised.
-INCLUDE_ROAD_TO_THE_TITLE = False
+FULL_FIELD = "playoff-field"
 
 
-def select(year, week, league_names, rows, playoff_stage, root=None, *, quad_weeks=(13, 14)):
+def select(year, week, league_names, rows, playoff_stage, root=None, *,
+           quad_weeks=(13, 14), all_bowl_weeks=False):
     """Return ordered photos per league and any files that cannot be sent."""
     root = root or ROOT
     photos = defaultdict(list)
@@ -21,8 +21,10 @@ def select(year, week, league_names, rows, playoff_stage, root=None, *, quad_wee
     playoff_dir = root / "playoff" / str(year)
     published_dir = root / str(year)
     events = {row["Round"] for row in rows if row["Year"] == str(year)
-              and (row["Round"] == "Playoff" or row["Week"] == str(week))}
-    playoff_expected = {"road-to-the-title"} if INCLUDE_ROAD_TO_THE_TITLE else set()
+              and (row["Round"] == "Playoff" or row["Week"] == str(week)
+                   or all_bowl_weeks and row["Round"] == "Bowl"
+                   and row["Week"].isdigit() and int(row["Week"]) >= week)}
+    playoff_expected = {FULL_FIELD} if week == quad_weeks[0] else set()
     if week in quad_weeks:
         playoff_expected.add("quad-")
     for directory, expected in (
@@ -37,13 +39,19 @@ def select(year, week, league_names, rows, playoff_stage, root=None, *, quad_wee
             if expected:
                 issues.add(f"{manifest}: missing or unreadable manifest")
             continue
-        current = [card for card in data.get("cards", []) if week in card["weeks"]]
+        current = [
+            card for card in data.get("cards", [])
+            if week in card["weeks"] or (all_bowl_weeks and card["id"].startswith("bowls-")
+                                         and any(game_week >= week for game_week in card["weeks"]))
+        ]
+        if directory == published_dir:
+            current.sort(key=lambda card: min(card["weeks"]))
         for prefix in expected:
             if not any(card["id"].startswith(prefix) for card in current):
                 issues.add(f"{manifest}: no {prefix.rstrip('-')} card for Week {week}")
         for card in current:
             card_id = card["id"]
-            if card_id == "road-to-the-title" and not INCLUDE_ROAD_TO_THE_TITLE:
+            if card_id == "road-to-the-title":
                 continue
             leagues = sorted(set(card["leagues"]) & league_names.keys())
             if not leagues:
@@ -56,19 +64,20 @@ def select(year, week, league_names, rows, playoff_stage, root=None, *, quad_wee
                 issues.add(f"{path.name}: missing")
                 continue
             if directory == playoff_dir:
-                title = "Road to the Title"
+                title = "Playoff Full Field"
                 if card_id.startswith("quad-"):
                     title = f"{card_id.removeprefix('quad-').title()} Quad"
                 if playoff_stage:
                     title += f" · {playoff_stage}"
             else:
                 title = card["title"]
+            caption_week = min(card["weeks"]) if card_id.startswith("bowls-") else week
             for league in leagues:
-                photos[league].append((card_id, path, f"{title} · Week {week}"))
+                photos[league].append((card_id, path, f"{title} · Week {caption_week}"))
 
     def order(photo):
         card_id = photo[0]
-        if card_id == "road-to-the-title":
+        if card_id == FULL_FIELD:
             return 0
         if card_id.startswith("quad-"):
             return 1

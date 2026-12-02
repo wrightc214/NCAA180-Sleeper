@@ -53,12 +53,14 @@ def playoff_cut_line(year, last_regular_week):
 
 
 def matchup_posts(rows, year, week, league_names, handle_for, *,
-                  playoff_rounds=(), cut_line=""):
+                  playoff_rounds=(), cut_line="", all_bowl_weeks=False):
     """Yield league keys, league IDs, and the ordered blocks of each combined post."""
     games = defaultdict(list)
     for row in rows:
-        if (row["Year"] == year and row["Week"] == week and row["GameID"]
-                and row["Round"] in EVENTS):
+        upcoming_bowl = (all_bowl_weeks and row["Round"] == "Bowl"
+                         and row["Week"].isdigit() and int(row["Week"]) >= int(week))
+        if (row["Year"] == year and (row["Week"] == week or upcoming_bowl)
+                and row["GameID"] and row["Round"] in EVENTS):
             games[row["GameID"]].append(row)
 
     by_league = defaultdict(lambda: defaultdict(list))
@@ -114,7 +116,16 @@ def matchup_posts(rows, year, week, league_names, handle_for, *,
                 title = "Bowls"
             elif first["Stage"]:
                 title = f"NIT · {first['Stage']}"
-            blocks.append("\n".join([title, *(line for _, line in sections[event])]))
+            games = sections[event]
+            if event == "Bowl" and all_bowl_weeks:
+                by_week = defaultdict(list)
+                for game, line in games:
+                    by_week[int(game["Week"])].append(line)
+                lines = [line for game_week, matchups in sorted(by_week.items())
+                         for line in [f"Week {game_week}", *matchups]]
+            else:
+                lines = [line for _, line in games]
+            blocks.append("\n".join([title, *lines]))
         # Omit the sign-off only for a Playoff-only post.
         footer = "" if set(sections) == {"Playoff"} else "Good luck!"
         if cut_line and "Playoff" in sections:
@@ -288,22 +299,24 @@ def main():
 
     rows = postseason.read_season().to_dict("records")
     playoff = config["postseason"]["playoff"]
+    first_week = int(playoff["first_week"])
+    all_bowl_weeks = week == first_week
     cut_line = ""
-    if week == int(playoff["first_week"]) and any(
+    if all_bowl_weeks and any(
         row["Year"] == year and row["Week"] == str(week)
         and row["Round"] == "Playoff" and row["Status"] == "Pending" for row in rows
     ):
         cut_line = playoff_cut_line(year, config["schedule"]["last_regular_week"])
     posts = list(matchup_posts(
         rows, year, str(week), league_names, handle_for,
-        playoff_rounds=playoff.get("rounds", ()), cut_line=cut_line,
+        playoff_rounds=playoff.get("rounds", ()), cut_line=cut_line, all_bowl_weeks=all_bowl_weeks,
     ))
     rounds = playoff.get("rounds", ())
-    stage_index = week - int(playoff["first_week"])
+    stage_index = week - first_week
     stage = rounds[stage_index] if 0 <= stage_index < len(rounds) else ""
     photos, issues = cards.select(
         year, week, league_names, rows, stage,
-        quad_weeks=(int(playoff["first_week"]), int(playoff["first_week"]) + 1),
+        quad_weeks=(first_week, first_week + 1), all_bowl_weeks=all_bowl_weeks,
     )
 
     # A card can be relevant to a conference with no matchup of its own this week.
