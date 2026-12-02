@@ -144,7 +144,7 @@ def test_cut_line_is_only_on_initial_playoff_posts(tmp_path, monkeypatch, capsys
     monkeypatch.setattr(sys, "argv", ["sleeper_postseason_matchups.py"])
     monkeypatch.setattr(notifications.week_gate, "state", lambda: ("2026", week, "postseason"))
     monkeypatch.setattr(notifications.league_config, "cfg", lambda: {
-        "schedule": {"postseason_start_week": 13, "postseason_end_week": 17},
+        "schedule": {"postseason_start_week": 13, "postseason_end_week": 17, "last_regular_week": 11},
         "postseason": {
             "playoff": {"first_week": 13}, "bowls": {"tiers": [{"week": 13}]},
             "nit": {"group_stage_1": {"week": 13}},
@@ -170,7 +170,7 @@ def test_cut_line_is_only_on_initial_playoff_posts(tmp_path, monkeypatch, capsys
     notifications.main()
     output = capsys.readouterr().out
     assert "Auburn vs. Clemson" in output
-    assert ("Last playoff at-large in: 8–4, 1,642.3 pts. Think there's an error? Let us know." in output) == expected
+    assert ("Last playoff at-large in: 8–4, 1,642.3 pts through Week 11. Think there's an error? Let us know." in output) == expected
 
 
 def test_nit_opening_group_includes_all_managers_in_their_home_leagues():

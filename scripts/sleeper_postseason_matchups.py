@@ -36,7 +36,7 @@ def fetch_json(url):
         return json.load(response)
 
 
-def playoff_cut_line(year):
+def playoff_cut_line(year, last_regular_week):
     with open(postseason.FIELD_FILE, encoding="utf-8-sig", newline="") as source:
         selected = [row for row in csv.DictReader(source)
                     if row["Year"] == year and row["BidType"] == "At-Large"]
@@ -44,8 +44,10 @@ def playoff_cut_line(year):
         return ""
     # The published field preserves selection order, including a resolved cut-line tie.
     last = selected[-1]
+    # "through Week N": the Sleeper app also counts the CCG week, which selection ignores.
     return (f"Last playoff at-large in: {int(last['Wins'])}–{int(last['Losses'])}, "
-            f"{float(last['PointsFor']):,.1f} pts. Think there's an error? Let us know.")
+            f"{float(last['PointsFor']):,.1f} pts through Week {int(last_regular_week)}. "
+            "Think there's an error? Let us know.")
 
 
 def matchup_posts(rows, year, week, league_names, handle_for, *,
@@ -283,7 +285,7 @@ def main():
         row["Year"] == year and row["Week"] == str(week)
         and row["Round"] == "Playoff" and row["Status"] == "Pending" for row in rows
     ):
-        cut_line = playoff_cut_line(year)
+        cut_line = playoff_cut_line(year, config["schedule"]["last_regular_week"])
     posts = list(matchup_posts(
         rows, year, str(week), league_names, handle_for,
         playoff_rounds=playoff.get("rounds", ()), cut_line=cut_line,
