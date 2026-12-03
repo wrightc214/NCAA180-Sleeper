@@ -2,6 +2,7 @@
 import argparse
 import copy
 import sys
+import tempfile
 from pathlib import Path
 
 import pandas as pd
@@ -71,34 +72,31 @@ def main():
         week = first_week + completed - 1
         stages.append((label, mock_rows(year, rows, completed), week))
 
-    # The native app exports read the generated postseason page, so make that page
-    # from the same simulated results as each review card set. Restore all source
-    # data and generated pages after the preview to keep this check read-only.
-    post_path = ROOT / "data" / "Postseason_Season.csv"
-    report_paths = [ROOT / "reports" / "postseason.html",
-                    ROOT / "reports" / f"postseason-{year}.html"]
-    original_post = post_path.read_bytes()
-    original_reports = {path: path.read_bytes() for path in report_paths if path.exists()}
-    try:
-        for label, source_rows, week in stages:
-            if week > first_week:
-                passthrough = [r for r in rows if r["Round"] not in {"CCG", "Playoff"}]
-                matching_rows = passthrough + [dict(r) for r in source_rows]
-                pd.DataFrame(matching_rows, columns=post.columns).to_csv(post_path, index=False)
-                page = postseason_page.build_season(year, [year])
-                for path in report_paths:
-                    path.write_text(page, encoding="utf-8")
+    # Native app exports use the real bracket page renderer, but receive an
+    # isolated page built from each simulated result set. The source CSVs stay
+    # read-only throughout preview generation.
+    for label, source_rows, week in stages:
+        app_page_path = None
+        if week > first_week:
+            passthrough = [r for r in rows if r["Round"] not in {"CCG", "Playoff"}]
+            matching_rows = passthrough + [dict(r) for r in source_rows]
+            app_games = postseason_page.season_games(year, matching_rows)
+            app_page = postseason_page.build_season(year, [year], games=app_games)
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", prefix=".postseason-preview-",
+                suffix=".html", dir=ROOT / "reports", delete=False,
+            ) as temp_page:
+                temp_page.write(app_page)
+                app_page_path = Path(temp_page.name)
+        try:
             model = cards.build_model(year, week, source_rows, regular, colors, handles)
-            paths = cards.render(model, out_dir=args.out / label)
+            paths = cards.render(model, out_dir=args.out / label, app_page_path=app_page_path)
             total = sum(path.stat().st_size for path in paths)
             print(f"{label}: {len(paths)} PNGs, {total:,} bytes total")
-    finally:
-        post_path.write_bytes(original_post)
-        for path in report_paths:
-            if path in original_reports:
-                path.write_bytes(original_reports[path])
-            else:
-                path.unlink(missing_ok=True)
+        finally:
+            if app_page_path is not None:
+                app_page_path.unlink(missing_ok=True)
+
 
 
 if __name__ == "__main__":

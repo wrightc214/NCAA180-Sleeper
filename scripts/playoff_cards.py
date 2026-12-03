@@ -395,13 +395,13 @@ def app_export_manifest(model, league_rows):
     return {"year": model["year"], "rendered_week": week, "cards": cards}
 
 
-def render_app_exports(model, out_dir, manifest):
+def render_app_exports(model, out_dir, manifest, *, page_path=None):
     """Render the same native bracket templates used by the app's Save image menu."""
     from playwright.sync_api import sync_playwright
 
     if not manifest["cards"]:
         return []
-    page_path = ROOT / "reports" / f"postseason-{model['year']}.html"
+    page_path = Path(page_path or ROOT / "reports" / f"postseason-{model['year']}.html")
     if not page_path.is_file():
         raise FileNotFoundError(f"App postseason page is missing: {page_path}")
     app_dir = out_dir / "app"
@@ -470,7 +470,7 @@ def render_app_exports(model, out_dir, manifest):
     return [out_dir / card["png"] for card in manifest["cards"]]
 
 
-def render(model, out_dir=None):
+def render(model, out_dir=None, *, app_page_path=None):
     """Render stable PNG outputs with Playwright; temporary HTML is removed even on failure."""
     from playwright.sync_api import sync_playwright
 
@@ -515,7 +515,7 @@ def render(model, out_dir=None):
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"{manifest_path}: delivery map for {len(manifest['cards'])} cards")
     app_manifest = app_export_manifest(model, league_rows)
-    app_paths = render_app_exports(model, out_dir, app_manifest)
+    app_paths = render_app_exports(model, out_dir, app_manifest, page_path=app_page_path)
     return [out_dir / f"{slug}.png" for slug, _, _ in jobs] + app_paths
 
 

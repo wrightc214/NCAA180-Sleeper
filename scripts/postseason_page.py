@@ -95,8 +95,8 @@ def history_games(year):
     return out
 
 
-def season_games(year):
-    s = ps.read_season(ps.SEASON_FILE)
+def season_games(year, rows=None):
+    s = ps.read_season(ps.SEASON_FILE) if rows is None else pd.DataFrame(rows)
     s = s[s["Year"].astype(str) == str(year)]
     out = []
     for gid, g in s.groupby("GameID", sort=False):
@@ -308,8 +308,8 @@ def section(title, sub, body, sid):
     return f'<section class="card" id="{sid}"><h2>{e(title)} <small>{e(sub)}</small></h2>{body}</section>'
 
 
-def build_season(year, years):
-    G = games_for(year)
+def build_season(year, years, *, games=None):
+    G = games_for(year) if games is None else games
     T = trophy_index(year)
     col = colors()
     short = {v: k for k, v in ps.league_short().items()}
