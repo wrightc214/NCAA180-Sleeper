@@ -2,6 +2,7 @@
 import argparse
 import copy
 import sys
+import tempfile
 from pathlib import Path
 
 import pandas as pd
@@ -11,6 +12,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import league_config as lcfg  # noqa: E402
 import playoff_cards as cards  # noqa: E402
+import postseason_page  # noqa: E402
 
 
 def mock_rows(year, published_rows, completed_through):
@@ -69,11 +71,32 @@ def main():
     for label, completed in (("sweet16", 2), ("elite8", 3), ("semifinals", 4), ("champion", 5)):
         week = first_week + completed - 1
         stages.append((label, mock_rows(year, rows, completed), week))
+
+    # Native app exports use the real bracket page renderer, but receive an
+    # isolated page built from each simulated result set. The source CSVs stay
+    # read-only throughout preview generation.
     for label, source_rows, week in stages:
-        model = cards.build_model(year, week, source_rows, regular, colors, handles)
-        paths = cards.render(model, out_dir=args.out / label)
-        total = sum(path.stat().st_size for path in paths)
-        print(f"{label}: {len(paths)} PNGs, {total:,} bytes total")
+        app_page_path = None
+        if week > first_week:
+            passthrough = [r for r in rows if r["Round"] not in {"CCG", "Playoff"}]
+            matching_rows = passthrough + [dict(r) for r in source_rows]
+            app_games = postseason_page.season_games(year, matching_rows)
+            app_page = postseason_page.build_season(year, [year], games=app_games)
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", prefix=".postseason-preview-",
+                suffix=".html", dir=ROOT / "reports", delete=False,
+            ) as temp_page:
+                temp_page.write(app_page)
+                app_page_path = Path(temp_page.name)
+        try:
+            model = cards.build_model(year, week, source_rows, regular, colors, handles)
+            paths = cards.render(model, out_dir=args.out / label, app_page_path=app_page_path)
+            total = sum(path.stat().st_size for path in paths)
+            print(f"{label}: {len(paths)} PNGs, {total:,} bytes total")
+        finally:
+            if app_page_path is not None:
+                app_page_path.unlink(missing_ok=True)
+
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import league_config as lcfg
 import playoff_cards as cards
+import postseason_page
 from playoff_bracket import bracket_order
 
 
@@ -55,6 +56,34 @@ def input_data(final_through=0, week=13):
     handles = {(league_id(seed), str(seed)): f"user_{seed}" for seed in range(1, 33)}
     return cards.build_model(2026, week, postseason, regular, colors, handles,
                              team_logo=lambda team, background: f"logo/{team}.png")
+
+
+def test_postseason_bracket_records_include_only_played_ccg_and_playoff_games(tmp_path, monkeypatch):
+    monkeypatch.setattr(postseason_page.ps, "current_season", lambda: 2026)
+    standings = tmp_path / "standings.csv"
+    standings.write_text(
+        "Year,LeagueID,RosterID,Wins,Losses,Ties\n"
+        "2026,1001,1,10,1,0\n"
+        "2026,1002,2,9,2,0\n",
+        encoding="utf-8",
+    )
+    games = [{
+        "event": "CCG", "final": True,
+        "teams": [
+            {"LeagueID": "1001", "RosterID": "1", "Win": True},
+        ],
+    }, {
+        "event": "Playoff", "final": False,
+        "teams": [{"LeagueID": "1002", "RosterID": "2", "Win": False}],
+    }]
+    records = postseason_page.bracket_record_map(2026, games, standings)
+    assert records[("1001", "1")] == {"wins": 11, "losses": 1, "ties": 0}
+    assert records[("1002", "2")] == {"wins": 9, "losses": 2, "ties": 0}
+
+    games[1] = {"event": "Playoff", "final": True,
+                "teams": [{"LeagueID": "1002", "RosterID": "2", "Win": True}]}
+    records = postseason_page.bracket_record_map(2026, games, standings)
+    assert records[("1002", "2")] == {"wins": 10, "losses": 2, "ties": 0}
 
 
 def test_2026_and_2027_quarter_bowls_and_semifinal_pairing():
@@ -225,6 +254,21 @@ def test_light_primary_uses_dark_team_palette_text():
 
 def test_unpublished_field_does_not_render_a_draft_card():
     assert cards.build_model(2026, 13, [], [], [], {}) is None
+
+
+def test_app_export_manifest_uses_quad_then_elite_8_exports():
+    leagues = [{"Year": "2026", "LeagueID": str(1000 + i)} for i in range(15)]
+    week14 = cards.app_export_manifest(input_data(week=14), leagues)
+    assert week14["rendered_week"] == 14
+    assert len(week14["cards"]) == 4
+    assert all(card["png"].startswith("app/quad-") and card["weeks"] == [14]
+               for card in week14["cards"])
+
+    week15 = cards.app_export_manifest(input_data(week=15), leagues)
+    assert week15["cards"] == [{
+        "id": "e8", "png": "app/elite-8-and-beyond.png", "title": "Elite 8 & Beyond",
+        "weeks": [15], "leagues": [str(1000 + i) for i in range(15)],
+    }]
 
 
 def test_partial_published_rounds_keep_quadrant_game_numbers():

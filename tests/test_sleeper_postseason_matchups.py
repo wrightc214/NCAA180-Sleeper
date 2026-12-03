@@ -314,6 +314,48 @@ def _card_manifest(root, year, week, entries):
         (root / f"{card}.png").touch()
 
 
+def _app_card_manifest(root, year, week, entries):
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "app-cards.json").write_text(json.dumps({
+        "year": year, "rendered_week": week, "cards": [
+            {"id": card, "png": f"app/{card}.png",
+             "title": "Elite 8 & Beyond" if card == "e8" else card.removeprefix("quad-").title(),
+             "weeks": [week], "leagues": leagues}
+            for card, leagues in entries
+        ],
+    }))
+    (root / "app").mkdir(exist_ok=True)
+    for card, _ in entries:
+        (root / "app" / f"{card}.png").touch()
+
+
+def test_app_bracket_exports_are_selected_by_stage_and_preflighted(tmp_path):
+    playoff = tmp_path / "playoff/2026"
+    names = {"100": "SEC", "200": "ACC"}
+    rows = [{"Year": "2026", "Round": "Playoff", "Week": "13"}]
+    _app_card_manifest(playoff, 2026, 14, [("quad-peach", ["100"])])
+    photos, issues = notifications.cards.select(2026, 14, names, rows, "Sweet 16", tmp_path)
+    assert not issues
+    assert [photo[0] for photo in photos["100"]] == ["quad-peach"]
+    assert photos["100"][0][2] == "Peach Quad · Sweet 16 · Week 14"
+    assert "200" not in photos
+
+    _app_card_manifest(playoff, 2026, 15, [("e8", ["100", "200"])])
+    photos, issues = notifications.cards.select(2026, 15, names, rows, "Elite 8", tmp_path)
+    assert not issues
+    assert {league: [photo[0] for photo in items] for league, items in photos.items()} == {
+        "100": ["e8"], "200": ["e8"],
+    }
+    assert photos["100"][0][0] == "e8"  # internal routing key remains stable
+    assert photos["100"][0][2] == "Elite 8 & Beyond · Week 15"
+    assert "e8" not in photos["100"][0][2]
+
+    (playoff / "app" / "e8.png").unlink()
+    photos, issues = notifications.cards.select(2026, 15, names, rows, "Elite 8", tmp_path)
+    assert not photos
+    assert issues == ["app export: e8.png: missing"]
+
+
 def test_card_selection_by_week_league_and_nit_part(tmp_path):
     playoff = tmp_path / "playoff/2026"
     published = tmp_path / "2026"
@@ -348,6 +390,7 @@ def test_card_selection_by_week_league_and_nit_part(tmp_path):
     ]
     assert photos["200"][2][2] == "bowls-premier · Week 15"
 
+    _app_card_manifest(playoff, 2026, 15, [("e8", ["100", "200"])])
     for directory in (playoff, published):
         manifest = directory / "cards.json"
         data = json.loads(manifest.read_text())
@@ -355,8 +398,8 @@ def test_card_selection_by_week_league_and_nit_part(tmp_path):
         manifest.write_text(json.dumps(data))
     photos, issues = notifications.cards.select(2026, 15, names, [], "Quarterfinals", tmp_path)
     assert not issues
-    assert "100" not in photos
-    assert [photo[0] for photo in photos["200"]] == ["bowls-premier"]
+    assert [photo[0] for photo in photos["100"]] == ["e8"]
+    assert [photo[0] for photo in photos["200"]] == ["e8", "bowls-premier"]
 
 
 def test_held_release_sends_text_then_photos_once(tmp_path, monkeypatch):
@@ -392,20 +435,23 @@ def test_held_release_sends_text_then_photos_once(tmp_path, monkeypatch):
     assert calls == ["send", "quad-peach"]
 
 
-def test_stale_and_missing_photos_are_reported_without_blocking_text(tmp_path, monkeypatch):
+def test_stale_app_export_blocks_postseason_delivery(tmp_path, monkeypatch):
     _, calls = _wednesday_setup(tmp_path, monkeypatch, 14, ["--scheduled"])
     playoff = Path("reports/postseason/playoff/2026")
-    _card_manifest(playoff, 2026, 12, [("quad-peach", [14], ["100"])])
+    _app_card_manifest(playoff, 2026, 12, [("quad-peach", ["100"])])
+    manifest = json.loads((playoff / "app-cards.json").read_text())
+    manifest["cards"][0]["weeks"] = [14]
+    (playoff / "app-cards.json").write_text(json.dumps(manifest))
     published = Path("reports/postseason/2026")
     _card_manifest(published, 2026, 14, [("bowls-opening", [14], ["100"])])
     (published / "bowls-opening.png").unlink()
-    reported = []
-    monkeypatch.setattr(notifications.cards, "report_issues",
-                        lambda year, week, issues: reported.extend(issues))
     monkeypatch.setattr(notifications.cards, "send", lambda *a, **kw: pytest.fail("sent invalid photo"))
-    notifications.main()
-    assert "send" in calls
-    assert reported == ["bowls-opening.png: missing", "quad-peach.png: stale (rendered Week 12)"]
+    with pytest.raises(SystemExit) as error:
+        notifications.main()
+    assert "Postseason delivery blocked by app bracket export validation" in str(error.value)
+    assert "stale (rendered Week 12)" in str(error.value)
+    assert "bowls-opening.png: missing" in str(error.value)
+    assert calls == []
 
 
 def test_smoke_replay_routes_text_and_all_photos_only_to_test_league(tmp_path, monkeypatch):

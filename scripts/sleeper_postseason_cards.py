@@ -24,20 +24,30 @@ def select(year, week, league_names, rows, playoff_stage, root=None, *,
               and (row["Round"] == "Playoff" or row["Week"] == str(week)
                    or all_bowl_weeks and row["Round"] == "Bowl"
                    and row["Week"].isdigit() and int(row["Week"]) >= week)}
-    playoff_expected = {FULL_FIELD} if week == quad_weeks[0] else set()
-    if week in quad_weeks:
-        playoff_expected.add("quad-")
+    if week == quad_weeks[0]:
+        playoff_expected = {FULL_FIELD, "quad-"}
+        app_exports = False
+    elif week == quad_weeks[1]:
+        playoff_expected = {"quad-"}
+        app_exports = True
+    elif week > quad_weeks[1]:
+        playoff_expected = {"e8"}
+        app_exports = True
+    else:
+        playoff_expected = set()
+        app_exports = False
     for directory, expected in (
         (playoff_dir, playoff_expected if "Playoff" in events else set()),
         (published_dir, {prefix for event, prefix in (("Bowl", "bowls-"), ("NIT", "nit-"))
                          if event in events}),
     ):
-        manifest = directory / "cards.json"
+        manifest = directory / ("app-cards.json" if directory == playoff_dir and app_exports else "cards.json")
         try:
             data = json.loads(manifest.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             if expected:
-                issues.add(f"{manifest}: missing or unreadable manifest")
+                prefix = "app export: " if directory == playoff_dir and app_exports else ""
+                issues.add(f"{prefix}{manifest}: missing or unreadable manifest")
             continue
         current = [
             card for card in data.get("cards", [])
@@ -47,8 +57,11 @@ def select(year, week, league_names, rows, playoff_stage, root=None, *,
         if directory == published_dir:
             current.sort(key=lambda card: min(card["weeks"]))
         for prefix in expected:
-            if not any(card["id"].startswith(prefix) for card in current):
-                issues.add(f"{manifest}: no {prefix.rstrip('-')} card for Week {week}")
+            if not any(card["id"] == prefix if prefix == "e8" else card["id"].startswith(prefix)
+                       for card in current):
+                label = "Elite 8 & Beyond" if prefix == "e8" else prefix.rstrip("-")
+                prefix = "app export: " if directory == playoff_dir and app_exports else ""
+                issues.add(f"{prefix}{manifest}: no {label} card for Week {week}")
         for card in current:
             card_id = card["id"]
             if card_id == "road-to-the-title":
@@ -58,16 +71,20 @@ def select(year, week, league_names, rows, playoff_stage, root=None, *,
                 continue
             path = directory / card["png"]
             if data.get("rendered_week") != week or str(data.get("year")) != str(year):
-                issues.add(f"{path.name}: stale (rendered Week {data.get('rendered_week')})")
+                prefix = "app export: " if directory == playoff_dir and app_exports else ""
+                issues.add(f"{prefix}{path.name}: stale (rendered Week {data.get('rendered_week')})")
                 continue
             if not path.is_file():
-                issues.add(f"{path.name}: missing")
+                prefix = "app export: " if directory == playoff_dir and app_exports else ""
+                issues.add(f"{prefix}{path.name}: missing")
                 continue
             if directory == playoff_dir:
                 title = "Playoff Full Field"
                 if card_id.startswith("quad-"):
                     title = f"{card_id.removeprefix('quad-').title()} Quad"
-                if playoff_stage:
+                elif card_id == "e8":
+                    title = (card.get("title") or "Elite 8 & Beyond")
+                if playoff_stage and card_id != "e8":
                     title += f" · {playoff_stage}"
             else:
                 title = card["title"]
@@ -79,7 +96,7 @@ def select(year, week, league_names, rows, playoff_stage, root=None, *,
         card_id = photo[0]
         if card_id == FULL_FIELD:
             return 0
-        if card_id.startswith("quad-"):
+        if card_id.startswith("quad-") or card_id == "e8":
             return 1
         return 2 if card_id.startswith("bowls-") else 3
 

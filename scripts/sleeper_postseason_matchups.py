@@ -322,8 +322,10 @@ def main():
         year, week, league_names, rows, stage,
         quad_weeks=(first_week, first_week + 1), all_bowl_weeks=all_bowl_weeks,
     )
-    if publish and week == first_week and issues:
-        raise SystemExit("Postseason release blocked by card validation:\n" + "\n".join(issues))
+    app_export_issues = [issue for issue in issues if issue.startswith("app export:")]
+    if publish and ((week == first_week and issues) or app_export_issues):
+        reason = "app bracket export validation" if app_export_issues else "card validation"
+        raise SystemExit("Postseason delivery blocked by " + reason + ":\n" + "\n".join(issues))
 
     # A card can be relevant to a conference with no matchup of its own this week.
     paired = {league_id for _, league_id, *_ in posts}
