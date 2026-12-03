@@ -4,6 +4,7 @@ The renderer reads only the published playoff rows in Postseason_Season.csv. It 
 creates or changes a field, a seed, a pairing, or a result.
 """
 import argparse
+import base64
 from concurrent.futures import ThreadPoolExecutor
 import csv
 import json
@@ -371,6 +372,104 @@ def _template(name, data):
     return raw.replace("__PLAYOFF_CARD_DATA__", payload)
 
 
+
+
+def app_export_manifest(model, league_rows):
+    """Delivery map for the app's native bracket exports after the field announcement."""
+    first = int(lcfg.cfg()["postseason"]["playoff"]["first_week"])
+    week = int(model["week"])
+    all_leagues = sorted({str(r["LeagueID"]) for r in league_rows
+                          if str(r.get("Year")) == str(model["year"])
+                          and str(r.get("LeagueID", "")).isdigit()})
+    cards = []
+    if week == first + 1:
+        for quad in model["quads"]:
+            league_ids = sorted({str(side["league_id"]) for game in quad["first"] for side in game["sides"]
+                                 if str(side.get("league_id", "")).isdigit()})
+            slug_name = quad["name"].lower().replace(" ", "-")
+            cards.append({"id": f"quad-{slug_name}", "png": f"app/quad-{slug_name}.png",
+                          "title": quad["name"], "weeks": [week], "leagues": league_ids})
+    elif week >= first + 2:
+        cards.append({"id": "e8", "png": "app/elite-8-and-beyond.png",
+                      "title": "Elite 8 & Beyond", "weeks": [week], "leagues": all_leagues})
+    return {"year": model["year"], "rendered_week": week, "cards": cards}
+
+
+def render_app_exports(model, out_dir, manifest):
+    """Render the same native bracket templates used by the app's Save image menu."""
+    from playwright.sync_api import sync_playwright
+
+    if not manifest["cards"]:
+        return []
+    page_path = ROOT / "reports" / f"postseason-{model['year']}.html"
+    if not page_path.is_file():
+        raise FileNotFoundError(f"App postseason page is missing: {page_path}")
+    app_dir = out_dir / "app"
+    app_dir.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(color_scheme="dark")
+        try:
+            page.goto(page_path.resolve().as_uri(), wait_until="load")
+            page.wait_for_function(
+                "document.querySelector('.bk')?.bkSave && window.NCAASnap", timeout=10000,
+            )
+            page.evaluate("document.fonts.ready")
+            keys = page.locator(".bk-xs template.bk-x").evaluate_all(
+                "(nodes) => nodes.map(node => node.dataset.key)"
+            )
+            for card in manifest["cards"]:
+                if card["id"].startswith("quad-"):
+                    slugs = [q["name"].lower().replace(" ", "-") for q in model["quads"]]
+                    key = f"quad-{slugs.index(card['id'].removeprefix('quad-'))}"
+                else:
+                    key = "e8"
+                if key not in keys:
+                    raise ValueError(f"Native app export template is missing: {key}")
+                if key == "e8":
+                    note = page.locator(f'template.bk-x[data-key="{key}"]').get_attribute("data-note")
+                    if note:
+                        raise ValueError(f"Native app export is not ready: {note}")
+
+                captured = page.evaluate("""async key => {
+                  const root = document.querySelector('.bk');
+                  const original = window.NCAASnap.save;
+                  let result;
+                  window.NCAASnap.save = async opts => {
+                    const blob = await window.NCAASnap.render(
+                      opts.html, opts.footer, window.NCAASnap.labels(opts.stamp, opts.whatif),
+                      opts.width || 400, opts.scale || 2
+                    );
+                    const data = await new Promise((resolve, reject) => {
+                      const reader = new FileReader();
+                      reader.onload = () => resolve(reader.result);
+                      reader.onerror = reject;
+                      reader.readAsDataURL(blob);
+                    });
+                    result = {name: opts.name, data};
+                  };
+                  try { await root.bkSave(key, 2); }
+                  finally { window.NCAASnap.save = original; }
+                  if (!result?.data?.startsWith('data:image/png;base64,')) {
+                    throw new Error('App export did not produce a PNG: ' + key);
+                  }
+                  return result;
+                }""", key)
+                data = captured["data"].split(",", 1)[1]
+                path = out_dir / card["png"]
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(base64.b64decode(data, validate=True))
+                if path.stat().st_size == 0:
+                    raise ValueError(f"Native app export is empty: {path}")
+                print(f"{path}: {path.stat().st_size:,} bytes")
+        finally:
+            browser.close()
+    manifest_path = out_dir / "app-cards.json"
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"{manifest_path}: app export delivery map for {len(manifest['cards'])} card(s)")
+    return [out_dir / card["png"] for card in manifest["cards"]]
+
+
 def render(model, out_dir=None):
     """Render stable PNG outputs with Playwright; temporary HTML is removed even on failure."""
     from playwright.sync_api import sync_playwright
@@ -415,7 +514,9 @@ def render(model, out_dir=None):
     manifest_path = out_dir / "cards.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"{manifest_path}: delivery map for {len(manifest['cards'])} cards")
-    return [out_dir / f"{slug}.png" for slug, _, _ in jobs]
+    app_manifest = app_export_manifest(model, league_rows)
+    app_paths = render_app_exports(model, out_dir, app_manifest)
+    return [out_dir / f"{slug}.png" for slug, _, _ in jobs] + app_paths
 
 
 def build(year, week, *, postseason_path=POSTSEASON, standings_path=STANDINGS,

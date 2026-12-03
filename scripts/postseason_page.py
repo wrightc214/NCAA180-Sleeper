@@ -36,6 +36,7 @@ from poll_page import colors, logo  # noqa: E402
 from site_common import logo_html, menu_html, page_head  # noqa: E402
 
 HIST = "data/Postseason_Historic.csv"
+STANDINGS = "data/Standings_Season.csv"
 PAGE = "reports/postseason.html"
 SEASON_PAGE = "reports/postseason-{}.html"
 TIERS = ["Prestige Bowls", "Marquee Bowls", "Showcase Bowls", "Opening Bowls"]  # last bowl week first
@@ -101,8 +102,8 @@ def season_games(year):
     for gid, g in s.groupby("GameID", sort=False):
         r0 = g.iloc[0]
         ev = r0["Round"]
-        teams = [{"Team": r["Team"], "LeagueName": str(r["LeagueName"]).strip(), "RosterID": r["RosterID"], "Seed": r["Seed"],
-                  "Points": num(r["Points"]), "Win": r["Outcome"] == "Win", "Rec": f'{r["RegularSeasonWins"]}'}
+        teams = [{"Team": r["Team"], "LeagueID": str(r["LeagueID"]), "LeagueName": str(r["LeagueName"]).strip(), "RosterID": r["RosterID"], "Seed": r["Seed"],
+                  "Points": num(r["Points"]), "Outcome": r["Outcome"], "Win": r["Outcome"] == "Win", "Rec": f'{r["RegularSeasonWins"]}'}
                  for r in g.to_dict("records")]
         rnd = int(num(r0["PlayoffRound"]) or 0) if ev == "Playoff" else 0
         name = {"CCG": "Conference Championship", "Bowl": "Bowl"}.get(ev, r0["Stage"])
@@ -217,7 +218,35 @@ def bowl_src(name):
     return html.unescape(m.group(1)) if m else ""
 
 
-def bracket_html(po, col, year, short, current=None, T=None):
+def bracket_record_map(year, games, standings_path=STANDINGS):
+    """Overall record through completed CCG and playoff games for the current bracket."""
+    if int(year) != ps.current_season() or not os.path.isfile(standings_path):
+        return {}
+    standings = pd.read_csv(standings_path, dtype=str, keep_default_na=False)
+    records = {}
+    for row in standings.to_dict("records"):
+        if str(row.get("Year", year)) != str(year):
+            continue
+        key = (str(row.get("LeagueID", "")), str(row.get("RosterID", "")))
+        records[key] = {"wins": int(num(row.get("Wins")) or 0),
+                        "losses": int(num(row.get("Losses")) or 0),
+                        "ties": int(num(row.get("Ties")) or 0)}
+    for game in games:
+        if game.get("event") not in {"CCG", "Playoff"} or not game.get("final"):
+            continue
+        for team in game.get("teams", []):
+            key = (str(team.get("LeagueID", "")), str(team.get("RosterID", "")))
+            rec = records.setdefault(key, {"wins": 0, "losses": 0, "ties": 0})
+            if team.get("Outcome") == "Tie":
+                rec["ties"] += 1
+            elif team.get("Outcome") == "Loss" or not team.get("Win"):
+                rec["losses"] += 1
+            else:
+                rec["wins"] += 1
+    return records
+
+
+def bracket_html(po, col, year, short, current=None, T=None, all_games=None):
     """The Playoff bracket (CW, 2026-11-20, task 5.13; scripts/bracket.py draws it): desktop board,
     phone round-by-round view and Save image exports. '' when the playoff isn't a clean knockout."""
     cfg = ps.config()[1]
@@ -244,10 +273,17 @@ def bracket_html(po, col, year, short, current=None, T=None):
         if not all(quad_bowls):  # seasons without Elite 8 bowls (2021) get no quads
             quad_bowls = None
     full_short = {v: k for k, v in ps.league_short().items()} if short is None else short
+    records = bracket_record_map(year, all_games or po)
 
     def side(t):
         bg, fg = col.get(t["Team"], ("#14213a", "#ffffff"))
-        return {"name": t["Team"], "seed": t.get("Seed", ""), "conf": full_short.get(t["LeagueName"], t["LeagueName"]),
+        rec = records.get((str(t.get("LeagueID", "")), str(t.get("RosterID", ""))))
+        label = full_short.get(t["LeagueName"], t["LeagueName"])
+        if rec:
+            label += f' · {rec["wins"]}-{rec["losses"]}'
+            if rec["ties"]:
+                label += f'-{rec["ties"]}'
+        return {"name": t["Team"], "seed": t.get("Seed", ""), "conf": label,
                 "bg": bg, "fg": fg, "logo": logo_html(t["Team"], bg=bg)}
 
     def href(g):  # the Scoreboard's postseason game view (current-season games carry a GameID)
@@ -301,7 +337,7 @@ def build_season(year, years):
             for t, lg, w in champ) + "</div>")
 
     # bracket: the traditional view (CW, 2026-11-08), then the round-by-round cards
-    brk = bracket_html(po, col, year, short, T=T) if po else ""
+    brk = bracket_html(po, col, year, short, T=T, all_games=G) if po else ""
     if brk:
         secs.append(section("Bracket", "", brk, "bracket"))
 
