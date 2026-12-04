@@ -384,15 +384,17 @@ jobs:
         run: python scripts/projection_snapshot.py
 
       # Matchups page for the upcoming week, from the week's FIRST (baseline) snapshot; pregame odds
-      # also appended once to MatchupProjections_Historic.csv (never rewritten).
+      # also appended once to MatchupProjections_Historic.csv (never rewritten). Publish runs
+      # (playoff/bowls/nit_publish) run this and the scoreboard build too, so a week published after
+      # the last scheduled run still reaches the Games page (5.40).
       - name: Matchups page
-        if: always() && ((github.event_name == 'schedule' || github.event.inputs.as_scheduled == 'true') || github.event.inputs.script_to_run == 'all' || github.event.inputs.script_to_run == 'matchups_page')
+        if: always() && ((github.event_name == 'schedule' || github.event.inputs.as_scheduled == 'true') || contains(fromJSON('["all","matchups_page","playoff_publish","bowls_publish","nit_publish"]'), github.event.inputs.script_to_run))
         continue-on-error: true
         run: python scripts/matchups_page.py
 
       # Static scoreboard shell and compact inputs; live requests never create commits.
       - name: Build scoreboard data
-        if: always() && ((github.event_name == 'schedule' || github.event.inputs.as_scheduled == 'true') || github.event.inputs.script_to_run == 'all' || github.event.inputs.script_to_run == 'scoreboard')
+        if: always() && ((github.event_name == 'schedule' || github.event.inputs.as_scheduled == 'true') || contains(fromJSON('["all","scoreboard","playoff_publish","bowls_publish","nit_publish"]'), github.event.inputs.script_to_run))
         run: |
           python scripts/scoreboard_data.py || { echo "scoreboard" >> /tmp/failed_scripts.txt; exit 1; }
 

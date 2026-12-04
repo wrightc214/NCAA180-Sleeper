@@ -139,8 +139,14 @@ CSS = bp.CSS + """
 .gm .hd{display:flex;align-items:center;gap:6px;font:700 12px var(--num);margin:0 0 4px}
 .gm .hd img{width:26px;height:26px;object-fit:contain}
 .gm .hd span{font:500 10px var(--sans,sans-serif);color:var(--mute)}
-.row{display:grid;grid-template-columns:1fr 52px;gap:5px;align-items:center;margin:0 0 3px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:5px;align-items:center;margin:0 0 3px}
 .row .pts{font:700 14px var(--num);text-align:right}
+.row .pts b,.row .pts small{display:block;font:inherit}
+.row .pts small{font:600 9.5px var(--sans,sans-serif);letter-spacing:.06em;color:var(--mute);white-space:nowrap}
+.row .pts.lv-pre b{color:var(--mute);font-style:italic;font-weight:500}
+.row.lv-fade{opacity:var(--lv-op,1);filter:grayscale(var(--lv-gray,0))}
+.lv-lead .pts b::after{content:" ◂";font-size:10px}
+.pending.lv-live{color:var(--bad);font-weight:700}
 .row.lose{opacity:.55}
 .row.lose .pts{font-weight:500}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
@@ -173,8 +179,9 @@ def game_html(g, col, short, label=None, logo_name="", trophy=""):
     for t in teams:
         lose = g["final"] and not t["Win"]
         pts = f'{t["Points"]:.2f}' if t["Points"] is not None and (g["final"] or t["Points"]) else ""
-        rows.append(f'<div class="row{" lose" if lose else ""}">{chip(t, col, short, t.get("Seed", "") if g["event"] == "Playoff" else "")}'
-                    f'<span class="pts">{pts}</span></div>')
+        key = f' data-side="{e(str(t.get("LeagueID", "")))}|{e(str(t.get("RosterID", "")))}"' if g.get("id") else ""
+        rows.append(f'<div class="row{" lose" if lose else ""}"{key}>{chip(t, col, short, t.get("Seed", "") if g["event"] == "Playoff" else "")}'
+                    f'<span class="pts"><b>{pts}</b><small></small></span></div>')
     head = label if label is not None else (g["bowl"] or (("Group " + g["group"]) if g["group"] else ""))
     lg = bp.bowl_logo(logo_name or g["bowl"]) if (logo_name or g["bowl"]) else ""
     loc = ""
@@ -185,9 +192,11 @@ def game_html(g, col, short, label=None, logo_name="", trophy=""):
         b = next((x for x in B.bowl_list(ps.config()[1]["bowls"]) if x["name"] == g["bowl"]), None)
         loc = bp.where(b) if b else ""
     hd = f'<p class="hd">{lg}{e(head)}{f"<span>{e(loc)}</span>" if loc else ""}</p>' if (head or lg) else ""
+    # live layer hooks (5.40): current-season games carry their GameID; settled games are skipped
+    hook = f' data-gid="{e(g["id"])}"{" data-final=1" if g["final"] else ""}' if g.get("id") else ""
     if trophy and g["final"]:
-        return f'<div class="gm tr">{hd}<div class="rows">{"".join(rows)}</div>{trophy}</div>'
-    return f'<div class="gm">{hd}{"".join(rows)}{"" if g["final"] else "<p class=pending>Upcoming</p>"}</div>'
+        return f'<div class="gm tr"{hook}>{hd}<div class="rows">{"".join(rows)}</div>{trophy}</div>'
+    return f'<div class="gm"{hook}>{hd}{"".join(rows)}{"" if g["final"] else "<p class=pending>Upcoming</p>"}</div>'
 
 
 def trophy_index(year):
@@ -283,7 +292,7 @@ def bracket_html(po, col, year, short, current=None, T=None, all_games=None):
             label += f' · {rec["wins"]}-{rec["losses"]}'
             if rec["ties"]:
                 label += f'-{rec["ties"]}'
-        return {"name": t["Team"], "seed": t.get("Seed", ""), "conf": label,
+        return {"name": t["Team"], "seed": t.get("Seed", ""), "conf": label, "key": f'{t.get("LeagueID", "")}|{t.get("RosterID", "")}',
                 "bg": bg, "fg": fg, "logo": logo_html(t["Team"], bg=bg)}
 
     def href(g):  # the Scoreboard's postseason game view (current-season games carry a GameID)
@@ -363,7 +372,8 @@ def build_season(year, years, *, games=None):
             inner = "".join(game_html(g, col, short, "" if natty else g["bowl"], logo_name="National Championship" if natty else "",
                                       trophy=tro(g)) for g in gs)
             body += f'<h3>{e(name)}</h3><div class="{"two" if len(gs) > 1 else ""}">{inner}</div>'
-        secs.append(section("Playoff", f"{len([g for g in po])} games", body, "playoff"))
+        if not (int(year) >= ps.current_season() and "playoff" in hidden_sections()):
+            secs.append(section("Playoff", f"{len([g for g in po])} games", body, "playoff"))
 
     # bowls by tier (from the last bowl week back)
     bw = [g for g in G if g["event"] == "Bowl"]
@@ -402,12 +412,23 @@ def build_season(year, years, *, games=None):
         secs.append('<p class="status">Nothing published yet for this season.</p>')
     note = ('<p class="note">Names, logos and formats as played that season. Some early seasons are missing scores '
             '(results were recorded outside Sleeper).</p>') if int(year) < ps.current_season() else ""
+    cur = int(year) >= ps.current_season()
+    # Live layer (5.40): the current season's page fills this week's scores in the browser.
+    live = ('<script src="assets/scoreboard-core.js"></script><script src="assets/scoreboard-overview-model.js"></script>'
+            '<script src="assets/postseason-live.js"></script>') if cur else ""
+    live_attr = f' data-live-season="{int(year)}"' if cur else ""
     return (page_head(f"{lcfg.brand()} postseason {year}", CSS) +
-            f'<div class="wrap">{menu_html("postseason", ["postseason-seasons"])}'
+            f'<div class="wrap"{live_attr}>{menu_html("postseason", ["postseason-seasons"])}'
             f'<header><h1>{lcfg.brand()} <em>{year} Postseason</em></h1></header>' + "".join(secs) + note
             # fold + save image on every section (CW, 2026-11-07 site design rule)
             + bp.FOLD_JS + bp.snap_js(0, foot=f"{lcfg.brand()} · {year} Postseason · {bp.LINK.replace('https://', '')}", tag=str(year), projection=False)
-            + "</div></body></html>")
+            + live + "</div></body></html>")
+
+
+def hidden_sections():
+    """Sections left off the current season's page (config postseason.display.current_page_hide;
+    CW, Dec 3: the Playoff list repeats the Bracket). Past seasons always show every section."""
+    return set(ps.config()[1].get("display", {}).get("current_page_hide", []))
 
 
 def main():

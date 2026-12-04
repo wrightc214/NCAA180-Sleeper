@@ -919,6 +919,10 @@
     },
     "display": {
       "_note": "Display names only; history files keep the names used at the time (CW, 2026-10-28).",
+      "current_page_hide": ["playoff"],
+      "_current_page_hide_note": "Sections (by id) left off the CURRENT season's Postseason page (CW, 2026-12-03: the Playoff list repeats the Bracket). Past seasons show every section. Ids: bracket, playoff, bowls, nit, ccg.",
+      "live_refresh_ms": 60000,
+      "_live_refresh_note": "Postseason page live scores (task 5.40): browser refresh interval while a shown game is live. No commits; each viewer's browser calls Sleeper/ESPN directly.",
       "awards_labels": {
         "ccg": {"picker": "CCG", "heading": "Conference Championships"},
         "championship": "Championship Week",

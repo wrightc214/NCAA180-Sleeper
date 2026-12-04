@@ -153,12 +153,15 @@
   // dimmed losers without CSS filter (html2canvas can't draw it): precomputed colours + grey logos
   async function forImage(el, gray) {
     const cache = new Map();
-    for (const row of el.querySelectorAll('.bk-row.lose')) {
+    // .lv-fade = live fading (5.40): its own grey level in data-lvg, colours precomputed by postseason-live.js
+    for (const row of el.querySelectorAll('.bk-row.lose, .bk-row.lv-fade')) {
+      if (!row.dataset.xbg) continue;
+      const g = row.dataset.lvg !== undefined ? Number(row.dataset.lvg) : gray;
       row.style.background = row.dataset.xbg; row.style.color = row.dataset.xfg; row.style.filter = 'none';
       for (const im of row.querySelectorAll('img')) {
-        const src = im.src;
-        if (!cache.has(src)) cache.set(src, grayLogo(src, gray).catch(() => src));
-        im.src = await cache.get(src);
+        const src = im.src, k = src + '|' + g;
+        if (!cache.has(k)) cache.set(k, grayLogo(src, g).catch(() => src));
+        im.src = await cache.get(k);
       }
     }
     for (const a of el.querySelectorAll('a')) a.removeAttribute('href');
@@ -249,7 +252,10 @@
       host.style.cssText = 'position:fixed;left:-20000px;top:0';
       document.body.append(host);
       try { await forImage(host, dimGray); } finally { host.remove(); host.removeAttribute('style'); }
-      const stamp = live ? {state: 'live', time: new Date()} : null;
+      // live scores filled in by postseason-live.js (5.40) carry the same live label + timestamp
+      const lv = root.dataset.lvState;
+      const stamp = lv ? {state: lv, time: new Date(Number(root.dataset.lvTime) || Date.now())}
+        : live ? {state: 'live', time: new Date()} : null;
       await S.save({html: host.outerHTML, name: file, footer: foot, title: file, stamp, width: w + 24, scale});
       return file;
     }

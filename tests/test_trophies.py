@@ -62,7 +62,7 @@ def test_every_row_maps_to_art_or_the_generic_stand_in():
         drawn = T.resolved_art(r)
         assert drawn in (r["ArtKey"], T.generic_key(r)) and os.path.exists(drawn), r
         out = T.trophy_html(r)
-        assert f'src="../{T.urllib.parse.quote(drawn)}"' in out and "fallback" not in out
+        assert f'src="../{T.urllib.parse.quote(T.web_art(drawn))}"' in out and "fallback" not in out
 
 
 def test_unmatched_bowls_and_conferences_use_the_generic_trophy():
@@ -350,3 +350,17 @@ def test_no_per_trophy_image_files():
     # trophy art + generated images: nothing named after a winner or a season's trophy
     per = [p for p in imgs if Path(p).stem in teams or re.search(r"(19|20)\d\d.*(champ|trophy|bowl)", Path(p).stem, re.I)]
     assert per == [] and len(glob.glob(str(ROOT / "assets/trophies/**/*.png"), recursive=True)) == 63  # 61 + 2 generic placeholders
+
+
+def test_every_trophy_master_has_a_display_size_copy():
+    """Pages load assets/trophies-web/ (task 5.40: full-size art broke Save image on iPhones).
+    New or replaced art: run python3 scripts/trophy_web.py and commit the copies."""
+    from PIL import Image
+    masters = sorted(glob.glob(str(ROOT / "assets/trophies/**/*.png"), recursive=True))
+    assert masters
+    for m in masters:
+        rel = os.path.relpath(m, ROOT / "assets/trophies")
+        w = ROOT / "assets/trophies-web" / rel
+        assert w.exists(), f"no display-size copy for {rel}: run scripts/trophy_web.py"
+        assert max(Image.open(w).size) <= 600, rel
+        assert T.web_art("assets/trophies/" + rel) == "assets/trophies-web/" + rel

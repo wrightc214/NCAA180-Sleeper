@@ -14,6 +14,8 @@ import json
 import os
 from pathlib import Path
 
+import postseason_weeks
+
 from site_common import logo_info, page_head, menu_html, team_colors
 from league_config import league_display, normalized, standard_settings  # noqa: F401 (normalized re-exported for tests)
 
@@ -117,6 +119,18 @@ def ccg_pairs(year, wk, odds, leagues):
     return pairs
 
 
+def stuck(year, wk, cfg):
+    """A postseason week whose pairings are all published but that has no frozen games (5.40)."""
+    return postseason_weeks.has_any(year, wk) and not postseason_weeks.missing(year, wk, cfg)
+
+
+def alarm(unfrozen):
+    """Fail the run (after the index is written, so the site still works) when weeks are stuck."""
+    if unfrozen:
+        raise SystemExit(f"Scoreboard: week(s) {unfrozen} have all pairings published but no frozen games, so the "
+                         f"Games page can't show them. Run matchups_page, then scoreboard.")
+
+
 def build(offline=False):
     os.chdir(ROOT)
     cfg = json.loads(Path("config/league.json").read_text())
@@ -167,7 +181,7 @@ def build(offline=False):
     players = player_map(full)
     base = Path(f"data/scoreboard/{year}")
     # Baselines never refresh once exported. New manual snapshots cannot replace them.
-    available = []
+    available, unfrozen = [], []
     for wk in sorted({int(Path(p).name[2:4]) for p in glob.glob(f"data/projections/{year}/wk*_proj.csv")}):
         p = sorted(glob.glob(f"data/projections/{year}/wk{wk:02d}_*_proj.csv"))[0]
         projections = rows(p)
@@ -187,6 +201,10 @@ def build(offline=False):
                     games = post_games(year, wk)
                     if not games:
                         print(f"Week {wk}: no frozen postseason odds yet (published pairings + matchups_page); not frozen")
+                        # Alarm (5.40): fully published but not frozen means the Games page is stuck
+                        # on an older week. Partly published is normal waiting, not an alarm.
+                        if stuck(year, wk, cfg):
+                            unfrozen.append(wk)
                         continue
                     odds, extra = [], {"event": "postseason", "games": games}
                 else:
@@ -208,6 +226,7 @@ def build(offline=False):
          "built_at": dt.datetime.now(dt.timezone.utc).isoformat()})
     write_page(cfg)
     print(f"Scoreboard: {len(leagues)} leagues, {len(players)} players, baselines {available}; default {year}/{week}")
+    alarm(unfrozen)
 
 
 def write_page(cfg):

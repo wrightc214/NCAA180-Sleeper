@@ -440,8 +440,9 @@ if(!lv&&!qv&&kept.length>25){kept.slice(25).forEach(r=>r.remove());note.textCont
 else note.textContent=`${lv||'Search: '+qv}: ${kept.length} team${kept.length===1?'':'s'}.`;
 cl.querySelector('.otw').before(note);const st=document.createElement('style');st.textContent='#odds .otw{overflow:visible;border:0}#odds .ot{font-size:10px;letter-spacing:0;table-layout:fixed}#odds .ot th,#odds .ot td{padding:4px 2px;letter-spacing:0}'+'#odds .ot thead th{font-size:9px}#odds .ot thead th:first-child,#odds .ot tbody th{width:104px;max-width:104px}#odds .ot tbody th small{font-size:8.5px}';cl.prepend(st);cl.querySelector('.sub').textContent='Playoff + Bowl + NIT = 100% for every team.';}
 const bw=c.querySelector('.brk');if(bw){const w=cl.querySelector('.brk-wrap');if(w)w.style.overflow='visible';}
-await S.save({html:cl.outerHTML,name:`${t} ${TAG}`,footer:FOOT,title:t,stamp:ST,width:bw?Math.min(1400,Math.max(400,bw.scrollWidth+56)):400});}
-catch(err){b.title='Image could not be made: '+(err.message||err);console.error(err);}
+const LS=window.NCAALiveStamp&&window.NCAALiveStamp(c);
+await S.save({html:cl.outerHTML,name:`${t} ${TAG}`,footer:FOOT,title:t,stamp:LS||ST,width:bw?Math.min(1400,Math.max(400,bw.scrollWidth+56)):400});}
+catch(err){b.title='Image could not be made: '+(err.message||err);console.error(err);window.alert(b.title);}
 finally{b.disabled=false;b.classList.remove('busy');}});}})();</script>""")
 
 

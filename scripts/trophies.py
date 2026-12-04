@@ -234,6 +234,17 @@ CSS = """
 """
 
 
+def web_art(p):
+    """The display-size copy (assets/trophies-web/..., scripts/trophy_web.py) when it exists, else the
+    master. Pages use this; engraving for Sleeper keeps the full-size master (task 5.40)."""
+    pre = "assets/trophies/"
+    if p.startswith(pre):
+        w = "assets/trophies-web/" + p[len(pre):]
+        if os.path.exists(_path(w)):
+            return w
+    return p
+
+
 def trophy_html(event, winner=None, year=None, line2=None, *, width=None, prefix="../", cls="", lazy=True, alt=None):
     """The shared trophy card. event: a ledger row, or an EventType/event dict plus winner + year.
     The plaque is HTML text over the art (percentages of the image), sized in cqw so it stays crisp at
@@ -252,7 +263,7 @@ def trophy_html(event, winner=None, year=None, line2=None, *, width=None, prefix
         b = en["box"]
         pos = f'left:{b["left"]}%;top:{b["top"]}%;width:{b["width"]}%;height:{b["height"]}%;color:{en["color"]}'
         return (f'<figure class="trophy {cls}" style="--tw:{w}px" data-art="{e(en["art"])}">'
-                f'<div class="trophy-art"><img src="{url(drawn)}" alt="{a}" width="{w}" height="{w}"{load}>'
+                f'<div class="trophy-art"><img src="{url(web_art(drawn))}" alt="{a}" width="{w}" height="{w}"{load}>'
                 f'<div class="trophy-plaque" style="{pos}">{t1}{t2}</div></div></figure>')
     lg = logo_for(en)
     img = f'<img src="{url(lg)}" alt=""{load}>' if lg else ""
