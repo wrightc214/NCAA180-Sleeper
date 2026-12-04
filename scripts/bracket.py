@@ -223,7 +223,8 @@ def model(R, *, year, title, eyebrow, round_names, weeks, side, href=None, bowls
             games.append({"r": j, "i": i, "state": state, "sides": sides,
                           "winner": next((k for k, s in enumerate(sides) if s and s["win"]), None),
                           "bowl": bowl or "", "bowl_logo": bowl_src(bowl) if (bowl and bowl_src) else "",
-                          "href": (href(g) if (g and href) else None)})
+                          "href": (href(g) if (g and href) else None),
+                          "gid": (g.get("id") or "") if g else ""})
         rounds.append({"name": round_names[j] if j < len(round_names) else f"Round {j + 1}",
                        "week": weeks[j] if j < len(weeks) else None, "games": games})
         adv = [winner_side(g) for g in R[j]]
@@ -276,10 +277,11 @@ def row_html(s, dim=None, cls=""):
         return f'<div class="bk-row tbd {cls}"><span class="bk-sd"></span><span class="bk-nm"><b>TBD</b></span><span class="bk-pt"></span></div>'
     c = "bk-row" + (" win" if s["win"] else "") + (" lose" if s["lose"] else "") + (f" {cls}" if cls else "")
     x = f' data-xbg="{gray_mix(s["bg"], dim[1])}" data-xfg="{gray_mix(s["fg"], dim[1])}"' if (s["lose"] and dim) else ""
-    return (f'<div class="{c}" style="background:{s["bg"]};color:{s["fg"]}"{x}>'
+    k = f' data-side="{e(s["key"])}"' if s.get("key") else ""  # LeagueID|RosterID for the live layer (5.40)
+    return (f'<div class="{c}" style="background:{s["bg"]};color:{s["fg"]}"{x}{k}>'
             f'<span class="bk-sd">{e(str(s.get("seed") or ""))}</span>{s["logo"]}'
             f'<span class="bk-nm"><b>{e(s["name"])}</b><small{_cls(s.get("sub_cls"))}>{e(s.get("conf") or "")}</small></span>'
-            f'<span class="bk-pt">{e(s["score"])}</span></div>')
+            f'<span class="bk-pt"><b>{e(s["score"])}</b><small></small></span></div>')
 
 
 def _cls(c):
@@ -294,7 +296,8 @@ def game_label(gm, B):
 
 def game_open(gm, B, cls, style=""):
     st = f' style="{style}"' if style else ""
-    attrs = f'class="{cls} st-{gm["state"]}" data-r="{gm["r"]}" data-i="{gm["i"]}"{st}'
+    gid = f' data-gid="{e(gm["gid"])}"' if gm.get("gid") else ""  # live layer hook (5.40)
+    attrs = f'class="{cls} st-{gm["state"]}" data-r="{gm["r"]}" data-i="{gm["i"]}"{gid}{st}'
     if gm["href"]:
         return f'<a {attrs} href="{e(gm["href"])}" aria-label="{e(game_label(gm, B))}">', "</a>"
     return f"<div {attrs}>", "</div>"
@@ -658,6 +661,10 @@ a.bk-g:focus-visible,a.bk-card:focus-visible{outline:3px solid var(--accent);out
 .bk-row.win .bk-nm b{font-weight:700}
 .bk-nm small{font:600 9.5px/1.1 var(--body);letter-spacing:.06em;text-transform:uppercase;color:inherit;white-space:nowrap}
 .bk-pt{flex:none;min-width:46px;text-align:right;font:600 16px var(--num);font-variant-numeric:tabular-nums}
+.bk-pt b,.bk-pt small{display:block;font:inherit}
+.bk-pt small{font:600 9px var(--sans,sans-serif);letter-spacing:.03em;opacity:.85;color:inherit;margin-top:1px;white-space:nowrap}
+.bk-pt.lv-pre b{opacity:.7;font-style:italic;font-weight:500}
+.bk-row.lv-fade{opacity:var(--lv-op,1);filter:grayscale(var(--lv-gray,0))}
 .bk-live{display:inline-block;font:700 10px/1 var(--num);letter-spacing:.08em;color:#fff;background:#b42318;border-radius:3px;padding:3px 5px 2px}
 .bk-live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#fff;margin:0 4px 1px 0;vertical-align:middle}
 .bk-g>.bk-live{position:absolute;right:-6px;top:-9px}

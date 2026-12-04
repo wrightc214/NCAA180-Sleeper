@@ -6,7 +6,9 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../reports/assets/snapshot.js'), 'utf8');
 // Stub only rasterization. The tests exercise the public save API and its real dialog handlers.
-const script = source.replace('const blob = await render(', 'const blob = await testRender(');
+// 5.40: save() renders in parts (renderParts) under a timeout; the stub returns one part.
+const script = source.replace('      renderParts(html, footer ??', '      testRender(html, footer ??');
+if (script === source) throw new Error('snapshot.js render hook not found');
 
 function setup({canShare = true, failDownload = false} = {}) {
   const dialogs = [];
@@ -43,9 +45,11 @@ function setup({canShare = true, failDownload = false} = {}) {
   vm.runInNewContext(script, {
     window, navigator, location, URL: TestURL, File: class File {
       constructor(parts, name) { this.name = name; }
-    }, HTMLDialogElement: Element, setTimeout: callback => callback(),
+    }, HTMLDialogElement: Element,
+    // run short timers now; never fire the long save timeout (TIMEOUT_MS) in these handler tests
+    setTimeout: (callback, ms) => (ms >= 10000 ? 0 : callback()), clearTimeout: () => {},
     document: {createElement: tag => new Element(tag), body: new Element('body')},
-    testRender: async () => ({size: 24}),
+    testRender: async () => [{size: 24}],
   });
   return {save: () => window.NCAASnap.save({html: '<section></section>', name: 'Team'}),
     dialogs, shares, downloads};

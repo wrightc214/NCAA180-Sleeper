@@ -79,8 +79,19 @@ class ConferencePageBrowser(unittest.TestCase):
         self.assertIn("/15", page.inner_text("#cf-activity-summary"))
         page.locator('#cf-activity-table th[data-sort="trades"] button').click()
         self.assertEqual(page.locator('#cf-activity-table th[data-sort="trades"]').get_attribute("aria-sort"), "descending")
-        self.assertEqual(page.locator("#cf-games .cf-game").count(), 1)
-        self.assertIn("Conference Championship", page.inner_text("#cf-games"))
+        # This week's games come from the live data, so the expectation follows the default week
+        # (CCG week: the one title game; postseason weeks: every published game with an ACC team).
+        idx = json.loads((ROOT / "data/scoreboard/index.json").read_text())
+        cfg = json.loads((ROOT / "config/league.json").read_text())
+        acc = next(i for i, l in idx["leagues"].items() if (l.get("label") or "") == "ACC")
+        if int(idx["week"]) == int(cfg["schedule"]["ccg_week"]):
+            self.assertEqual(page.locator("#cf-games .cf-game").count(), 1)
+            self.assertIn("Conference Championship", page.inner_text("#cf-games"))
+        else:
+            wk = json.loads((ROOT / f"data/scoreboard/{idx['season']}/week-{int(idx['week']):02d}.json").read_text())
+            mine = [g for g in wk.get("games", []) if any(str(x["LeagueID"]) == acc for x in g["sides"])]
+            # two-team games (playoff, bowls) are listed; NIT groups aren't on this page today
+            self.assertEqual(page.locator("#cf-games .cf-game").count(), len([g for g in mine if len(g["sides"]) == 2]))
         self.assertIn("Conditional postseason swings are unavailable", page.inner_text("#cf-matchups-note"))
         self.assertIn("fold", page.get_attribute("#cf-standings", "class"))
         self.assertGreaterEqual(page.locator("#cf-standings > .snap-btn").count(), 1)

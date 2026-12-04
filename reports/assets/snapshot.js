@@ -69,7 +69,7 @@
     }
   }
 
-  async function render(html, footer, top = '', width = 400, scale = 2) {
+  async function renderParts(html, footer, top = '', width = 400, scale = 2, split = true) {
     const css = [...document.querySelectorAll('style,link[rel="stylesheet"]')].map(n => n.outerHTML).join('');
     const de = document.documentElement;
     const doc = `<!doctype html><html class="${esc(de.className)}"${de.dataset.theme ? ` data-theme="${esc(de.dataset.theme)}"` : ''}><head>` +
@@ -97,23 +97,63 @@
       const el = w.document.getElementById('snap');
       prepareDetails(w, el);
       plainColors(w, w.document.documentElement);
-      const canvas = await w.html2canvas(el, {scale, windowWidth: width, useCORS: true, logging: false,
-        backgroundColor: w.getComputedStyle(w.document.body).backgroundColor});
-      return await new Promise(r => canvas.toBlob(r, 'image/png'));
+      // Tall captures go out in parts, cut between games/rows (5.40): phones cap canvas size and
+      // memory, and an over-size canvas fails (often silently) instead of saving.
+      const H = Math.ceil(el.scrollHeight), W = Math.ceil(el.scrollWidth) || width;
+      f.style.height = `${H + 200}px`;
+      const top0 = el.getBoundingClientRect().top + w.scrollY;
+      const bg = w.getComputedStyle(w.document.body).backgroundColor, blobs = [];
+      for (const [y0, y1] of split ? slices(el, H, Math.max(400, Math.floor(MAX_AREA / (W * scale * scale)))) : [[0, H]]) {
+        const canvas = await w.html2canvas(el, {scale, windowWidth: width, windowHeight: H + 200, useCORS: true, logging: false,
+          backgroundColor: bg, y: top0 + y0, height: y1 - y0, width: W});
+        const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+        canvas.width = canvas.height = 0;  // free the canvas memory before the next part (iOS)
+        blobs.push(blob);
+      }
+      return blobs;
     } finally { f.remove(); }
   }
 
-  async function save({html, name, footer, title, stamp, whatif, width, scale}) {
-    const blob = await render(html, footer ?? `${location.host}${location.pathname.replace(/[^/]*$/, '')}`, labels(stamp, whatif), width || 400, scale || 2);
-    if (!blob || !blob.size) throw new Error('Image is too large; narrow the view or save a smaller section');
-    const file = new File([blob], `${name || 'ncaa180'}.png`.replace(/[^\w .-]+/g, '').replace(/\s+/g, '-'), {type: 'image/png'});
-    if (typeof navigator.share === 'function' && navigator.canShare?.({files: [file]}) &&
+  // One image, never split (playoff_cards.py and other callers that want a single PNG).
+  const render = (html, footer, top, width, scale) => renderParts(html, footer, top, width, scale, false).then(b => b[0]);
+
+  // Canvas budget per image (px) for save({split: true}) (long page sections). iPhone Safari's hard
+  // cap is ~16.7M px; half leaves headroom for the section's images. Posters sized to the cap on
+  // purpose (bracket exports) don't pass split and stay one image.
+  const MAX_AREA = 8e6, TIMEOUT_MS = 30000;
+  // [start, end] offsets (CSS px) no taller than maxH, cut at the top of a game/row/heading where possible.
+  function slices(el, H, maxH) {
+    if (H <= maxH) return [[0, H]];
+    const base = el.getBoundingClientRect().top;
+    const cuts = [...new Set([...el.querySelectorAll('.gm, h3, .row, .bk-g, .bk-card, tr, .card, .conference')]
+      .map(n => Math.floor(n.getBoundingClientRect().top - base)).filter(y => y > 0 && y < H))].sort((a, b) => a - b);
+    const out = [];
+    let y0 = 0;
+    while (H - y0 > maxH) {
+      const fit = cuts.filter(c => c > y0 + maxH * 0.4 && c <= y0 + maxH);
+      const y1 = fit.length ? fit[fit.length - 1] : y0 + maxH;
+      out.push([y0, y1]); y0 = y1;
+    }
+    out.push([y0, H]);
+    return out;
+  }
+
+  async function save({html, name, footer, title, stamp, whatif, width, scale, split = false}) {
+    let timer;
+    const blobs = await Promise.race([
+      renderParts(html, footer ?? `${location.host}${location.pathname.replace(/[^/]*$/, '')}`, labels(stamp, whatif), width || 400, scale || 2, split),
+      new Promise((_, bad) => { timer = setTimeout(() => bad(new Error(`timed out after ${TIMEOUT_MS / 1000} s; this section may be too large for this device`)), TIMEOUT_MS); }),
+    ]).finally(() => clearTimeout(timer));
+    if (!blobs.length || blobs.some(b => !b || !b.size)) throw new Error('Image is too large; narrow the view or save a smaller section');
+    const base = `${name || 'ncaa180'}`.replace(/[^\w .-]+/g, '').replace(/\s+/g, '-');
+    const files = blobs.map((b, i) => new File([b], blobs.length > 1 ? `${base}-${i + 1}of${blobs.length}.png` : `${base}.png`, {type: 'image/png'}));
+    if (typeof navigator.share === 'function' && navigator.canShare?.({files}) &&
         typeof HTMLDialogElement !== 'undefined' && HTMLDialogElement.prototype.showModal) {
       return new Promise((resolve, reject) => {
         const dialog = document.createElement('dialog');
         dialog.setAttribute('aria-label', 'Image ready');
         dialog.style.cssText = 'max-width:90vw;padding:20px;border:1px solid var(--line,#888);border-radius:12px;background:var(--panel,#fff);color:var(--ink,#111)';
-        const msg = document.createElement('p'); msg.textContent = 'Image ready. Tap Share image to continue.';
+        const msg = document.createElement('p'); msg.textContent = files.length > 1 ? `${files.length} images ready (saved in parts). Tap Share image to continue.` : 'Image ready. Tap Share image to continue.';
         const share = document.createElement('button'); share.type = 'button'; share.textContent = 'Share image';
         const download = document.createElement('button'); download.type = 'button'; download.textContent = 'Download PNG';
         const cancel = document.createElement('button'); cancel.type = 'button'; cancel.textContent = 'Cancel';
@@ -123,7 +163,7 @@
         share.addEventListener('click', async () => {
           share.disabled = true;
           try {
-            await navigator.share({files: [file], title: title || name});
+            await navigator.share({files, title: title || name});
             finish();
           } catch (err) {
             share.disabled = false;
@@ -134,7 +174,7 @@
           }
         });
         download.addEventListener('click', () => {
-          try { downloadFile(file); finish(); }
+          try { files.forEach(downloadFile); finish(); }
           catch (err) { fail(err); }
         });
         cancel.addEventListener('click', finish);
@@ -146,7 +186,7 @@
         catch (err) { fail(err); }
       });
     }
-    downloadFile(file);
+    files.forEach(downloadFile);
   }
 
   function downloadFile(file) {

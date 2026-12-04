@@ -38,6 +38,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import poll_common as pc  # noqa: E402
+import postseason_weeks  # noqa: E402
 from max_points import ELIGIBLE, POS_ALIAS, best_lineup  # noqa: E402
 import league_config as lcfg  # noqa: E402 (shared settings: config/league.json)
 
@@ -241,6 +242,12 @@ def build(week=None):
         post = post_games(season, wk)
         if not post:
             print(f"Week {wk}: no published postseason games yet; nothing frozen.")
+            return False
+        # Freeze only a complete week (5.40): every round scheduled for it published. A week frozen
+        # with playoff games only would stay that way (frozen weeks are never rewritten).
+        wait = postseason_weeks.missing(season, wk)
+        if wait:
+            print(f"Week {wk}: waiting for {', '.join(sorted(wait))} pairings to publish; nothing frozen yet.")
             return False
     elif wk > int(pc.config().get("last_regular_week", 11)):
         ccg = ccg_pairs(season, wk)

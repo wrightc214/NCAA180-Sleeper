@@ -19,7 +19,7 @@ def games(h):
     """[(round, index, state, [(name, classes, score)...])] from desktop markup."""
     out = []
     for m in re.finditer(r'class="bk-g st-(\w+)" data-r="(\d+)" data-i="(\d+)"[^>]*>(.*?)</(?:a|div)>(?=<div class="bk-(?:g|ln|bowl|qh|cw|rh)|<a |$)', h, re.S):
-        rows = re.findall(r'<div class="(bk-row[^"]*)"[^>]*>.*?<b>([^<]*)</b>.*?<span class="bk-pt">([^<]*)</span>', m.group(4), re.S)
+        rows = re.findall(r'<div class="(bk-row[^"]*)"[^>]*>.*?<b>([^<]*)</b>.*?<span class="bk-pt"><b>([^<]*)</b>', m.group(4), re.S)
         out.append((int(m.group(2)), int(m.group(3)), m.group(1), [(n, c, p) for c, n, p in rows]))
     return out
 
