@@ -40,8 +40,19 @@ def build(force=False):
         if max(im.size) > px:
             im.thumbnail((px, px), Image.LANCZOS)
         os.makedirs(os.path.dirname(out), exist_ok=True)
-        # 256-colour palette (alpha kept): the art is flat colour, ~12 KB a copy instead of ~80 KB
-        im.quantize(256, method=Image.Quantize.FASTOCTREE).save(out, optimize=True)
+        # 256-colour palette (alpha kept): the art is flat colour, ~12 KB a copy instead of ~80 KB.
+        # Palette entries within a few levels of one of the master's flat fills snap back to it exactly,
+        # so shared colours (the plaque #CFD4D8, team fills) match the master and the HTML plaque.
+        q = im.quantize(256, method=Image.Quantize.FASTOCTREE)
+        flat = [c for n, c in (Image.open(src).convert("RGB").getcolors(1 << 24) or []) if n > 2000]
+        pal = q.getpalette()
+        for i in range(0, len(pal), 3):
+            c = tuple(pal[i:i + 3])
+            near = min(flat, key=lambda f: sum(abs(a - b) for a, b in zip(c, f)), default=None)
+            if near is not None and max(abs(a - b) for a, b in zip(c, near)) <= 4:
+                pal[i:i + 3] = near
+        q.putpalette(pal)
+        q.save(out, optimize=True)
         made += 1
     print(f"Trophy web copies: {made} written ({px} px max)")
 

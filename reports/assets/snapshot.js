@@ -117,7 +117,9 @@
   // One image, never split (playoff_cards.py and other callers that want a single PNG).
   const render = (html, footer, top, width, scale) => renderParts(html, footer, top, width, scale, false).then(b => b[0]);
 
-  // Canvas budget per image (px). iPhone Safari's hard cap is ~16.7M px; half leaves headroom.
+  // Canvas budget per image (px) for save({split: true}) (long page sections). iPhone Safari's hard
+  // cap is ~16.7M px; half leaves headroom for the section's images. Posters sized to the cap on
+  // purpose (bracket exports) don't pass split and stay one image.
   const MAX_AREA = 8e6, TIMEOUT_MS = 30000;
   // [start, end] offsets (CSS px) no taller than maxH, cut at the top of a game/row/heading where possible.
   function slices(el, H, maxH) {
@@ -136,10 +138,10 @@
     return out;
   }
 
-  async function save({html, name, footer, title, stamp, whatif, width, scale}) {
+  async function save({html, name, footer, title, stamp, whatif, width, scale, split = false}) {
     let timer;
     const blobs = await Promise.race([
-      renderParts(html, footer ?? `${location.host}${location.pathname.replace(/[^/]*$/, '')}`, labels(stamp, whatif), width || 400, scale || 2),
+      renderParts(html, footer ?? `${location.host}${location.pathname.replace(/[^/]*$/, '')}`, labels(stamp, whatif), width || 400, scale || 2, split),
       new Promise((_, bad) => { timer = setTimeout(() => bad(new Error(`timed out after ${TIMEOUT_MS / 1000} s; this section may be too large for this device`)), TIMEOUT_MS); }),
     ]).finally(() => clearTimeout(timer));
     if (!blobs.length || blobs.some(b => !b || !b.size)) throw new Error('Image is too large; narrow the view or save a smaller section');
