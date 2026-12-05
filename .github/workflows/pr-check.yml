@@ -91,6 +91,8 @@ jobs:
           name: task-5-35-playoff-card-previews
           path: work/playoff-card-previews/
           if-no-files-found: ignore
+      - name: Weekly awards week picker (task 5.31)
+        run: RUN_SCOREBOARD_BROWSER_TESTS=1 python3 -m pytest -q tests/test_weekly_report_browser.py
       - name: Conference page browser tests
         run: RUN_SCOREBOARD_BROWSER_TESTS=1 python3 -m pytest -q tests/test_conference_pages_browser.py
       - name: CCG race preview browser acceptance

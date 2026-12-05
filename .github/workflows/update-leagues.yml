@@ -357,6 +357,9 @@ jobs:
         run: |
           python -m playwright install-deps chromium
           python -m playwright install --only-shell chromium
+          # menu.js must list this run's weeks before the screenshot, or the image shows last week's
+          # picker (task 5.31); report_png.py refuses to write the image if the active week is wrong.
+          python scripts/menu_build.py
           python scripts/report_png.py
 
       - name: Render poll images
