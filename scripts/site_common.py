@@ -23,6 +23,54 @@ TEMPLATE = "templates/weekly_report.html"
 OUT_DIR = "reports"
 
 
+POSTSEASON = "data/Postseason_Season.csv"
+
+
+def _round_rename(event, year, raw):
+    """config postseason.display.round_renames (same rule as postseason_export.round_name)."""
+    import league_config as lcfg
+    r = lcfg.cfg()["postseason"]["display"].get("round_renames", {}).get(event, {})
+    return r.get(str(year), {}).get(raw) or r.get("*", {}).get(raw) or raw
+
+
+def week_round(year, week):
+    """The round a postseason week is known by (task 5.31), e.g. 'CCG', 'First Round', 'Bowls';
+    '' for regular-season weeks or a week with no postseason games recorded. The Playoff round
+    leads (every playoff week has one); then CCG, then the NIT round, then bowls."""
+    import csv
+    import league_config as lcfg
+    sch = lcfg.cfg()["schedule"]
+    week = int(week)
+    if week <= int(sch["last_regular_week"]):
+        return ""
+    if week == int(sch["ccg_week"]):
+        return "CCG"
+    stages = {}
+    if os.path.exists(POSTSEASON) and os.path.getsize(POSTSEASON) > 1:
+        with open(POSTSEASON, newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                if str(r.get("Year")) == str(year) and str(r.get("Week")) == str(week) and r.get("Stage"):
+                    stages.setdefault(r["Round"], r["Stage"])
+    if "Playoff" in stages:
+        return _round_rename("Playoff", year, stages["Playoff"])
+    if "NIT" in stages:
+        return "NIT " + _round_rename("NIT", year, stages["NIT"])
+    if "Bowl" in stages:
+        return "Bowls"
+    return ""
+
+
+def awards_week_label(year, week):
+    """Awards menu label: regular weeks as before ('Wk 9'); postseason weeks with the round,
+    'Wk 12 · CCG', 'Wk 13 · First Round' (CW, task 5.31). Unknown round: the configured short label."""
+    import league_config as lcfg
+    labels = lcfg.cfg()["postseason"]["display"]["week_labels"]
+    rnd = week_round(year, week)
+    if int(week) <= int(lcfg.cfg()["schedule"]["last_regular_week"]):
+        return labels["regular"][1].format(n=week)
+    return f"Wk {int(week)} · {rnd}" if rnd else lcfg.week_label(week, short=True)
+
+
 def built_weeks():
     out = []
     for f in glob.glob(os.path.join(OUT_DIR, "data", "week-*.json")):
@@ -117,7 +165,7 @@ def menu_rows(out_dir=None):
             for year, numbers in past.items() if year != cur
         }
         if weeks:
-            by_year[cur] = [{"label": regular.format(n=week), "href": f"week-{week:02d}.html"} for week in weeks]
+            by_year[cur] = [{"label": awards_week_label(cur, week), "href": f"week-{week:02d}.html"} for week in weeks]
         manifest = Path(OUT_DIR) / "trophy-ceremonies.json"
         ceremony_state = awards_ceremony_state()
         if manifest.is_file() and ceremony_state != "hidden":

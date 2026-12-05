@@ -44,6 +44,9 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       run: ${{ steps.check.outputs.run }}
+      # Task 5.31: the week this run covers (Sleeper state.week - 1); the report build and the
+      # Discord post both use it, so the post is always the week that just finished.
+      finished_week: ${{ steps.check.outputs.finished_week }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -59,6 +62,8 @@ jobs:
     needs: gate
     if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
+    env:
+      FINISHED_WEEK: ${{ needs.gate.outputs.finished_week }}
 
     steps:
       - uses: actions/checkout@v4
@@ -352,6 +357,9 @@ jobs:
         run: |
           python -m playwright install-deps chromium
           python -m playwright install --only-shell chromium
+          # menu.js must list this run's weeks before the screenshot, or the image shows last week's
+          # picker (task 5.31); report_png.py refuses to write the image if the active week is wrong.
+          python scripts/menu_build.py
           python scripts/report_png.py
 
       - name: Render poll images
