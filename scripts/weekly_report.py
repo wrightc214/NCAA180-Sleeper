@@ -24,7 +24,18 @@ Within one week every team faces the same projection feed, so the raw margin ran
 Logos: award cards use assets/logos/teams/<Team>.png when it exists, else the color bar.
 Lists always use color bars (logos are unreadable at that size).
 
-Weeks 12+ are skipped: Sleeper's postseason matchups are fictional.
+Postseason weeks (task 5.31, CW 2026-12-04): CCG week and postseason weeks are built through
+schedule.postseason_end_week, wherever data/WeeklyAwards_Season.csv has the week. Score awards
+(High/Low Score, Bench Tragedy, You Beat Yourself, Exceeding Expectations) cover every team that
+scored; game awards (Biggest Blowout, Closest Game, Bad Beat, Lucky Win) come only from real
+NCAA 180 games -- the pairings league_matchups.py writes into Matchups_Season.csv from
+Postseason_Season.csv (OpponentLeagueID; the same rows weekly_awards.py pairs). Sleeper's own
+postseason matchups are never used. NIT groups have no single opponent there, so they stay out of
+the game awards. Game awards name the game ("Peach Quad · First Round", "Vulcan Bowl"). The
+Playoff Rank table, Unbeaten/Winless, Great Coaching and Biggest Upset need regular-season
+standings or a 1v1 result chain and are left off postseason pages.
+FINISHED_WEEK (the week the gate processed) caps the weeks built, so index.html is that week;
+work/report_index_week.txt records the week index.html shows (report_png.py / discord_post.py).
 CWD must be repo root. Run after matchups, scores, max_points.
 """
 import html
@@ -35,11 +46,12 @@ import sys
 from datetime import datetime, timezone
 
 import math
+import re
 
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from site_common import SECTIONS_JS, logo_html, menu_html  # noqa: E402
+from site_common import SECTIONS_JS, logo_html, menu_html, week_round  # noqa: E402
 from poll_common import ranks_for_week  # noqa: E402
 from week_status import completed_weeks as finished_weeks  # noqa: E402
 import league_config as lcfg  # noqa: E402 (shared settings: config/league.json)
@@ -56,6 +68,11 @@ TEMPLATE = "templates/weekly_report.html"
 OUT_DIR = "reports"
 LOGO_DIR = "assets/logos/teams"
 LAST_REGULAR_WEEK = lcfg.last_regular_week()
+CCG_WEEK = int(lcfg.cfg()["schedule"]["ccg_week"])
+POSTSEASON_END_WEEK = int(lcfg.cfg()["schedule"]["postseason_end_week"])
+AWARDS = "data/WeeklyAwards_Season.csv"
+POSTSEASON = "data/Postseason_Season.csv"
+INDEX_WEEK = "work/report_index_week.txt"
 LEAGUE_COLORS = "data/Colors - Leagues.csv"
 N_LEAGUES = 15
 UPSET_FIRST_WEEK = 5  # earlier weeks have too few games for a meaningful pregame estimate
@@ -78,9 +95,12 @@ def load():
     t = pd.read_csv(TEAMS, dtype=str, encoding="utf-8-sig").rename(
         columns={"League": "LeagueName", "Roster ID": "RosterID"})
     m = m.merge(t[["LeagueName", "RosterID", "Team"]], on=["LeagueName", "RosterID"], how="left")
+    # postseason games can cross leagues: the opponent's league is OpponentLeagueID (same league before)
+    olid = m["OpponentLeagueID"] if "OpponentLeagueID" in m.columns else pd.Series("", index=m.index)
+    m["OppLeagueID"] = olid.where(olid.notna() & (olid.astype(str).str.strip() != ""), m["LeagueID"])
     opp = m[["LeagueID", "Week", "RosterID", "Team"]].rename(
-        columns={"RosterID": "OpponentRosterID", "Team": "OppTeam"})
-    m = m.merge(opp, on=["LeagueID", "Week", "OpponentRosterID"], how="left")
+        columns={"LeagueID": "OppLeagueID", "RosterID": "OpponentRosterID", "Team": "OppTeam"})
+    m = m.merge(opp, on=["OppLeagueID", "Week", "OpponentRosterID"], how="left")
     m["Lg"] = m["LeagueName"].map(LEAGUE_DISPLAY).fillna(m["LeagueName"])
     m["Team"] = m["Team"].fillna(m["OwnerName"])
     return m
@@ -114,9 +134,29 @@ def past_seasons():
     return out
 
 
-def completed_weeks(m):
+def awards_weeks(year):
+    """Weeks with combined awards (weekly_awards.py) for the season."""
+    if not os.path.exists(AWARDS):
+        return set()
+    a = pd.read_csv(AWARDS, dtype=str)
+    return set(a.loc[a["Year"] == str(year), "Week"].astype(int))
+
+
+def finished_cap():
+    """FINISHED_WEEK from the gate (int), or None when not set."""
+    v = os.environ.get("FINISHED_WEEK", "").strip()
+    return int(v) if v.isdigit() and int(v) > 0 else None
+
+
+def completed_weeks(m, awarded=None):
+    """Regular-season weeks as before; postseason weeks (CCG through postseason_end_week) when the
+    awards data has them. Capped at FINISHED_WEEK when the gate set it."""
+    year = m["Year"].iloc[0]
     have = set(m["Week"])
-    return [w for w in finished_weeks(m["Year"].iloc[0]) if w <= LAST_REGULAR_WEEK and w in have]
+    awarded = awards_weeks(year) if awarded is None else awarded
+    cap = finished_cap() or POSTSEASON_END_WEEK
+    return [w for w in finished_weeks(year) if w in have and w <= cap
+            and (w <= LAST_REGULAR_WEEK or (w <= POSTSEASON_END_WEEK and w in awarded))]
 
 
 def standings(m, upto):
@@ -191,7 +231,150 @@ def upset(m, W, done=None):
     return {**game(r), "WinPct": round(p * 100, 1)}
 
 
+def top_players(sc, pos_map, W):
+    """Top starter per position across all leagues for week W."""
+    out = []
+    st = sc[(sc["wk"] == W) & sc["st"]].copy()
+    st["pos"] = st["player_id"].map(pos_map)
+    best = st.sort_values("pts", ascending=False).drop_duplicates("player_id")
+    for p in POSITIONS:
+        b = best[best["pos"] == p].head(1)
+        if len(b):
+            r = b.iloc[0]
+            lab = str(r["label"]) if isinstance(r["label"], str) else str(r["player_id"])
+            out.append({"Pos": p, "Name": lab.split(",")[0],
+                        "NFL": lab.split("(")[-1].rstrip(")") if "(" in lab else "",
+                        "Pts": round(r["pts"], 2),
+                        "Started": int(st.loc[st["player_id"] == r["player_id"], "league_id"].nunique())})
+    return out
+
+
+# ---------------------------------------------------------------- postseason weeks (task 5.31)
+def _bracket_order(n):
+    order = [1, 2]
+    while len(order) < n:
+        size = len(order) * 2
+        order = [x for s in order for x in (s, size + 1 - s)]
+    return order
+
+
+def _rename(event, year, raw):
+    r = lcfg.cfg()["postseason"]["display"].get("round_renames", {}).get(event, {})
+    return r.get(str(year), {}).get(raw) or r.get("*", {}).get(raw) or raw
+
+
+def game_names(year):
+    """{(LeagueID, RosterID, Week): display name} for this season's postseason games in
+    Postseason_Season.csv: '<Conf> Championship', '<Bowl>', '<Bowl> Quad · <round>' (Playoff
+    rounds before the Elite 8 bowls, by bracket quadrant), '<host bowl> · <round>', 'NIT <round>'."""
+    if not os.path.exists(POSTSEASON) or os.path.getsize(POSTSEASON) <= 1:
+        return {}
+    p = pd.read_csv(POSTSEASON, dtype=str).fillna("")
+    p = p[p["Year"] == str(year)]
+    ps = lcfg.cfg()["postseason"]
+    rounds = ps["playoff"].get("rounds", [])
+    quad_label = ps["display"].get("bracket", {}).get("quad_label", "{bowl} Quad")
+    quad_bowls, pos = [], {}
+    if rounds:
+        try:
+            import _postseason_common as psc
+            quad_bowls = psc.playoff_round_bowls(year).get(str(len(rounds) - 2), [])
+        except Exception as ex:
+            print(f"Quad bowls unavailable ({ex}); playoff games named by round only.")
+        n = 2 ** len(rounds)
+        pos = {seed: i for i, seed in enumerate(_bracket_order(n))}
+    e8 = len(rounds) - 2  # playoff round number (1-based) whose games the quads feed
+
+    def name(r):
+        bowl = r.BowlName.strip()
+        if r.Round == "CCG":
+            return f"{r.Stage} Championship" if r.Stage else "Conference Championship"
+        if r.Round == "Bowl":
+            return bowl or "Bowl"
+        stage = _rename(r.Round, year, r.Stage)
+        if r.Round == "NIT":
+            stage = f"NIT {stage}" if stage else "NIT"
+            return f"{bowl} · {stage}" if bowl and not bowl.startswith("Group") else stage
+        if bowl:
+            return f"{bowl} · {stage}"
+        try:
+            rnd, seed = int(float(r.PlayoffRound)), int(float(r.Seed))
+        except ValueError:
+            return stage
+        if quad_bowls and rnd <= e8 and seed in pos:
+            b = quad_bowls[min(pos[seed] * len(quad_bowls) // len(pos), len(quad_bowls) - 1)]
+            quad = quad_label.replace("{bowl}", re.sub(r"\s*Bowl$", "", b))
+            return f"{quad} · {stage}"
+        return stage
+
+    return {(r.LeagueID, r.RosterID, int(r.Week)): name(r) for r in p.itertuples() if r.Week}
+
+
+def pgame(r, label=""):
+    """game() for a postseason row: opponent and margin only for a real NCAA 180 game."""
+    real = bool(label) and pd.notna(r.OpponentRosterID) and pd.notna(r.PA) and r.Outcome in ("Win", "Loss", "Tie")
+    return {"Team": r.Team, "Lg": r.Lg, "Owner": r.OwnerName, "P": round(r.P, 2),
+            "Opp": (r.OppTeam if isinstance(r.OppTeam, str) else "") if real else "",
+            "PA": round(r.PA, 2) if real else None, "Margin": round(r.P - r.PA, 2) if real else None,
+            "Game": label if real else "", "Outcome": r.Outcome if real else ""}
+
+
+def post_week_data(m, sc, mx, pos_map, W, gp=None, names=None):
+    """Postseason/CCG week: score awards over every team that scored, game awards from real games only."""
+    year = m["Year"].iloc[0]
+    names = game_names(year) if names is None else names
+    w = m[(m["Week"] == W) & m["P"].notna()].copy()
+    w["Game"] = [names.get((str(a), str(b), W), "") for a, b in zip(w["LeagueID"], w["RosterID"])]
+    # a real game: an opponent from Postseason_Season (league_matchups.py) and a result.
+    # NIT group rows carry a group result but no opponent, so they never count.
+    real = w[(w["Game"] != "") & w["OpponentRosterID"].notna() & w["PA"].notna()
+             & w["Outcome"].isin(["Win", "Loss", "Tie"])].copy()
+    G = lambda r: pgame(r, r.Game)  # noqa: E731
+    d = {"week": W, "phase": "ccg" if W == CCG_WEEK else "post", "round": week_round(year, W),
+         "avg": round(w["P"].mean(), 2), "median": round(w["P"].median(), 2),
+         "games": int(len(real) // 2)}
+    d["top_scores"] = [G(r) for r in w.nlargest(10, "P").itertuples()]
+    lg = w.groupby("Lg")["P"].mean().sort_values(ascending=False)
+    d["leagues"] = [{"Lg": k, "Avg": round(v, 2)} for k, v in lg.items()]
+
+    aw = {"high": G(next(w.nlargest(1, "P").itertuples())), "low": G(next(w.nsmallest(1, "P").itertuples()))}
+    wins = real[real["Outcome"] == "Win"].copy()
+    wins["Mg"] = wins["P"] - wins["PA"]
+    losses = real[real["Outcome"] == "Loss"]
+    if not wins.empty:
+        aw["blowout"] = G(next(wins.nlargest(1, "Mg").itertuples()))
+        aw["closest"] = G(next(wins.nsmallest(1, "Mg").itertuples()))
+        aw["lucky"] = G(next(wins.nsmallest(1, "P").itertuples()))
+    if not losses.empty:
+        aw["badbeat"] = G(next(losses.nlargest(1, "P").itertuples()))
+    if sc is not None:
+        b = sc[(sc["wk"] == W) & ~sc["st"]].groupby(["league_id", "roster_id"], as_index=False)["pts"].sum()
+        x = w.merge(b, left_on=["LeagueID", "RosterID"], right_on=["league_id", "roster_id"], how="inner")
+        if not x.empty:
+            r = next(x.nlargest(1, "pts").itertuples())
+            aw["bench"] = {**G(r), "Bench": round(r.pts, 2)}
+    if mx is not None:
+        y = w.merge(mx[mx["Week"] == W][["LeagueID", "RosterID", "MaxPoints"]], on=["LeagueID", "RosterID"], how="inner")
+        if not y.empty:
+            y["Left"] = y["MaxPoints"] - y["P"]
+            r = next(y.nlargest(1, "Left").itertuples())
+            if r.Left > 0:
+                aw["ybs"] = {**G(r), "Max": round(r.MaxPoints, 2), "Left": round(r.Left, 2)}
+    if gp is not None:
+        x = w.merge(gp[gp["Week"] == W][["LeagueID", "RosterID", "ProjStarters"]], on=["LeagueID", "RosterID"], how="inner")
+        x = x[(x["OwnerID"] != "Orphan") & (x["ProjStarters"] > 0)].copy()
+        if not x.empty:
+            x["Over"] = x["P"] - x["ProjStarters"]
+            r = next(x.nlargest(1, "Over").itertuples())
+            aw["exceed"] = {**G(r), "Proj": round(r.ProjStarters, 2), "Over": round(r.Over, 2)}
+    d["awards"] = aw
+    d["players"] = top_players(sc, pos_map, W) if sc is not None else []
+    return d
+
+
 def week_data(m, sc, mx, pos_map, W, gp=None, done=None):
+    if W > LAST_REGULAR_WEEK and "OpponentLeagueID" in m.columns:
+        return post_week_data(m, sc, mx, pos_map, W, gp)
     w = m[m["Week"] == W].copy()
     d = {"week": W, "avg": round(w["P"].mean(), 2), "median": round(w["P"].median(), 2)}
 
@@ -258,18 +441,7 @@ def week_data(m, sc, mx, pos_map, W, gp=None, done=None):
     d["players"] = []
     if sc is None:  # past seasons: player scores not kept
         return d
-    st = sc[(sc["wk"] == W) & sc["st"]].copy()
-    st["pos"] = st["player_id"].map(pos_map)
-    best = st.sort_values("pts", ascending=False).drop_duplicates("player_id")
-    for p in POSITIONS:
-        b = best[best["pos"] == p].head(1)
-        if len(b):
-            r = b.iloc[0]
-            lab = str(r["label"]) if isinstance(r["label"], str) else str(r["player_id"])
-            d["players"].append({"Pos": p, "Name": lab.split(",")[0],
-                                 "NFL": lab.split("(")[-1].rstrip(")") if "(" in lab else "",
-                                 "Pts": round(r["pts"], 2),
-                                 "Started": int(st.loc[st["player_id"] == r["player_id"], "league_id"].nunique())})
+    d["players"] = top_players(sc, pos_map, W)
     return d
 
 
@@ -318,6 +490,9 @@ def render(d, weeks, colors, tpl, updated, lcolors, ranks=None, year=None, past=
                 f'<div class="an">{note}</div>{strip}</div>')
 
     a = d["awards"]
+    post = d.get("phase") in ("ccg", "post")
+    if post:
+        return render_post(d, colors, tpl, updated, lcolors, ranks, year, card, chip, rk)
     cards = [
         card("High score", a["high"], f'{a["high"]["P"]:.2f}', "pts", f'over {e(a["high"]["Opp"])}'),
         card("Biggest blowout", a["blowout"], f'+{a["blowout"]["Margin"]:.2f}', "margin",
@@ -410,15 +585,91 @@ def render(d, weeks, colors, tpl, updated, lcolors, ranks=None, year=None, past=
     return out.replace("</body></html>", SECTIONS_JS + "</body></html>") if "</body></html>" in out else out.replace("</body>", SECTIONS_JS + "</body>")
 
 
-# ---------------------------------------------------------------- main
-def main():
-    m = load()
-    weeks = completed_weeks(m)
-    if not weeks:
-        print("No completed regular-season weeks yet; nothing to build.")
-        return
-    only = int(sys.argv[1]) if len(sys.argv) > 1 else None
+def render_post(d, colors, tpl, updated, lcolors, ranks, year, card, chip, rk):
+    """Postseason/CCG week page (task 5.31): same layout, regular-season-only sections left out."""
+    W, a = d["week"], d["awards"]
 
+    def game_note(g):
+        """'<game>: beat X, 150.20' for a real game; 'No game this week' otherwise."""
+        if not g.get("Game"):
+            return "No game this week"
+        verb = {"Win": "beat", "Loss": "lost to", "Tie": "tied"}.get(g.get("Outcome"), "vs.")
+        return f'{e(g["Game"])}: {verb} {e(g["Opp"])}, {g["PA"]:.2f}'
+
+    def gm(g):
+        return f'{e(g["Game"])} · ' if g.get("Game") else ""
+
+    cards = [card("High score", a["high"], f'{a["high"]["P"]:.2f}', "pts", game_note(a["high"]))]
+    if "blowout" in a:
+        b = a["blowout"]
+        cards.append(card("Biggest blowout", b, f'+{b["Margin"]:.2f}', "margin",
+                          f'{gm(b)}{b["P"]:.2f}–{b["PA"]:.2f} over {e(b["Opp"])}'))
+    if "closest" in a:
+        c = a["closest"]
+        cards.append(card("Closest game", c, f'{c["Margin"]:.2f}', "margin",
+                          f'{gm(c)}{c["P"]:.2f}–{c["PA"]:.2f} over {e(c["Opp"])}'))
+    if "badbeat" in a:
+        b = a["badbeat"]
+        cards.append(card("Bad beat", b, f'{b["P"]:.2f}', "pts in a loss", f'{gm(b)}lost to {e(b["Opp"])}, {b["PA"]:.2f}'))
+    if "lucky" in a:
+        u = a["lucky"]
+        cards.append(card("Lucky win", u, f'{u["P"]:.2f}', "pts in a win", f'{gm(u)}beat {e(u["Opp"])}, {u["PA"]:.2f}'))
+    cards.append(card("Low score", a["low"], f'{a["low"]["P"]:.2f}', "pts", game_note(a["low"])))
+    if "bench" in a:
+        b = a["bench"]
+        cards.append(card("Bench tragedy", b, f'{b["Bench"]:.2f}', "bench pts", f'Started {b["P"]:.2f}. {game_note(b)}'))
+    if "exceed" in a:
+        x = a["exceed"]
+        cards.append(card("Exceeding expectations", x, f'+{x["Over"]:.2f}', "pts over projection",
+                          f'Scored {x["P"]:.2f}, projected {x["Proj"]:.2f} at kickoff'))
+    if "ybs" in a:
+        y = a["ybs"]
+        cards.append(card("You beat yourself", y, f'{y["Left"]:.2f}', "pts left",
+                          f'Scored {y["P"]:.2f}, best lineup {y["Max"]:.2f}. {game_note(y)}'))
+
+    def result(g):
+        return game_note(g) if g.get("Game") else "no game this week"
+
+    ts = "".join(
+        f'<li><span class="n rk">{i + 1}</span>{chip(g["Team"])}<span class="nm"><b>{rk(g["Team"])}{e(g["Team"])}</b>'
+        f'<small>{e(g["Owner"])} · {e(g["Lg"])} · {result(g)}</small></span>'
+        f'<span class="n v">{g["P"]:.2f}</span></li>' for i, g in enumerate(d["top_scores"]))
+    lo, hi = 115, max(l["Avg"] for l in d["leagues"])
+    lo = min(lo, min(l["Avg"] for l in d["leagues"]) - 5)
+    lg = "".join(
+        f'<li><span class="ln">{e(l["Lg"])}</span><span class="bar"><i style="width:{(l["Avg"] - lo) / (hi - lo) * 100:.1f}%;background:{lcolors.get(l["Lg"], "var(--gold)")}"></i></span>'
+        f'<span class="n">{l["Avg"]:.1f}</span></li>' for l in d["leagues"])
+    pl = "".join(
+        f'<li><span class="pos">{p["Pos"]}</span><span class="nm"><b>{e(p["Name"])}</b>'
+        f'<small>{e(p["NFL"])} · started in {p["Started"]} of {N_LEAGUES} leagues</small></span>'
+        f'<span class="n v">{p["Pts"]:.2f}</span></li>' for p in d["players"])
+    nav = menu_html(W, ["awards-seasons", f"awards-weeks-{year}"])
+    rnd = d.get("round") or ""
+    phase = "CCG week" if d["phase"] == "ccg" else "postseason"
+    out = tpl
+    # regular-season-only pieces: Playoff Rank (selection is over), Unbeaten/Winless (records)
+    out = out.replace('    <div class="kpi"><b>{{UND}}</b><span>Unbeaten</span></div>\n', "")
+    out = out.replace('    <div class="kpi"><b>{{WL}}</b><span>Winless</span></div>\n',
+                      f'    <div class="kpi"><b>{d["games"]}</b><span>NCAA 180 games</span></div>\n')
+    out = out.replace('<div class="grid">', '<div class="grid" style="grid-template-columns:minmax(0,1fr)">')
+    out = out.replace("{{RANKSEC}}", "")
+    out = out.replace("· {{YEAR}} regular season</div>", f"· {{{{YEAR}}}} {phase}{' · ' + e(rnd) if rnd and rnd != 'CCG' else ''}</div>")
+    out = out.replace("Regular season through week {{WEEK}}.", f"{e(lcfg.week_label(W))}{' · ' + e(rnd) if rnd and rnd != 'CCG' else ''}.")
+    for k, v in {
+        "WEEK": str(W), "UPDATED": updated, "NAV": nav, "BRAND": lcfg.brand(),
+        "YEAR": str(year), "YEARH": "",
+        "AVG": f'{d["avg"]:.2f}', "MED": f'{d["median"]:.2f}',
+        "AW": "".join(cards), "AWCOLS": str(award_cols(len(cards))), "TS": ts, "LG": lg, "PL": pl,
+    }.items():
+        out = out.replace("{{" + k + "}}", v)
+    out = out.replace("Bars start at 115 points.", f"Bars start at {lo:.0f} points.")
+    if not d["players"]:
+        out = out.replace('<ul class="list"></ul>', '<p class="note">Player scores aren\'t kept for this season.</p>')
+    return out.replace("</body></html>", SECTIONS_JS + "</body></html>") if "</body></html>" in out else out.replace("</body>", SECTIONS_JS + "</body>")
+
+
+def inputs(m):
+    """(player scores, max points, position map, game-time projections) for m's season."""
     sc = pd.read_csv(SCORES, dtype=str)
     sc = sc[sc["LeagueYear"] == m["Year"].iloc[0]].copy()
     sc["wk"] = sc["weekNum"].astype(int)
@@ -445,6 +696,19 @@ def main():
         mx["MaxPoints"] = mx["MaxPoints"].astype(float)
     else:
         print(f"WARNING: {MAXPTS} missing; 'You Beat Yourself' award skipped")
+
+    return sc, mx, pos_map, gp
+
+
+# ---------------------------------------------------------------- main
+def main():
+    m = load()
+    weeks = completed_weeks(m)
+    if not weeks:
+        print("No completed weeks yet; nothing to build.")
+        return
+    only = int(sys.argv[1]) if len(sys.argv) > 1 else None
+    sc, mx, pos_map, gp = inputs(m)
 
     c = pd.read_csv(COLORS, dtype=str, encoding="utf-8-sig")
     colors = {r.Team: (r.Primary, r.Secondary) for r in c.itertuples()}
@@ -484,6 +748,9 @@ def main():
         if W == weeks[-1]:
             with open(os.path.join(OUT_DIR, "index.html"), "w", encoding="utf-8") as f:
                 f.write(page)
+            os.makedirs(os.path.dirname(INDEX_WEEK), exist_ok=True)
+            with open(INDEX_WEEK, "w") as f:  # report_png.py records which week latest.png shows
+                f.write(str(W))
         print(f"Week {W}: high {d['awards']['high']['Owner']} {d['awards']['high']['P']}, "
               f"YBS {d['awards'].get('ybs', {}).get('Owner', '-')}")
     print(f"Wrote {OUT_DIR}/ for weeks {weeks[0]}-{weeks[-1]} (index = week {weeks[-1]})")

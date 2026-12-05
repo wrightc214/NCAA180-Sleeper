@@ -4,7 +4,7 @@ week_gate.py -- run the weekly update once per NFL week, right after Sleeper adv
 Sleeper flips its NFL week on Tuesday, but the time varies by hours, so the workflow
 wakes every 2 hours Tue-Wed and asks this script whether to do the full run.
 
-  python scripts/week_gate.py check   -> writes run=true/false to $GITHUB_OUTPUT
+  python scripts/week_gate.py check   -> writes run=true/false and finished_week=<W> to $GITHUB_OUTPUT
   python scripts/week_gate.py mark    -> records the current Sleeper season/week as done
 
 data/LastProcessedWeek.csv (Season, Week, ProcessedAt) holds the last Sleeper week a
@@ -20,6 +20,11 @@ READY_DEADLINE (Wed 12:00 UTC) allows lagging leagues to be bypassed. Starting w
 closes the regular season, missing readiness and lagging leagues both block the scheduled run,
 including after the deadline. Manual runs skip the check, except a dispatch with as_scheduled
 (CW, 2026-12-01), which gets exactly the scheduled checks and must use script_to_run = all.
+
+Finished week (task 5.31): the week this run covers is Sleeper state.week - 1, the same week the
+readiness check uses. `check` writes it as finished_week (blank when Sleeper can't be reached or
+the NFL regular season isn't on), for manual runs too; the build job hands it to weekly_report.py
+and discord_post.py as FINISHED_WEEK, so the report and the post always mean the same week.
 """
 import datetime
 import os
@@ -76,18 +81,37 @@ def last():
         return None, None
 
 
+def finished(week, stype):
+    """The week a run at Sleeper (week, season_type) covers: week - 1, from 1 to the last
+    postseason week; None outside the NFL regular season (NCAA 180 weeks 1-17 all fall in it)."""
+    w = int(week or 0) - 1
+    if stype != "regular" or w < 1 or w > int(lcfg.cfg()["schedule"]["postseason_end_week"]):
+        return None
+    return w
+
+
+_finished = None  # set once Sleeper state is known; written beside run= by out()
+
+
 def out(run, why):
     print(f"run={run}: {why}")
     gh = os.environ.get("GITHUB_OUTPUT")
     if gh:
         with open(gh, "a") as f:
             f.write(f"run={'true' if run else 'false'}\n")
+            f.write(f"finished_week={_finished or ''}\n")
 
 
 def main():
+    global _finished
     mode = sys.argv[1] if len(sys.argv) > 1 else "check"
     if mode == "check":
         if "GITHUB_EVENT_NAME" in os.environ and not lcfg.scheduled_run():
+            try:  # a manual run (e.g. `post` release) still needs the finished week
+                _, wk, st = state()
+                _finished = finished(wk, st)
+            except Exception as e:
+                print(f"::warning::Sleeper state unavailable ({e}); finished_week left blank")
             return out(True, "manual run")
         if os.environ.get("GITHUB_EVENT_NAME") != "schedule" and lcfg.scheduled_run():
             # as_scheduled dispatch (CW, 2026-12-01): same checks as the schedule, full run only.
@@ -100,6 +124,7 @@ def main():
             season, week, stype = state()
         except Exception as e:
             return out(False, f"Sleeper state unavailable ({e}); next wake-up retries")
+        _finished = finished(week, stype)
         if stype not in ("regular", "post"):
             return out(False, f"season_type={stype}; weekly run only in season")
         ls, lw = last()

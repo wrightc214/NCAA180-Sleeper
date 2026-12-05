@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NCAA 180 2026 Week 12 Awards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@500;600&display=swap">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../assets/app/apple-touch-icon.png">
+<meta name="theme-color" content="#14213a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Dynasty Data">
+<script src="assets/app.js" defer></script>
+<style>
+/* Layout: stadium-scoreboard header, then a two-column stat sheet (poll left, week detail right) that stacks on phones */
+:root{--bg:#eef1f5;--panel:#ffffff;--ink:#14213a;--mute:#5d6a80;--line:#d5dbe5;--accent:#c8102e;--gold:#b8860b;--up:var(--good,#1a7f37);--dn:var(--bad,#b42318);
+--disp:"Big Shoulders Display",Impact,"Arial Narrow",sans-serif;--body:"Barlow",system-ui,sans-serif;--num:"Barlow Condensed","Arial Narrow",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1526;--panel:#16213a;--ink:#e8edf6;--mute:#9aa7bd;--line:#2a3756;--accent:#ff5468;--gold:#e0b44a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1526;--panel:#16213a;--ink:#e8edf6;--mute:#9aa7bd;--line:#2a3756;--accent:#ff5468;--gold:#e0b44a;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.4}
+.wrap{max-width:1100px;margin:0 auto;padding-inline:16px;padding-block:24px 40px;display:grid;gap:20px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;border-bottom:4px solid var(--accent);padding-bottom:12px}
+.eyebrow{font:600 13px/1 var(--num);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+h1{font:900 clamp(40px,8vw,72px)/.9 var(--disp);margin:6px 0 0;letter-spacing:.01em;text-transform:uppercase;text-wrap:balance}
+h1 em{font-style:normal;color:var(--accent)}
+.kpis{display:flex;gap:22px;flex-wrap:wrap}
+.kpi b{display:block;font:600 30px/1 var(--num);font-variant-numeric:tabular-nums}
+.kpi span{font:600 11px/1.2 var(--num);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+h2{font:700 24px/1 var(--disp);text-transform:uppercase;letter-spacing:.03em;margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h2 small{font:500 12px var(--num);letter-spacing:.1em;color:var(--mute)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;min-width:0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.col{display:grid;gap:20px;min-width:0}
+@media (max-width:820px){.grid{grid-template-columns:1fr}}
+.n{font-family:var(--num);font-variant-numeric:tabular-nums}
+.chip{display:inline-block;width:10px;height:22px;border-radius:2px;flex:none;margin-right:8px;vertical-align:middle;box-shadow:inset 0 0 0 1px rgba(127,127,127,.35)}
+small{color:var(--mute);font-weight:400}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{white-space:nowrap;font:600 11px var(--num);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);text-align:left;padding:4px 6px;border-bottom:2px solid var(--ink)}
+th.r,td.n{text-align:right}
+td{padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.tm{display:flex;align-items:center;gap:0}
+@media (max-width:640px){table{font-size:13px}td.tm{flex-wrap:wrap;white-space:normal}td.tm b{flex:1;min-width:0}td.tm small{flex-basis:100%;margin-left:18px!important;font-size:11px!important}td,th{padding:5px 3px}td.mv{width:26px;font-size:12px}th{letter-spacing:.06em}}
+td.tm b{font-weight:700}td.tm small{margin-left:8px;font-size:12px}
+td.mv{text-align:center;width:34px;font:600 13px var(--num)}
+.up{color:var(--good,#1a7f37)}.dn{color:var(--bad,#b42318)}.eq{color:var(--mute)}
+tr:nth-child(-n+4) td:first-child{color:var(--accent);font-weight:600}
+.awards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.aw{background:var(--panel);padding:10px 12px;display:flex;flex-direction:column;gap:3px;text-align:center;align-items:center}
+.aw:last-child:nth-child(odd){grid-column:1/-1}
+@media (min-width:1000px){.awards{grid-template-columns:repeat(var(--cols),minmax(0,1fr))}.aw:last-child:nth-child(odd){grid-column:auto}}
+.al{font:600 11px var(--num);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.av{font-size:28px;font-weight:600;line-height:1}.av small{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-top:3px}
+.at{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;font-size:14px}.at small{margin-left:6px}
+.ao{font-size:12px;color:var(--mute)}
+.an{font-size:12px;color:var(--mute)}
+ol,ul{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.list .rk{width:20px;color:var(--mute)}
+.nm{flex:1;min-width:0;display:grid}.nm small{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v{font-size:20px;font-weight:600}
+.pos{font:600 12px var(--num);letter-spacing:.08em;width:38px;text-align:center;padding:3px 0;border:1px solid var(--ink);border-radius:3px}
+.lgs li{display:grid;grid-template-columns:104px 1fr 44px;align-items:center;gap:8px;padding:3px 0;font-size:14px}
+.bar{height:12px;background:var(--bg);border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
+.lgs .n{text-align:right}
+.note{font-size:12px;color:var(--mute);margin:8px 0 0}
+footer{font-size:12px;color:var(--mute)}
+.logo{width:56px;height:56px;object-fit:contain;flex:none;display:block;margin:4px 0 2px}
+.ls{margin-top:auto;padding-top:14px;height:98px;display:flex;align-items:flex-end;justify-content:center}
+.ls img{max-height:84px;max-width:100%;object-fit:contain}
+.weeks{display:flex;flex-wrap:wrap;gap:6px;font:600 13px var(--num)}.weeks a{color:var(--mute);text-decoration:none;padding:2px 8px;border:1px solid var(--line);border-radius:3px}.weeks a[aria-current]{color:var(--panel);background:var(--ink);border-color:var(--ink)}
+.weeks.sub{font-size:12px;margin-top:8px;align-items:center}.weeks.sub span{color:var(--mute);margin-right:2px}.weeks.sub a{padding:1px 7px}
+.totop{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:50;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--ink);color:var(--bg);font:700 18px/1 var(--num);text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25);opacity:.85}
+.totop:hover,.totop:focus-visible{opacity:1}
+.totop[hidden]{display:none}
+@media print{.totop{display:none}}
+/* team logos on dark backgrounds (CW, 2026-11-12): dark alt, else the glow file (site_common.logo_info) */@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .tl-d{display:none!important}}:root[data-theme="light"] .tl-d{display:none!important}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tl-hd{display:none!important}}:root[data-theme="dark"] .tl-hd{display:none!important}
+</style>
+</head><body>
+<div class="wrap">
+<nav class="weeks" aria-label="Pages" data-current="awards"></nav><nav class="weeks sub" aria-label="Seasons" data-row="awards-seasons"></nav><nav class="weeks sub" aria-label="Weeks" data-row="awards-weeks-2026"></nav><script src="assets/menu.js"></script><noscript><a href="index.html">Home</a></noscript>
+<header>
+  <div><div class="eyebrow">15 conferences · 180 teams · 2026 CCG week</div><h1>NCAA 180 <em>Week 12</em></h1></div>
+  <div class="kpis">
+    <div class="kpi"><b>127.99</b><span>Avg score</span></div>
+    <div class="kpi"><b>127.21</b><span>Median</span></div>
+    <div class="kpi"><b>15</b><span>NCAA 180 games</span></div>
+  </div>
+</header>
+<section><h2>Week 12 awards <small>One winner across all 180</small></h2><div class="awards" style="--cols:3"><div class="aw"><div class="al">High score</div><div class="av n">230.84<small>pts</small></div><div class="at"><b><span style="color:var(--mute);font-size:.85em">#8</span> William &amp; Mary</b></div><div class="ao">Beastchewy15 · Big Sky</div><div class="an">Big Sky Championship: beat Youngstown State, 131.32</div><div class="ls"><img class="tl-hd" src="../assets/logos/teams/William%20%26%20Mary.png" alt="William &amp; Mary logo"><img class="tl-d" src="../assets/logos/teams/glow-dark/William%20%26%20Mary.png" alt=""></div></div><div class="aw"><div class="al">Biggest blowout</div><div class="av n">+99.52<small>margin</small></div><div class="at"><b><span style="color:var(--mute);font-size:.85em">#8</span> William &amp; Mary</b></div><div class="ao">Beastchewy15 · Big Sky</div><div class="an">Big Sky Championship · 230.84–131.32 over Youngstown State</div><div class="ls"><img class="tl-hd" src="../assets/logos/teams/William%20%26%20Mary.png" alt="William &amp; Mary logo"><img class="tl-d" src="../assets/logos/teams/glow-dark/William%20%26%20Mary.png" alt=""></div></div><div class="aw"><div class="al">Closest game</div><div class="av n">3.32<small>margin</small></div><div class="at"><b><span style="color:var(--mute);font-size:.85em">#9</span> Middle Tennessee State</b></div><div class="ao">arandrea · CUSA</div><div class="an">CUSA Championship · 161.72–158.40 over Texas State</div><div class="ls"><img class="tl-hd" src="../assets/logos/teams/Middle%20Tennessee%20State.png" alt="Middle Tennessee State logo"><img class="tl-d" src="../assets/logos/teams/glow-dark/Middle%20Tennessee%20State.png" alt=""></div></div><div class="aw"><div class="al">Bad beat</div><div class="av n">158.40<small>pts in a loss</small></div><div class="at"><b>Texas State</b></div><div class="ao">masshole4eva · CUSA</div><div class="an">CUSA Championship · lost to Middle Tennessee State, 161.72</div><div class="ls"><img class="tl-hd" src="../assets/logos/teams/Texas%20State.png" alt="Texas State logo"><img class="tl-d" src="../assets/logos/teams/glow-dark/Texas%20State.png" alt=""></div></div><div class="aw"><div class="al">Lucky win</div><div class="av n">133.36<small>pts in a win</small></div><div class="at"><b>Montana</b></div><div class="ao">LanceBoneau · Wild</div><div class="an">Wild Championship · beat Old Dominion, 118.94</div><div class="ls"><img class="tl-hd" src="../assets/logos/teams/Montana.png" alt="Montana logo"><img class="tl-d" src="../assets/logos/teams/glow-dark/Montana.png" alt=""></div></div><div class="aw"><div class="al">Low score</div><div class="av n">27.70<small>pts</small></div><div class="at"><b>UAB</b></div><div class="ao">Fr3shBC11 · Sun Belt</div><div class="an">No game this week</div><div class="ls"><img class="tl-hd" src="../assets/logos/teams/UAB.png" alt="UAB logo"><img class="tl-d" src="../assets/logos/teams/alt-dark/UAB.png" alt=""></div></div><div class="aw"><div class="al">Bench tragedy</div><div class="av n">237.50<small>bench pts</small></div><div class="at"><b>Auburn</b></div><div class="ao">egbdf · SEC</div><div class="an">Started 137.64. SEC Championship: lost to Kentucky, 160.92</div><div class="ls"><img class="tl-hd" src="../assets/logos/teams/Auburn.png" alt="Auburn logo"><img class="tl-d" src="../assets/logos/teams/glow-dark/Auburn.png" alt=""></div></div><div class="aw"><div class="al">Exceeding expectations</div><div class="av n">+70.94<small>pts over projection</small></div><div class="at"><b>Wichita State</b></div><div class="ao">FareedB · Wild</div><div class="an">Scored 194.10, projected 123.16 at kickoff</div><div class="ls"><img class="tl-hd" src="../assets/logos/teams/Wichita%20State.png" alt="Wichita State logo"><img class="tl-d" src="../assets/logos/teams/glow-dark/Wichita%20State.png" alt=""></div></div><div class="aw"><div class="al">You beat yourself</div><div class="av n">115.00<small>pts left</small></div><div class="at"><b>Alabama</b></div><div class="ao">devbovino · SEC</div><div class="an">Scored 62.02, best lineup 177.02. No game this week</div><div class="ls"><img class="tl-hd" src="../assets/logos/teams/Alabama.png" alt="Alabama logo"><img class="tl-d" src="../assets/logos/teams/glow-dark/Alabama.png" alt=""></div></div></div></section>
+<div class="grid" style="grid-template-columns:minmax(0,1fr)">
+  
+  <div class="col">
+    <section><h2>Top scores <small>Week 12</small></h2><ol class="list"><li><span class="n rk">1</span><span class="chip" style="background:#115740;color:#F0B323" aria-hidden="true"></span><span class="nm"><b><span style="color:var(--mute);font-size:.85em">#8</span> William &amp; Mary</b><small>Beastchewy15 · Big Sky · Big Sky Championship: beat Youngstown State, 131.32</small></span><span class="n v">230.84</span></li><li><span class="n rk">2</span><span class="chip" style="background:#592B8A;color:#FFB92A" aria-hidden="true"></span><span class="nm"><b><span style="color:var(--mute);font-size:.85em">#24</span> North Alabama</b><small>Romantryert · Ohio Valley · no game this week</small></span><span class="n v">207.24</span></li><li><span class="n rk">3</span><span class="chip" style="background:#F76900;color:#000E54" aria-hidden="true"></span><span class="nm"><b><span style="color:var(--mute);font-size:.85em">#5</span> Syracuse</b><small>CodeKhaos · Big East · Big East Championship: beat Pittsburgh, 133.72</small></span><span class="n v">206.44</span></li><li><span class="n rk">4</span><span class="chip" style="background:#041E42;color:#63666A" aria-hidden="true"></span><span class="nm"><b><span style="color:var(--mute);font-size:.85em">#23</span> Georgetown</b><small>ccassidy · Ivy · no game this week</small></span><span class="n v">204.84</span></li><li><span class="n rk">5</span><span class="chip" style="background:#1E4D2B;color:#C8C372" aria-hidden="true"></span><span class="nm"><b>Colorado State</b><small>bkoldham · Mountain West · no game this week</small></span><span class="n v">202.94</span></li><li><span class="n rk">6</span><span class="chip" style="background:#FFCD00;color:#27251F" aria-hidden="true"></span><span class="nm"><b>Wichita State</b><small>FareedB · Wild · no game this week</small></span><span class="n v">194.10</span></li><li><span class="n rk">7</span><span class="chip" style="background:#821019;color:#FFFFFF" aria-hidden="true"></span><span class="nm"><b>Colgate</b><small>PhilupMynuts · Ivy · no game this week</small></span><span class="n v">191.34</span></li><li><span class="n rk">8</span><span class="chip" style="background:#4E3629;color:#ED1C24" aria-hidden="true"></span><span class="nm"><b><span style="color:var(--mute);font-size:.85em">#3</span> Brown</b><small>FlynnD · Ivy · Ivy Championship: beat Cornell, 130.84</small></span><span class="n v">189.72</span></li><li><span class="n rk">9</span><span class="chip" style="background:#910039;color:#B38F59" aria-hidden="true"></span><span class="nm"><b>Boston College</b><small>eperedetto · ACC · no game this week</small></span><span class="n v">186.80</span></li><li><span class="n rk">10</span><span class="chip" style="background:#582C83;color:#FFFFFF" aria-hidden="true"></span><span class="nm"><b>Furman</b><small>JMullen175 · Pioneer · no game this week</small></span><span class="n v">184.90</span></li></ol></section>
+    <section><h2>Conference average <small>Pts per team</small></h2><ul class="lgs"><li><span class="ln">Ivy</span><span class="bar"><i style="width:100.0%;background:#026937"></i></span><span class="n">137.8</span></li><li><span class="ln">CUSA</span><span class="bar"><i style="width:84.9%;background:#003865"></i></span><span class="n">133.9</span></li><li><span class="ln">Ohio Valley</span><span class="bar"><i style="width:78.2%;background:#9D2440"></i></span><span class="n">132.2</span></li><li><span class="ln">Big East</span><span class="bar"><i style="width:76.7%;background:#003E7E"></i></span><span class="n">131.8</span></li><li><span class="ln">Big Ten</span><span class="bar"><i style="width:71.4%;background:#0088ce"></i></span><span class="n">130.4</span></li><li><span class="ln">Pioneer</span><span class="bar"><i style="width:70.3%;background:#95694F"></i></span><span class="n">130.1</span></li><li><span class="ln">Big Sky</span><span class="bar"><i style="width:64.1%;background:#005daa"></i></span><span class="n">128.5</span></li><li><span class="ln">Mountain West</span><span class="bar"><i style="width:63.5%;background:#4f2d7f"></i></span><span class="n">128.3</span></li><li><span class="ln">Big 12</span><span class="bar"><i style="width:55.5%;background:#C41230"></i></span><span class="n">126.2</span></li><li><span class="ln">ACC</span><span class="bar"><i style="width:55.1%;background:#013CA6"></i></span><span class="n">126.1</span></li><li><span class="ln">HBCU</span><span class="bar"><i style="width:50.6%;background:#5D141E"></i></span><span class="n">125.0</span></li><li><span class="ln">Pac-12</span><span class="bar"><i style="width:49.8%;background:#092346"></i></span><span class="n">124.8</span></li><li><span class="ln">Wild</span><span class="bar"><i style="width:49.6%;background:#2A454B"></i></span><span class="n">124.7</span></li><li><span class="ln">Sun Belt</span><span class="bar"><i style="width:44.9%;background:#0A2240"></i></span><span class="n">123.5</span></li><li><span class="ln">SEC</span><span class="bar"><i style="width:19.2%;background:#002D72"></i></span><span class="n">116.8</span></li></ul><p class="note">Bars start at 112 points.</p></section>
+    <section><h2>Top starters <small>By position</small></h2><ul class="list"><li><span class="pos">QB</span><span class="nm"><b>Joe Milton</b><small>PHI · started in 3 of 15 leagues</small></span><span class="n v">30.74</span></li><li><span class="pos">RB</span><span class="nm"><b>Jahmyr Gibbs</b><small>DET · started in 15 of 15 leagues</small></span><span class="n v">48.20</span></li><li><span class="pos">WR</span><span class="nm"><b>DeVonta Smith</b><small>PHI · started in 12 of 15 leagues</small></span><span class="n v">43.00</span></li><li><span class="pos">TE</span><span class="nm"><b>Trey McBride</b><small>ARI · started in 15 of 15 leagues</small></span><span class="n v">18.70</span></li><li><span class="pos">K</span><span class="nm"><b>Ka&#x27;imi Fairbairn</b><small>HOU · started in 13 of 15 leagues</small></span><span class="n v">17.00</span></li><li><span class="pos">DEF</span><span class="nm"><b>Pittsburgh Steelers</b><small>PIT · started in 6 of 15 leagues</small></span><span class="n v">27.00</span></li></ul></section>
+  </div>
+</div>
+<footer>Source: Sleeper, via the NCAA180-Sleeper pipeline. Week 12 · CCG Week. Updated 2026-12-05 03:08 UTC.</footer>
+</div>
+<a href="#" class="totop" aria-label="Back to top" hidden>&#8593;</a><script>(function(){var b=document.currentScript.previousElementSibling;function f(){b.hidden=window.scrollY<window.innerHeight*0.9;}window.addEventListener("scroll",f,{passive:true});window.addEventListener("load",f);b.addEventListener("click",function(ev){ev.preventDefault();var r=window.matchMedia("(prefers-reduced-motion: reduce)").matches;window.scrollTo({top:0,behavior:r?"auto":"smooth"});});})();</script><script src="assets/snapshot.js"></script><script src="assets/sections.js"></script></body></html>

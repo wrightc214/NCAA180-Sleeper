@@ -44,6 +44,9 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       run: ${{ steps.check.outputs.run }}
+      # Task 5.31: the week this run covers (Sleeper state.week - 1); the report build and the
+      # Discord post both use it, so the post is always the week that just finished.
+      finished_week: ${{ steps.check.outputs.finished_week }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -59,6 +62,8 @@ jobs:
     needs: gate
     if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
+    env:
+      FINISHED_WEEK: ${{ needs.gate.outputs.finished_week }}
 
     steps:
       - uses: actions/checkout@v4

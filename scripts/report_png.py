@@ -8,6 +8,10 @@ Also saves one image per page section to reports/discord/NN-<name>.png for the D
 post (CW, 2026-10-06: the single full-page image was illegible on phones once Discord
 compressed it). Sections render at a 600px phone-width viewport, 2x density. The HTML page
 itself is not changed.
+
+Task 5.31: after a successful render, work/latest_png_week.txt records the week the image shows
+(weekly_report.py writes work/report_index_week.txt when it writes index.html). discord_post.py
+posts only when that equals the finished week, so an old image is never posted as a new week.
 CWD must be repo root.
 """
 import glob
@@ -44,4 +48,11 @@ with sync_playwright() as p:
         sec.screenshot(path=path)
         parts.append(path)
     b.close()
+os.makedirs("work", exist_ok=True)
+try:
+    shown = open("work/report_index_week.txt").read().strip()
+except OSError:
+    shown = ""  # index.html not built in this run: week unknown, so nothing is posted from it
+with open("work/latest_png_week.txt", "w") as f:
+    f.write(shown)
 print(f"Wrote {OUT} and {len(parts)} section image(s) in {PARTS_DIR}/")

@@ -13,9 +13,19 @@ Inputs (environment, set by the workflow):
   FAILED                       space-separated failed script names ("" = none)
   PNG_STATUS                   outcome of the render step: success / skipped / failure / ""
   RUN_URL                      link to this workflow run
+  FINISHED_WEEK                the week the gate processed (week_gate.py: Sleeper state.week - 1)
+
+Which week (task 5.31, CW 2026-12-04): always the week that just finished, postseason included,
+never the newest page on disk. If reports/data/week-WW.json is missing, or reports/latest.png was
+not rendered for week W in this run (report_png.py writes work/latest_png_week.txt), the post is
+held and the data manager alerted. Never falls back to an older week.
+Ledger data/DiscordWeeklyPosts.csv (Year, Week, PostedAt, Status = posted / skipped (late)): a week
+already in it is not posted again, and a week older than the newest one in it is never posted.
 Missing webhooks -> prints a notice and exits 0 (feature not set up yet).
 CWD must be repo root.
 """
+import csv
+import datetime
 import glob
 import json
 import re
@@ -25,10 +35,13 @@ import sys
 import requests
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from site_common import built_weeks  # noqa: E402
 import league_config as lcfg  # noqa: E402 (shared settings: config/league.json)
 
 PNG = "reports/latest.png"
+WEEK_JSON = "reports/data/week-{:02d}.json"
+PNG_WEEK = "work/latest_png_week.txt"  # report_png.py: the week latest.png shows, written only when it renders
+LEDGER = "data/DiscordWeeklyPosts.csv"
+LEDGER_COLS = ["Year", "Week", "PostedAt", "Status"]
 SHORT_LINK = json.load(open("config/short_links.json"))["home"]  # CW's short links
 MAX_BYTES = 9_500_000  # stay under Discord's smallest upload limit
 PARTS = "reports/discord/*.png"  # one image per report section (legible on phones); max 10 per message
@@ -62,6 +75,38 @@ def images():
     if parts and sum(os.path.getsize(f) for f in parts) <= MAX_BYTES:
         return parts
     return [PNG]
+
+
+def finished_week():
+    """FINISHED_WEEK from the gate, or None when it's blank/invalid."""
+    v = os.environ.get("FINISHED_WEEK", "").strip()
+    return int(v) if v.isdigit() and int(v) > 0 else None
+
+
+def png_week():
+    try:
+        v = open(PNG_WEEK).read().strip()
+    except OSError:
+        return None
+    return int(v) if v.isdigit() else None
+
+
+def ledger(year):
+    """{week: status} already recorded for this season."""
+    if not os.path.exists(LEDGER):
+        return {}
+    with open(LEDGER, newline="", encoding="utf-8") as f:
+        return {int(r["Week"]): r["Status"] for r in csv.DictReader(f) if str(r.get("Year")) == str(year)}
+
+
+def record(year, week, status):
+    new = not os.path.exists(LEDGER)
+    with open(LEDGER, "a", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=LEDGER_COLS)
+        if new:
+            w.writeheader()
+        w.writerow({"Year": year, "Week": week, "Status": status,
+                    "PostedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")})
 
 
 def message(week, contact):
@@ -116,9 +161,14 @@ def main():
     if not contact:
         note("warning", "DISCORD_CONTACT_ID variable not set; posting without the @ mention")
 
-    weeks = built_weeks()
-    week = max(weeks) if weeks else None
+    year = lcfg.season()
+    week = finished_week()
     png_ok = os.path.exists(PNG) and os.path.getsize(PNG) <= MAX_BYTES and png_status != "failure"
+
+    done = ledger(year) if week else {}
+    if week and week in done:  # re-run after posting (or a week skipped on purpose): nothing to do
+        note("notice", f"Week {week} is already in {LEDGER} ({done[week]}); nothing posted.")
+        return
 
     problems = []
     if os.path.exists("work/publish_blocked.txt"):  # zero_game_check.py: 0-0 games, nothing published
@@ -127,7 +177,17 @@ def main():
     if failed:
         problems.append(f"Scripts failed: {', '.join(failed)}")
     if week is None:
-        problems.append("No weekly report found (reports/data/week-*.json)")
+        problems.append("Finished week unknown (the gate gave no FINISHED_WEEK; Sleeper state unavailable?)")
+    else:
+        if done and week < max(done):
+            problems.append(f"Week {week} is older than week {max(done)} already in {LEDGER}; "
+                            "an older week is never posted")
+        if not os.path.exists(WEEK_JSON.format(week)):
+            problems.append(f"Week {week} awards not built ({WEEK_JSON.format(week)} missing)")
+        elif png_week() != week:
+            shown = png_week()
+            problems.append(f"Week {week} awards not built (report image not rendered for week {week} in this run"
+                            + (f"; it shows week {shown})" if shown else ")"))
     if not os.path.exists(PNG):
         problems.append("Report image missing")
     elif os.path.getsize(PNG) > MAX_BYTES:
@@ -138,6 +198,7 @@ def main():
     msg = message(week if week else "?", contact)
     if not problems:
         send(league, msg, [contact] if contact else [], True)
+        record(year, week, "posted")
         note("notice", f"Posted week {week} to the league channel.")
         return
 
@@ -146,7 +207,8 @@ def main():
              + (f"\nRun log: {run_url}" if run_url else "")
              + "\nTo release after fixing: run the workflow manually with `post` checked."
              + "\n\n**Would have posted:**\n>>> " + msg)
-    send(alert_hook, alert, [contact] if contact else [], png_ok)
+    # attach the image only when it shows the week that would have posted
+    send(alert_hook, alert, [contact] if contact else [], png_ok and week is not None and png_week() == week)
     note("warning", "League post held; alert sent: " + "; ".join(problems))
 
 

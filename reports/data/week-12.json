@@ -1,0 +1,332 @@
+{
+ "week": 12,
+ "phase": "ccg",
+ "round": "CCG",
+ "avg": 127.99,
+ "median": 127.21,
+ "games": 15,
+ "top_scores": [
+  {
+   "Team": "William & Mary",
+   "Lg": "Big Sky",
+   "Owner": "Beastchewy15",
+   "P": 230.84,
+   "Opp": "Youngstown State",
+   "PA": 131.32,
+   "Margin": 99.52,
+   "Game": "Big Sky Championship",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "North Alabama",
+   "Lg": "Ohio Valley",
+   "Owner": "Romantryert",
+   "P": 207.24,
+   "Opp": "",
+   "PA": null,
+   "Margin": null,
+   "Game": "",
+   "Outcome": ""
+  },
+  {
+   "Team": "Syracuse",
+   "Lg": "Big East",
+   "Owner": "CodeKhaos",
+   "P": 206.44,
+   "Opp": "Pittsburgh",
+   "PA": 133.72,
+   "Margin": 72.72,
+   "Game": "Big East Championship",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Georgetown",
+   "Lg": "Ivy",
+   "Owner": "ccassidy",
+   "P": 204.84,
+   "Opp": "",
+   "PA": null,
+   "Margin": null,
+   "Game": "",
+   "Outcome": ""
+  },
+  {
+   "Team": "Colorado State",
+   "Lg": "Mountain West",
+   "Owner": "bkoldham",
+   "P": 202.94,
+   "Opp": "",
+   "PA": null,
+   "Margin": null,
+   "Game": "",
+   "Outcome": ""
+  },
+  {
+   "Team": "Wichita State",
+   "Lg": "Wild",
+   "Owner": "FareedB",
+   "P": 194.1,
+   "Opp": "",
+   "PA": null,
+   "Margin": null,
+   "Game": "",
+   "Outcome": ""
+  },
+  {
+   "Team": "Colgate",
+   "Lg": "Ivy",
+   "Owner": "PhilupMynuts",
+   "P": 191.34,
+   "Opp": "",
+   "PA": null,
+   "Margin": null,
+   "Game": "",
+   "Outcome": ""
+  },
+  {
+   "Team": "Brown",
+   "Lg": "Ivy",
+   "Owner": "FlynnD",
+   "P": 189.72,
+   "Opp": "Cornell",
+   "PA": 130.84,
+   "Margin": 58.88,
+   "Game": "Ivy Championship",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Boston College",
+   "Lg": "ACC",
+   "Owner": "eperedetto",
+   "P": 186.8,
+   "Opp": "",
+   "PA": null,
+   "Margin": null,
+   "Game": "",
+   "Outcome": ""
+  },
+  {
+   "Team": "Furman",
+   "Lg": "Pioneer",
+   "Owner": "JMullen175",
+   "P": 184.9,
+   "Opp": "",
+   "PA": null,
+   "Margin": null,
+   "Game": "",
+   "Outcome": ""
+  }
+ ],
+ "leagues": [
+  {
+   "Lg": "Ivy",
+   "Avg": 137.82
+  },
+  {
+   "Lg": "CUSA",
+   "Avg": 133.88
+  },
+  {
+   "Lg": "Ohio Valley",
+   "Avg": 132.15
+  },
+  {
+   "Lg": "Big East",
+   "Avg": 131.75
+  },
+  {
+   "Lg": "Big Ten",
+   "Avg": 130.37
+  },
+  {
+   "Lg": "Pioneer",
+   "Avg": 130.09
+  },
+  {
+   "Lg": "Big Sky",
+   "Avg": 128.47
+  },
+  {
+   "Lg": "Mountain West",
+   "Avg": 128.31
+  },
+  {
+   "Lg": "Big 12",
+   "Avg": 126.24
+  },
+  {
+   "Lg": "ACC",
+   "Avg": 126.14
+  },
+  {
+   "Lg": "HBCU",
+   "Avg": 124.95
+  },
+  {
+   "Lg": "Pac-12",
+   "Avg": 124.76
+  },
+  {
+   "Lg": "Wild",
+   "Avg": 124.69
+  },
+  {
+   "Lg": "Sun Belt",
+   "Avg": 123.49
+  },
+  {
+   "Lg": "SEC",
+   "Avg": 116.79
+  }
+ ],
+ "awards": {
+  "high": {
+   "Team": "William & Mary",
+   "Lg": "Big Sky",
+   "Owner": "Beastchewy15",
+   "P": 230.84,
+   "Opp": "Youngstown State",
+   "PA": 131.32,
+   "Margin": 99.52,
+   "Game": "Big Sky Championship",
+   "Outcome": "Win"
+  },
+  "low": {
+   "Team": "UAB",
+   "Lg": "Sun Belt",
+   "Owner": "Fr3shBC11",
+   "P": 27.7,
+   "Opp": "",
+   "PA": null,
+   "Margin": null,
+   "Game": "",
+   "Outcome": ""
+  },
+  "blowout": {
+   "Team": "William & Mary",
+   "Lg": "Big Sky",
+   "Owner": "Beastchewy15",
+   "P": 230.84,
+   "Opp": "Youngstown State",
+   "PA": 131.32,
+   "Margin": 99.52,
+   "Game": "Big Sky Championship",
+   "Outcome": "Win"
+  },
+  "closest": {
+   "Team": "Middle Tennessee State",
+   "Lg": "CUSA",
+   "Owner": "arandrea",
+   "P": 161.72,
+   "Opp": "Texas State",
+   "PA": 158.4,
+   "Margin": 3.32,
+   "Game": "CUSA Championship",
+   "Outcome": "Win"
+  },
+  "lucky": {
+   "Team": "Montana",
+   "Lg": "Wild",
+   "Owner": "LanceBoneau",
+   "P": 133.36,
+   "Opp": "Old Dominion",
+   "PA": 118.94,
+   "Margin": 14.42,
+   "Game": "Wild Championship",
+   "Outcome": "Win"
+  },
+  "badbeat": {
+   "Team": "Texas State",
+   "Lg": "CUSA",
+   "Owner": "masshole4eva",
+   "P": 158.4,
+   "Opp": "Middle Tennessee State",
+   "PA": 161.72,
+   "Margin": -3.32,
+   "Game": "CUSA Championship",
+   "Outcome": "Loss"
+  },
+  "bench": {
+   "Team": "Auburn",
+   "Lg": "SEC",
+   "Owner": "egbdf",
+   "P": 137.64,
+   "Opp": "Kentucky",
+   "PA": 160.92,
+   "Margin": -23.28,
+   "Game": "SEC Championship",
+   "Outcome": "Loss",
+   "Bench": 237.5
+  },
+  "ybs": {
+   "Team": "Alabama",
+   "Lg": "SEC",
+   "Owner": "devbovino",
+   "P": 62.02,
+   "Opp": "",
+   "PA": null,
+   "Margin": null,
+   "Game": "",
+   "Outcome": "",
+   "Max": 177.02,
+   "Left": 115.0
+  },
+  "exceed": {
+   "Team": "Wichita State",
+   "Lg": "Wild",
+   "Owner": "FareedB",
+   "P": 194.1,
+   "Opp": "",
+   "PA": null,
+   "Margin": null,
+   "Game": "",
+   "Outcome": "",
+   "Proj": 123.16,
+   "Over": 70.94
+  }
+ },
+ "players": [
+  {
+   "Pos": "QB",
+   "Name": "Joe Milton",
+   "NFL": "PHI",
+   "Pts": 30.74,
+   "Started": 3
+  },
+  {
+   "Pos": "RB",
+   "Name": "Jahmyr Gibbs",
+   "NFL": "DET",
+   "Pts": 48.2,
+   "Started": 15
+  },
+  {
+   "Pos": "WR",
+   "Name": "DeVonta Smith",
+   "NFL": "PHI",
+   "Pts": 43.0,
+   "Started": 12
+  },
+  {
+   "Pos": "TE",
+   "Name": "Trey McBride",
+   "NFL": "ARI",
+   "Pts": 18.7,
+   "Started": 15
+  },
+  {
+   "Pos": "K",
+   "Name": "Ka'imi Fairbairn",
+   "NFL": "HOU",
+   "Pts": 17.0,
+   "Started": 13
+  },
+  {
+   "Pos": "DEF",
+   "Name": "Pittsburgh Steelers",
+   "NFL": "PIT",
+   "Pts": 27.0,
+   "Started": 6
+  }
+ ]
+}
