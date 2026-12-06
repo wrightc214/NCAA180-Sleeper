@@ -90,3 +90,14 @@ details.conference>summary:focus-visible{outline:2px solid #38638b;outline-offse
 .r3.final-odds.underdog .chance{
   color:color-mix(in oklab,var(--bad,var(--neutral,var(--mute))) var(--win-final-mix,0%),var(--neutral,var(--mute)))
 }
+/* Save image (task 5.48): a button in every collapsible section header and on every game card (assets/snapshot.js) */
+.snap-btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--mute);cursor:pointer;flex:none}
+.snap-btn:hover{color:var(--ink)}.snap-btn.busy{opacity:.5;cursor:progress}.snap-btn:focus-visible{outline:2px solid #38638b;outline-offset:2px}
+details.sec-d>summary:has(>.sec-snap){display:flex;align-items:center;gap:8px}details.sec-d>summary:has(>.sec-snap) h3{flex:1;min-width:0}
+details.conference>summary:has(>.sec-snap){position:relative}
+details.conference>summary>.sec-snap{position:absolute;right:32px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.92);border-color:rgba(0,0,0,.2);color:#14213a}
+.mm{position:relative}
+.mm>.mm-snap{position:absolute;top:5px;right:calc(12px + 54px + 50px + 44px + 20px);width:24px;height:22px}
+.mm:has(.ptitle)>.mm-snap{top:4px;right:8px}
+@media(max-width:400px){.mm>.mm-snap{right:calc(12px + 50px + 46px + 38px + 20px)}.mm:has(.ptitle)>.mm-snap{right:8px}}
+.snap-title{margin:0 0 8px}

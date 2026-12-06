@@ -44,6 +44,9 @@ def restamp_labels(target, year, wk):
             if h is not None and c in h and c in o and o[c] != h[c]:
                 o[c] = h[c]
                 changed += 1
+    # Postseason weeks: the sides' records are the combined record (task 5.48), kept current here too.
+    if data.get("games"):
+        changed += apply_post_records(data["games"], year, wk)
     if changed:
         dump(target, data)
         print(f"{target}: {changed} label value(s) refreshed (odds unchanged)")
@@ -79,6 +82,40 @@ def player_map(full=None):
     return {k: v for k, v in result.items() if set(v["positions"]) & {"QB", "RB", "FB", "WR", "TE", "K", "DEF"}}
 
 
+def post_records(year, wk, standings="data/Standings_Season.csv", season="data/Postseason_Season.csv"):
+    """Postseason record rule (CW, set for the playoff cards in #200; task 5.48): one combined W-L of the
+    regular season + CCG + this season's postseason games played before week `wk` (Final only).
+    {(LeagueID, RosterID): "W-L" or "W-L-T"}. Teams missing from the standings are left out."""
+    rec = {}
+    if Path(standings).exists():
+        for r in rows(standings):
+            if str(r.get("Year")) == str(year):
+                rec[(str(r["LeagueID"]), str(r["RosterID"]))] = [int(float(r.get("Wins") or 0)), int(float(r.get("Losses") or 0)),
+                                                                 int(float(r.get("Ties") or 0))]
+    if rec and Path(season).exists():
+        for r in rows(season):
+            if str(r.get("Year")) != str(year) or r.get("Status") != "Final" or not str(r.get("Week", "")).isdigit() \
+                    or int(r["Week"]) >= int(wk):
+                continue
+            x = rec.get((str(r["LeagueID"]), str(r["RosterID"])))
+            if x is None:
+                continue
+            x[{"Win": 0, "Loss": 1, "Tie": 2}.get(r.get("Outcome"), 1)] += 1
+    return {k: f"{w}-{l}" + (f"-{t}" if t else "") for k, (w, l, t) in rec.items()}
+
+
+def apply_post_records(games, year, wk, **paths):
+    """Set every postseason side's Rec to the combined record; returns how many changed."""
+    recs, changed = post_records(year, wk, **paths), 0
+    for g in games:
+        for s in g["sides"]:
+            v = recs.get((str(s["LeagueID"]), str(s["RosterID"])))
+            if v and s.get("Rec") != v:
+                s["Rec"] = v
+                changed += 1
+    return changed
+
+
 def post_games(year, wk, path="data/PostseasonProjections_Historic.csv"):
     """Bowl / playoff / NIT games for one week from PostseasonProjections_Historic.csv (frozen by
     matchups_page.py from PUBLISHED pairings): [{id, round, stage, bowl, playoff_round, sides:[...]}],
@@ -92,6 +129,7 @@ def post_games(year, wk, path="data/PostseasonProjections_Historic.csv"):
                                                "bowl": r["BowlName"], "playoff_round": r["PlayoffRound"], "sides": []})
             g["sides"].append({"LeagueID": r["LeagueID"], "RosterID": r["RosterID"], "Team": r["Team"], "Seed": r["Seed"],
                                "Rec": r["Rec"], "Proj": float(r["Proj"]), "WinPct": float(r["WinPct"])})
+    apply_post_records(games.values(), year, wk)
     for g in games.values():
         g["sides"].sort(key=lambda x: (int(x["Seed"]) if x["Seed"].isdigit() else 99, -x["WinPct"]))
     order = {"Playoff": 0, "Bowl": 1, "NIT": 2}  # CW, 2026-11-04: Playoff, Bowls, NIT

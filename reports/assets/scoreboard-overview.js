@@ -118,16 +118,74 @@
       return row(match[i],s.models[i],s.proj[i],ch[i]??null,s,s.final&&!out,{rec:x.Rec,tag:raceTag.get(`${match[i].leagueId}|${match[i].roster_id}`)}).replace('class="score-row r3',`class="score-row r3${out?' out':''}`);}).join('');
     return `<a class="mini-match grp" href="${esc(href)}" aria-label="${esc(gLabel(post))}"><div class="ptitle">${esc(gLabel(post))}</div><div class="hdr3"><span></span><span class="match-status${s.active?' is-live':''}">${esc(status)}</span><span>Score</span><span>${s.live?'Live proj':'Proj'}</span><span>${s.final?'Pre %':s.live?'Live adv':'Adv %'}</span></div>${rows}</a>`;
   }
-  function card(g){
+  // Save image (task 5.48; site rule CW 2026-11-07 in assets/snapshot.js): every collapsible section and every
+  // game card gets a button. Cards carry data-snap=<key>; the key maps back to the game so an image's label
+  // (live / pregame / final) comes from the games in it. Buttons are added after each paint (snapDecorate).
+  const snapReg=new Map();let refreshedAt=null;
+  const gkey=g=>g.post?`p|${g.post.id}`:`g|${g.id}|${g.game}`;
+  const tname=r=>index.leagues[r.leagueId]?.teams?.[String(r.roster_id)]?.name||`Roster ${r.roster_id}`;
+  function snapWrap(g,a){snapReg.set(gkey(g),g);return `<div class="mm" data-snap="${esc(gkey(g))}">${a}</div>`;}
+  function card(g){return snapWrap(g,cardHtml(g));}
+  function cardHtml(g){
     if(g.post&&g.match.length>2)return groupCard(g);
     const {id,game,match,s,o}=g,league=index.leagues[id];
     const p=s.probability===null?null:s.probability,href=`scoreboard.html?${new URLSearchParams(g.post?{season,week,post:g.post.id,overview:$('league').value||'all'}:{season,week,league:id,game,overview:$('league').value||'all'})}`;
     const status=s.active?`● Live · ${s.active} playing`:s.final?'Final':s.started?'In progress':s.next?kickTxt(s.next.kickoff):s.status;
     const order=cardOrder(g);
-    const pre=s.live&&s.pregame!=null?`<div class="ew">Pregame: ${esc(league.teams[String(match[order[0]].roster_id)]?.name)} ${esc(pct(order[0]===0?s.pregame:100-s.pregame))}</div>`:'';
+    const pre=s.live&&s.pregame!=null?`<div class="ew">Pregame: ${esc(tname(match[order[0]]))} ${esc(pct(order[0]===0?s.pregame:100-s.pregame))}</div>`:'';
     const ew=!s.started&&o?.EveryWeek?`<div class="ew">If they'd played every week: ${esc(o.EveryWeekLeader?o.EveryWeekLeader+' ':'')}${esc(o.EveryWeek)}</div>`:'';
     const pt=g.post?`<div class="ptitle">${esc(gLabel(g.post))}</div>`:'';
-    return `<a class="mini-match" href="${esc(href)}" aria-label="${esc(league.teams[String(match[order[0]].roster_id)]?.name)} versus ${esc(league.teams[String(match[order[1]].roster_id)]?.name)} — player details">${pt}<div class="hdr3"><span>${isGotw(g)?`<img class="gotw-mini" src="${featBadge(g)}" alt="${featAlt(g)}" title="${featAlt(g)}">`:''}</span><span class="match-status${s.active?' is-live':''}">${esc(status)}</span><span>Score</span><span>${s.live?'Live proj':'Proj'}</span><span>${s.live?'Live %':'Pre %'}</span></div>${order.map(i=>row(match[i],s.models[i],s.proj[i],p===null?null:i===0?p:100-p,s,s.models[i].actual>s.models[1-i].actual,g.post?pside(g,i):side(o,match[i].roster_id))).join('')}${pre}${ew}</a>`;
+    return `<a class="mini-match" href="${esc(href)}" aria-label="${esc(tname(match[order[0]]))} versus ${esc(tname(match[order[1]]))} — player details">${pt}<div class="hdr3"><span>${isGotw(g)?`<img class="gotw-mini" src="${featBadge(g)}" alt="${featAlt(g)}" title="${featAlt(g)}">`:''}</span><span class="match-status${s.active?' is-live':''}">${esc(status)}</span><span>Score</span><span>${s.live?'Live proj':'Proj'}</span><span>${s.live?'Live %':'Pre %'}</span></div>${order.map(i=>row(match[i],s.models[i],s.proj[i],p===null?null:i===0?p:100-p,s,s.models[i].actual>s.models[1-i].actual,g.post?pside(g,i):side(o,match[i].roster_id))).join('')}${pre}${ew}</a>`;
+  }
+  const gState=g=>g.s.final?'final':g.s.started?'live':'pregame';
+  // Site labelling rule: live (or a mix of final and not started) -> live + last refresh; all final -> final; none started -> pregame.
+  function snapStamp(gs){const st=new Set(gs.map(gState));
+    const state=st.has('live')||(st.has('final')&&st.has('pregame'))?'live':st.size&&!st.has('pregame')?'final':'pregame';
+    return state==='live'?{state,time:refreshedAt||new Date()}:{state};}
+  const snapFoot=()=>`${cfg.brand||''} · ${location.host}${location.pathname.replace(/[^/]*$/,'')}`;
+  // Section name for buttons and images: the heading text without its count; conferences by short name.
+  function secName(d){if(d.classList.contains('conference'))return lname(d.dataset.id);
+    const h=d.querySelector(':scope>summary h3');return (h?.firstChild?.textContent||h?.textContent||'Games').trim();}
+  async function snapRun(btn,make){
+    if(btn.disabled)return;btn.disabled=true;btn.classList.add('busy');
+    try{await NCAASnap.save(make());}
+    catch(e){$('error').hidden=false;$('error').textContent=`Image could not be made (${e.message||e}).`;console.error(e);}
+    finally{btn.disabled=false;btn.classList.remove('busy');}
+  }
+  function snapButton(label,host,make,cls){
+    const b=NCAASnap.button(label);b.classList.add(cls);host.append(b);
+    for(const k of ['keydown','keyup'])b.addEventListener(k,e=>e.stopPropagation());  // Enter/Space must not toggle the section
+    b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();snapRun(b,make);});
+  }
+  // Sections: the whole section, open, at phone width (400px, 2x). Long ones (NIT groups, a full Playoff
+  // round) go out in parts cut between cards, each under snapshot.js's 8M px budget (half the iPhone cap).
+  function sectionImage(d){
+    const name=secName(d),c=d.cloneNode(true);c.open=true;c.setAttribute('open','');
+    const gs=[...d.querySelectorAll('[data-snap]')].map(x=>snapReg.get(x.dataset.snap)).filter(Boolean);
+    const wrap=d.closest('.conference-grid')?'<div class="conference-grid">':'<div>';
+    return {html:`${wrap}${c.outerHTML}</div>`,name:`${name} ${wkName(week)}`,title:`${name} · ${wkName(week)}`,
+      footer:snapFoot(),stamp:snapStamp([...new Map(gs.map(g=>[gkey(g),g])).values()]),width:400,scale:2,split:true};
+  }
+  // Cards: that card only, titled with its section ("Pac-12 · First Round"; regular season "Big Sky · Week 6").
+  function cardTitle(el,g){const d=el.closest('details');let sec=d?secName(d):'';
+    sec=sec.replace(/ in the postseason$/i,'');
+    const what=g.post?gLabel(g.post):wkName(week);
+    return [sec&&!what.toLowerCase().startsWith(sec.toLowerCase())?sec:'',what].filter(Boolean).join(' · ');}
+  function cardImage(el,g){const title=cardTitle(el,g),c=el.cloneNode(true);
+    return {html:`<div><h3 class="sec snap-title">${esc(title)}</h3><section class="feat-card">${c.outerHTML}</section></div>`,
+      name:`${title} ${g.match.map(tname).join(' vs ')}`.slice(0,120),title,footer:snapFoot(),stamp:snapStamp([g]),width:400,scale:2};}
+  const cardLabel=g=>g.match.length>2?`${gLabel(g.post)} (${g.match.map(tname).join(', ')})`:g.match.map(tname).join(' vs ');
+  function snapDecorate(){
+    if(!window.NCAASnap)return;
+    const roots=[$('gotw-slot'),$('board')].filter(Boolean);
+    for(const root of roots){
+      for(const d of root.querySelectorAll(FOLD_SEL)){const s=d.querySelector(':scope>summary');
+        if(!s||s.querySelector(':scope>.snap-btn'))continue;
+        snapButton(secName(d),s,()=>sectionImage(d),'sec-snap');}
+      for(const el of root.querySelectorAll('.mm[data-snap]')){const g=snapReg.get(el.dataset.snap);
+        if(!g||el.querySelector(':scope>.snap-btn'))continue;
+        snapButton(cardLabel(g),el,()=>cardImage(el,g),'mm-snap');}
+    }
   }
   function pside(g,i){const r=g.match[i],x=g.post.sides.find(y=>String(y.RosterID)===String(r.roster_id)&&String(y.LeagueID)===String(r.leagueId))||{};return {rec:x.Rec,seed:g.post.round==='Playoff'?x.Seed:''};}
   // Lucky dog race (CW, 2026-11-06): realigned NIT group stages advance every group leader plus the
@@ -168,7 +226,7 @@
       <p class="note">Gap = ${unit} ahead of the first team out (+) or behind the last lucky dog (−). Exact ties: every-week head-to-head, then wins, then points.</p></section>`;
   }
   function postPaint(){
-    const all=postGames();let html=strip(all,[]);
+    snapReg.clear();const all=postGames();let html=strip(all,[]);
     const top=all.find(isGotw);
     const raceHtml=race(postGames(true).filter(g=>g.post.round==='NIT')),f=folded();
     const F=fol(),use=F.on&&!$('league').value,EV={Playoff:'playoff_results',Bowl:'bowl_results',NIT:'nit_results'};
@@ -200,7 +258,7 @@
     $('board').innerHTML=html;
     for(const d of $('board').querySelectorAll('details.psec,details.fsec:not(.fol-lg)'))d.addEventListener('toggle',()=>setFolded(d.dataset.id,!d.open));
     for(const d of $('board').querySelectorAll('details.fol-lg'))d.addEventListener('toggle',()=>setFolded(d.dataset.id,d.open));  // collapsed by default
-    wireFold();wireToggle();
+    wireFold();wireToggle();snapDecorate();
   }
   function block(id,rs,scoring,games,stats){
     const league=index.leagues[id],groups=pairs(rs,id);let allFinal=true,warning=false;
@@ -322,6 +380,7 @@
   }
   function paint(ids){
     if(isPost())return postPaint();
+    snapReg.clear();
     const all=ids.flatMap(id=>cards.get(id)?.games||[]),f=folded(),one=!!$('league').value;
     const {rvr,ranked}=rankedSections(all);
     const feat=list=>`<div class="feat">${list.map(g=>`<section class="feat-card">${card(g)}</section>`).join('')}</div>`;
@@ -351,7 +410,7 @@
     for(const d of $('board').querySelectorAll('details.fsec'))d.addEventListener('toggle',()=>setFolded(d.dataset.id,!d.open));
     for(const d of $('board').querySelectorAll('details.conference'))d.addEventListener('toggle',()=>{if(!one)setFolded(d.dataset.id,!d.open);});
     $('ranked-d')?.addEventListener('toggle',e=>{try{localStorage.setItem('sb-ranked-open',e.target.open?'1':'0');}catch(x){}});
-    wireFold();wireToggle();
+    wireFold();wireToggle();snapDecorate();
   }
   async function refresh(){
     if(busy||document.hidden)return;busy=true;clearTimeout(timer);$('refresh').disabled=true;
@@ -374,7 +433,7 @@
       if(turn!==generation||signal.aborted)return;
       failures=failed?failures+1:0;
       const times=ids.map(id=>cards.get(id)?.updated).filter(Boolean);
-      loadedAt=Date.now();
+      loadedAt=Date.now();refreshedAt=new Date();
       $('updated').textContent=failed?`${ids.length-failed} of ${ids.length} conferences refreshed · see warnings`:`Updated ${new Date().toLocaleTimeString()} · Unofficial · refreshes every 5 minutes until final`;
       $('error').hidden=!failed;$('error').textContent=failed?'Some conferences could not refresh. Last successful scores are retained where available.':'';
       const notFinal=isPost()?postGames().some(g=>!g.s.final):ids.some(id=>!cards.get(id)?.allFinal);

@@ -61,4 +61,45 @@ class ScoreboardTests(unittest.TestCase):
                 p.write_bytes(b)
 
 
+class PostseasonRecordTests(unittest.TestCase):
+    """Task 5.48: postseason cards show one combined W-L (regular season + CCG + this season's postseason
+    games before this week), the #200 playoff-card rule, in the data behind post.sides[].Rec."""
+    def setUp(self):
+        import tempfile
+        self.tmp = Path(tempfile.mkdtemp())
+        self.st, self.ps = self.tmp / 'standings.csv', self.tmp / 'post.csv'
+        self.st.write_text('Year,LeagueID,LeagueName,RosterID,Wins,Losses\n'
+                           '2026,P12,NCAA PAC 12,8,10,1\n2026,P12,NCAA PAC 12,4,11,0\n2026,SB,NCAA SUN BELT,9,9,2\n2025,P12,NCAA PAC 12,8,1,10\n')
+        cols = 'Year,Round,Week,GameID,LeagueID,RosterID,Team,Outcome,Status'
+        self.ps.write_text(cols + '\n' + '\n'.join([
+            '2026,CCG,12,C1,P12,8,Colorado,Loss,Final', '2026,CCG,12,C1,P12,4,Washington State,Win,Final',
+            '2026,Playoff,13,PO1,SB,9,Southern Miss,Win,Final', '2026,Playoff,13,PO1,P12,8,Colorado,Loss,Final',
+            '2026,Playoff,14,PO2,SB,9,Southern Miss,,Pending', '2025,CCG,12,X,P12,8,Colorado,Win,Final']) + '\n')
+
+    def recs(self, wk):
+        from scoreboard_data import post_records
+        return post_records(2026, wk, standings=self.st, season=self.ps)
+
+    def test_ccg_loser_shows_combined_record(self):
+        r = self.recs(13)
+        self.assertEqual(r[('P12', '8')], '10-2')   # Colorado: 10-1 + CCG loss
+        self.assertEqual(r[('P12', '4')], '12-0')   # CCG winner
+        self.assertEqual(r[('SB', '9')], '9-2')     # no CCG; its week 13 game is this week, not counted
+
+    def test_week_13_result_counts_in_week_14_only(self):
+        self.assertEqual(self.recs(14)[('SB', '9')], '10-2')
+        self.assertEqual(self.recs(14)[('P12', '8')], '10-3')
+
+    def test_applied_to_postseason_sides(self):
+        from scoreboard_data import apply_post_records
+        games = [{'sides': [{'LeagueID': 'SB', 'RosterID': '9', 'Rec': '9-2'}, {'LeagueID': 'P12', 'RosterID': '8', 'Rec': '10-1'}]}]
+        self.assertEqual(apply_post_records(games, 2026, 13, standings=self.st, season=self.ps), 1)
+        self.assertEqual([s['Rec'] for s in games[0]['sides']], ['9-2', '10-2'])
+
+    def test_published_week_13_colorado(self):
+        d = json.loads(Path('data/scoreboard/2026/week-13.json').read_text())
+        col = [s for g in d['games'] for s in g['sides'] if s['Team'] == 'Colorado']
+        self.assertEqual([s['Rec'] for s in col], ['10-2'])
+
+
 if __name__=='__main__':unittest.main()
