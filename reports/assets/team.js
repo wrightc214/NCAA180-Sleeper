@@ -11,7 +11,7 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const pts = v => (v == null || v === '' || !Number.isFinite(+v)) ? '—' : (+v).toFixed(2);
   const ord = n => { n = +n; const s = (n % 100 >= 11 && n % 100 <= 13) ? 'th' : ({1: 'st', 2: 'nd', 3: 'rd'}[n % 10] || 'th'); return n + s; };
-  const L = window.NCAATeamLink;
+  const L = window.NCAATeamLink, H = window.NCAA180History;
   const fmt = v => (v == null || !Number.isFinite(+v)) ? '—' : Math.round(+v).toLocaleString('en-US');
   const pct = (v, d = 0) => (v == null || !Number.isFinite(+v)) ? '—' : (+v * 100).toFixed(d) + '%';
   let INDEX = null;
@@ -164,34 +164,59 @@
       '</tbody>'+footer(['Total',new Set(d.managers.flatMap(m=>m.years)).size,rec(combined(d.managers)),wp(combined(d.managers)),sum(d.managers,'appearances'),sum(d.managers,'pw')+'-'+sum(d.managers,'pl'),sum(d.managers,'titles')])+'</table></div><p class="note">Regular-season record; Post seasons = postseason appearances; Post record = postseason games won-lost.</p>';
   }
 
-  function h2hHtml(d) {
+  const historyHref = (league, roster, vs) => L.href(league, roster) +
+    (vs ? '&' + new URLSearchParams({vs}) : '') + '#tm-h2h';
+
+  function historyHtml(d, opponent, href) {
+    const games = H.meetings(d, opponent.key), {longest} = H.streaks(games);
+    const extreme = result => games.filter(g => g.result === result)
+      .sort((a, b) => Math.abs(b.pf - b.pa) - Math.abs(a.pf - a.pa))[0];
+    const score = g => `${pts(g.pf)}–${pts(g.pa)}`;
+    const detail = g => g ? `${score(g)} (${g.year})` : '—';
+    const streak = Math.max(longest.W, longest.L);
+    const streakName = longest.W === longest.L ? 'Both teams' : longest.W > longest.L ? d.name : opponent.name;
+    const avg = (opponent.pf - opponent.pa) / games.length;
+    const summary = [
+      ['Record', H.record(opponent)], ['PF / PA', `${pts(opponent.pf)} / ${pts(opponent.pa)}`],
+      ['Average margin', `${avg > 0 ? '+' : ''}${pts(avg)}`],
+      ['Biggest win', detail(extreme('W'))], ['Biggest loss', detail(extreme('L'))],
+      ['Longest win streak', streak ? `${streakName} · ${streak}` : '—'],
+    ];
+    const rows = games.map(g => `<tr data-year="${g.year}" data-week="${g.week}"><th scope="row">${g.year}</th>
+      <td>${esc(g.label)}</td><td class="n">${score(g)}</td><td class="n">${esc(g.result)}</td>
+      <td>${esc(g.manager)} vs ${esc(g.opponentManager)}</td><td>${g.link ? `<a class="team-link" href="${esc(g.link)}"
+      aria-label="View ${g.year} ${esc(g.label)} game vs ${esc(opponent.name)}">View game</a>` : '—'}</td></tr>`).join('');
+    return `<p class="tm-history-back"><a class="team-link" href="${esc(href)}">Back to all opponents</a></p>
+      <h3>History vs ${esc(opponent.name)}</h3>
+      <dl class="tm-history-summary">${summary.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>
+      <div class="tm-scroll"><table class="tm-tbl-plain tm-meetings" aria-label="Meetings vs ${esc(opponent.name)}">
+      <thead><tr><th scope="col">Season</th><th scope="col">Game</th><th scope="col" class="n">Score</th>
+      <th scope="col" class="n">W/L/T</th><th scope="col">Managers</th><th scope="col">Scoreboard</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+      <p class="note">Scores, results, and managers are shown from ${esc(d.name)}’s side, most recent first.</p>`;
+  }
+
+  function h2hHtml(d, league, roster, vs) {
     const h = d.h2h || [];
     if (!h.length) return '<p class="tm-empty">No games on file.</p>';
-    const postseason = new Map();
-    for (const season of d.seasons) {
-      for (const game of season.games) {
-        if (game.kind !== 'post' || !game.opp_key || 'place' in game) continue;
-        const result = {W: 'w', L: 'l', T: 't'}[game.res];
-        if (!result) continue;
-        if (!postseason.has(game.opp_key)) postseason.set(game.opp_key, {w: 0, l: 0, t: 0});
-        postseason.get(game.opp_key)[result]++;
-      }
-    }
+    const opponent = h.find(x => x.key === vs && x.meetings?.length);
+    if (opponent) return historyHtml(d, opponent, historyHref(league, roster));
+    const postseason = new Map(h.map(x => [x.key, H.counts(H.meetings(d, x.key).filter(g => g.kind === 'post'))]));
     const record = (overall, post) => {
       if (!post || !(post.w + post.l + post.t)) return rec(overall);
       const regular = {w: overall.w - post.w, l: overall.l - post.l, t: overall.t - post.t};
       return `${rec(regular)} <small>(${rec(post)})</small>`;
     };
     const row = x => {
-      const href = teamHref(x.key);
-      const nm = href ? `<a class="team-link" href="${href}">${esc(x.name)}</a>` : esc(x.name);
+      const href = historyHref(league, roster, x.key);
+      const nm = `<a class="team-link" href="${esc(href)}" aria-label="All-time history vs ${esc(x.name)}">${esc(x.name)}</a>`;
       return `<tr><td>${nm}</td><td class="n">${record(x, postseason.get(x.key))}</td>` +
         `<td class="n">${pts(x.pf)}</td><td class="n">${pts(x.pa)}</td><td class="n">${x.last}</td></tr>`;
     };
     return `<div class="tm-scroll"><table class="tm-tbl-plain" id="tm-h2h-t"><thead><tr><th>Opponent</th><th class="n">Record</th><th class="n">PF</th><th class="n">PA</th><th class="n">Last</th></tr></thead><tbody>` +
       h.map((x, i) => row(x).replace('<tr>', `<tr${i >= 12 ? ' hidden' : ''}>`)).join('') + '</tbody>'+footer(['Total ('+h.length+' opponents)',record(combined(h), combined(h.map(x => postseason.get(x.key)).filter(Boolean))),pts(sum(h,'pf')),pts(sum(h,'pa')),'—'])+'</table></div>' +
       (h.length > 12 ? `<button type="button" class="tm-more" id="tm-h2h-more">Show all ${h.length}</button>` : '') +
-      '<p class="note">Regular-season records are shown first, with postseason records in parentheses. PF and PA include both. Opponents are listed under their current name.</p>';
+      '<p class="note">Regular-season records are shown first, with postseason records in parentheses. PF and PA include NIT group meetings. Opponents are listed under their current name.</p>';
   }
 
 
@@ -605,12 +630,13 @@
     catch (e) { $('tm-error').textContent = 'Team data could not be loaded. ' + e.message; $('tm-error').hidden = false; return; }
     const q = new URLSearchParams(location.search);
     let league = q.get('league'), roster = L.rid(q.get('roster'));
+    const vs = q.get('vs');
     if (!league && !roster) { picker(); return finish(); }
     if (!(INDEX.teams[league] || {})[roster]) {  // a past season's league ID: match by league name + roster
       const cur = L.currentTeam(INDEX, {leagueId: league, roster});
       if (!cur) { picker('No team page found for that team. Pick a team:'); return finish(); }
       league = cur.league; roster = cur.roster;
-      history.replaceState(null, '', L.href(league, roster));
+      history.replaceState(null, '', vs ? historyHref(league, roster, vs) : L.href(league, roster) + location.hash);
     }
     let d;
     try { d = await getJson('data/teams/' + INDEX.teams[league][roster].file); }
@@ -626,7 +652,9 @@
       $('tm-picks').innerHTML = picksHtml(d);
     }
     $('tm-mgr').innerHTML = managersHtml(d);
-    $('tm-h2h').innerHTML = h2hHtml(d);
+    $('tm-h2h').innerHTML = h2hHtml(d, league, roster, vs);
+    const showHistory = vs || location.hash === '#tm-h2h';
+    if (showHistory) $('tm-h2h-sec').setAttribute('data-nofold', '');
     const more = $('tm-h2h-more');
     if (more) more.addEventListener('click', () => { document.querySelectorAll('#tm-h2h-t tr[hidden]').forEach(tr => { tr.hidden = false; }); more.remove(); });
     $('tm-trophies').innerHTML = await trophies(d);
@@ -651,6 +679,7 @@
       document.body.dataset.snapTime = new Date().toISOString();
     }
     await finish();
+    if (showHistory) $('tm-h2h-sec').scrollIntoView();
   }
   main();
 })();

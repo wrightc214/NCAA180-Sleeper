@@ -187,6 +187,28 @@ class TeamPageBrowser(unittest.TestCase):
         self.assertEqual(row.locator("td").nth(1).inner_text(), "3-5 (0-2)")
         self.assertIn("postseason records in parentheses", p.locator("#tm-h2h-sec .note").inner_text())
 
+    def test_opponent_history_includes_nit_and_orders_the_meetings(self):
+        pac = league_id("NCAA PAC 12")
+        p = self.open(f"reports/team.html?league={pac}&roster=7", 390)
+        link = p.get_by_role("link", name="All-time history vs Colorado")
+        if not link.is_visible():
+            p.locator("#tm-h2h-more").click()
+        link.click()
+        p.wait_for_selector("body[data-ready]", state="attached", timeout=20000)
+        h = p.locator("#tm-h2h")
+        table = h.get_by_role("table", name="Meetings vs Colorado")
+        self.assertTrue(table.is_visible())
+        self.assertIn("NIT Opening Groups", table.inner_text())
+        self.assertEqual(h.locator(".tm-history-summary dt").count(), 6)
+        dates = table.locator("tr[data-year]").evaluate_all("els => els.map(e => [+e.dataset.year, +e.dataset.week])")
+        self.assertGreater(len(dates), 1)
+        self.assertEqual(dates, sorted(dates, reverse=True))
+        self.assertEqual(p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth"), 0)
+        h.get_by_role("link", name="Back to all opponents").click()
+        p.wait_for_selector("body[data-ready]", state="attached", timeout=20000)
+        self.assertNotIn("vs=", p.url)
+        self.assertTrue(h.locator("#tm-h2h-t").is_visible())
+
     def test_postseason_section_shows_latest_appearance_and_history(self):
         pac = league_id("NCAA PAC 12")
         p = self.open(f"reports/team.html?league={pac}&roster=7", 390)

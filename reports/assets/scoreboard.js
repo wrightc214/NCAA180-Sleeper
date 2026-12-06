@@ -207,7 +207,7 @@
   }
   function render(stats,games) {
     const {models,playerSets,warns}=buildModels(stats,games);
-    if(chosen.length>2)return renderGroup(models,playerSets,warns,games);
+    if(chosen.length>2){seriesReady=Promise.resolve();return renderGroup(models,playerSets,warns,games);}
     return renderPair(models,playerSets,warns,games);
   }
   function buildModels(stats,games) {
@@ -240,6 +240,26 @@
     }
     return {models,playerSets,warns};
   }
+  let seriesReady=Promise.resolve();
+  async function showSeries(el, matchup, date) {
+    try {
+      const links=window.NCAATeamLink, history=window.NCAA180History;
+      const data=await get('../data/teams/index.json');
+      const sides=matchup.map(r=>links.currentTeam(data,{leagueId:r.leagueId||leagueId,roster:r.roster_id}));
+      if(sides.some(x=>!x))return;
+      const teams=await Promise.all(sides.map(({league,roster})=>get('../data/teams/'+data.teams[league][roster].file)));
+      if(!el.isConnected||teams.some(t=>!t.key||!t.h2h))return;
+      const [first,other]=teams;
+      const match=first.h2h.find(x=>x.key===other.key);
+      if(match&&!match.meetings)return; // team data from before the meeting index was built
+      const result=history.seriesLine(history.meetings(first,other.key),{...date,names:matchup.map(r=>team(r.roster_id,r.leagueId).name)});
+      const href=links.href(sides[0].league,sides[0].roster)+'&'+new URLSearchParams({vs:other.key})+'#tm-h2h';
+      el.innerHTML=`${escape(result)} · <a href="${escape(href)}" aria-label="All-time history vs ${escape(other.name)}">History ›</a>`;
+      el.hidden=false;
+    } catch (_) {
+      // A missing team file does not interrupt the game or its export.
+    }
+  }
   function renderPair(models,playerSets,warns,games) {
     const [a,b]=models,center=title(games,models),isFinal=center.includes('FINAL'),pregame=models.every(m=>m.starters.every(p=>['pre','bye','out'].includes(p.phase)));
     snapState=isFinal?'final':pregame?'pregame':'live';
@@ -258,8 +278,11 @@
     if(postGame){const x=postSide(chosen[0]);if(x)html+=oddsBar(...chosen,Number(x.WinPct),true,'PREGAME · TUESDAY');}
     const saved=postGame?null:baseline.odds.find(o=>o.LeagueID===leagueId && [o.RosterID,o.OpponentRosterID].includes(String(chosen[0].roster_id)));
     if(saved) html+=oddsBar(...chosen,saved.RosterID===String(chosen[0].roster_id)?Number(saved.WinPct):100-Number(saved.WinPct),true,'PREGAME · TUESDAY');
-    html+=`</div><div class="board"><div class="board-in"><h2>Starters${pregame?' · projected points':''}</h2>${paired(a.starters,b.starters,slots,true,!pregame)}${benchHtml(benches,pregame)}</div></div>`;
+    html+=`</div><p class="series-line" hidden></p><div class="board"><div class="board-in"><h2>Starters${pregame?' · projected points':''}</h2>${paired(a.starters,b.starters,slots,true,!pregame)}${benchHtml(benches,pregame)}</div></div>`;
     $('board').innerHTML=html;
+    seriesReady=showSeries($('board').querySelector('.series-line'), chosen, {
+      year:season, week, event:baseline.pairs?'CCG':undefined, id:postGame?.id, final:isFinal
+    });
     return [...new Set([...warns,...(metadataWarning?[metadataWarning]:[])])];
   }
   // Bench (CW, 2026-11-14): folded by default (remembered on this device). Open = the notable bench;
@@ -282,6 +305,7 @@
   async function saveImage() {
     const btn=$('save-img'),label=btn.textContent;btn.disabled=true;btn.textContent='Saving…';
     try {
+      await seriesReady;
       const names=chosen.map(r=>team(r.roster_id,r.leagueId).name).join(' vs ');
       await window.NCAASnap.save({html:snapHtml(),name:`${names} wk${week}`,title:names,stamp:{state:snapState,time:lastGood||new Date()},
         footer:`${cfg.brand||''} · ${location.host}${location.pathname.replace(/[^/]*$/,'')}`});

@@ -7,6 +7,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,6 +40,57 @@ class Matching(unittest.TestCase):
     def test_file_names_survive_league_id_changes(self):
         self.assertEqual(T.team_file("NCAA PAC 12 ", "7"), "ncaa-pac-12-7.json")
         self.assertEqual(T.team_file("NCAA BIG EAST & CO.", 3), "ncaa-big-east-co-3.json")
+
+
+class MatchupHistory(unittest.TestCase):
+    def test_group_pairs_from_archive_and_current_csv(self):
+        sides = [{"team": ("A", "B", "C", "D")[i], "league_name": f"NCAA {i}", "roster_id": "1",
+                  "points": score, "won": i == 0} for i, score in enumerate((140, 140, 120, 110))]
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp)
+            game = {"id": "old-group", "week": 13, "event": "NIT", "round": "Opening Groups", "group": "Group I",
+                    "format": "group", "sides": sides}
+            (f / "2025.json").write_text(json.dumps({"games": [game]}))
+            csv = f / "post.csv"
+            rows = []
+            for side in sides:
+                opp = [x for x in sides if x is not side]
+                rows.append({"Year": 2026, "Week": 13, "Round": "NIT", "Stage": "Opening Groups", "PlayoffRound": "",
+                             "GameID": "new-group", "BowlName": "Group I", "Team": side["team"],
+                             "LeagueName": side["league_name"], "RosterID": "1", "Points": side["points"],
+                             "OpponentRosterID": "|".join("1" for _ in opp),
+                             "OpponentLeague": "|".join(x["league_name"] for x in opp),
+                             "OpponentTeam": "|".join(x["team"] for x in opp),
+                             "OpponentPoints": "|".join(str(x["points"]) for x in opp),
+                             "Status": "Final", "Outcome": "Win" if side["won"] else "Loss"})
+            pd.DataFrame(rows).to_csv(csv, index=False)
+            with patch.object(T, "POSTSEASON_DIR", tmp), patch.object(T, "POSTSEASON_SEASON", str(csv)):
+                games = T.postseason_games([2025], {})
+        for year in (2025, 2026):
+            for team, want in enumerate([(2, 0, 1), (2, 0, 1), (1, 2, 0), (0, 3, 0)]):
+                g = games[(year, f"NCAA {team}|1")][0]
+                self.assertEqual(g["label"], "NIT Opening Groups · Group I")
+                h = T.head_to_head([{"year": year, "games": [g]}], {})
+                self.assertEqual(len(h), 3)
+                self.assertTrue(all(x["post"] == x["nit"] == len(x["meetings"]) == 1 for x in h))
+                self.assertEqual(tuple(sum(x[k] for x in h) for k in ("w", "l", "t")), want)
+
+    def test_cross_league_post_games_links_and_orphan_manager(self):
+        key, other = "NCAA A|1", "NCAA B|1"
+        managers = {(2026, 12, key): "CW", (2026, 13, other): "Opponent"}
+        board = {12: {("11", frozenset(("1", "2")))}, 13: {"playoff-id"}}
+        ccg = dict(w=12, kind="post", event="CCG", pf=130, pa=120, res="W", opp_key=other)
+        playoff = dict(w=13, kind="post", event="Playoff", id="playoff-id", pf=100, pa=120, res="L", opp_key=other)
+        rows = [T.history_game(g, 2026, key, "11", "1", managers, {}, board) for g in (ccg, playoff)]
+        self.assertEqual((rows[0]["manager"], rows[0]["opp_manager"]), ("CW", "Orphan"))
+        self.assertEqual((rows[1]["manager"], rows[1]["opp_manager"]), ("Orphan", "Opponent"))
+        self.assertNotIn("link", rows[0])
+        self.assertEqual(rows[1]["link"], "scoreboard.html?season=2026&week=13&post=playoff-id")
+        h, = T.head_to_head([{"year": 2026, "games": rows}], {other: "Other"})
+        self.assertEqual((h["key"], h["w"], h["l"], h["post"], h["nit"]), (other, 1, 1, 2, 0))
+        same_league = dict(ccg, opp_key="NCAA A|2")
+        self.assertIn("league=11&roster=1", T.history_game(same_league, 2026, key, "11", "1", {}, {}, board)["link"])
+        self.assertNotIn("link", T.history_game(playoff, 2025, key, "11", "1", {}, {}, {}))
 
 
 class NoRealNames(unittest.TestCase):
@@ -192,7 +244,8 @@ class RealData(unittest.TestCase):
         self.assertEqual(sum(len(m["years"]) for m in mg), len(d["seasons"]))
         h = d["h2h"]
         self.assertTrue(h and all(x["w"] + x["l"] + x["t"] > 0 for x in h))
-        games = sum(1 for s in d["seasons"] for g in s["games"] if g.get("res") and g.get("opp_key"))
+        games = sum((1 if g.get("res") and g.get("opp_key") else len(g.get("pairs", [])))
+                    for s in d["seasons"] for g in s["games"])
         self.assertEqual(sum(x["w"] + x["l"] + x["t"] for x in h), games)
 
     def test_defunct_has_no_current_data(self):

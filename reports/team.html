@@ -173,6 +173,13 @@ footer{font-size:12px;color:var(--mute)}
 .tm-tbl-plain td{padding:5px 4px;border-bottom:1px solid var(--line);white-space:normal}
 .tm-tbl-plain .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tm-tbl-plain small{color:var(--mute)}
+.tm-history-back{margin:0 0 10px}
+.tm-history-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:0 0 12px}
+.tm-history-summary div{padding:8px;border:1px solid var(--line);border-radius:6px}
+.tm-history-summary dt{font-size:11px;font-weight:600}
+.tm-history-summary dd{margin:2px 0 0;font-weight:700;font-variant-numeric:tabular-nums}
+.tm-meetings td a{white-space:nowrap}
+.tm-meetings tbody th{font-size:inherit;font-weight:600;color:inherit}
 .tm-sub{margin:16px 0 6px;font-size:15px}
 .tm-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:12px;margin-bottom:8px}
 .tm-chart{margin:0 0 10px;position:relative;max-width:680px}
@@ -360,5 +367,5 @@ body:is(.tm-c-full,.tm-c-inverted) .tm-more{background:var(--panel);color:var(--
 <section id="tm-picker" hidden><h2>Pick a team</h2><div class="tm-pick" id="tm-pick"></div></section>
 </div>
 <script id="tm-trophy-points" type="application/json">{"CCG": 5, "NIT": 4, "Bowl": 2, "DwightFight": 0, "Guillotine": 0, "PlayoffRound": {"Sweet 16": 4, "Second Round": 4, "Elite 8": 6, "Final Four": 8}}</script>
-<script src="assets/trophy.js"></script><script src="assets/team-link.js"></script><script src="assets/team.js"></script>
+<script src="assets/trophy.js"></script><script src="assets/team-link.js"></script><script src="assets/matchup-history.js"></script><script src="assets/team.js"></script>
 </body></html>
