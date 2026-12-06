@@ -3,6 +3,7 @@ Network-free (Sleeper / ESPN mocked, same fixture as test_scoreboard_browser.py)
 RUN_SCOREBOARD_BROWSER_TESTS=1 python3 -m pytest -q tests/test_games_logos_rows_browser.py
 """
 import copy
+import hashlib
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -43,11 +44,13 @@ MIXED = [g('in', 'GB', 'SF', 23, 26, 4, '8:09'), g('in', 'ATL', 'LV', 17, 9, 3, 
 PRE = [g('pre', e['competitions'][0]['competitors'][0]['team']['abbreviation'],
          e['competitions'][0]['competitors'][1]['team']['abbreviation']) for e in MIXED]
 # Statuses the test depends on are all set here: the real players.json is refreshed on game days.
+FINAL = [g('post', *[c['team']['abbreviation'] for c in e['competitions'][0]['competitors']], 23, 26, 4)
+         for e in MIXED]
 INJ = {'8183': 'Questionable', '12490': 'Questionable', '12514': 'Doubtful', '12517': 'Out', '12527': 'Active', '9509': 'Active',
        '11604': 'Active', '7588': 'Active'}
 CARD = """n=>{const c=document.querySelector(`.board .card[title="${n}"]`);if(!c)return null;const q=x=>c.querySelector(x);
   const inj=q('.inj');return {score:q('.ps [aria-hidden]')?.textContent??q('.ps').textContent,muted:q('.ps').classList.contains('nd'),
-  proj:q('.pj').textContent,projStyle:q('.pj').getAttribute('style')||'',pos:q('.cp').textContent,game:q('.cg').textContent,
+  proj:q('.pj').textContent,projStyle:q('.pj').getAttribute('style')||'',pos:q('.cp > span').textContent,game:q('.cg').textContent,
   inj:inj?{letter:inj.querySelector('[aria-hidden]').textContent,title:inj.title,sr:inj.querySelector('.vh').textContent,color:getComputedStyle(inj).color}:null,
   dot:q('.cg .gdot')?getComputedStyle(q('.cg .gdot')).backgroundColor:null,mute:getComputedStyle(q('.cp')).color,
   right:c.classList.contains('r')};}"""
@@ -152,7 +155,7 @@ class GamesLogosRowsBrowserTests(unittest.TestCase):
 
     # ---- 5.45 / 5.45.1: Sleeper-style player cards ------------------------------------------------------------
     def test_5451_live_matchup_cards(self):
-        for width in (1440, 390):
+        for width in (1440, 390, 320):
             for scheme in ('light', 'dark'):
                 with self.subTest(width=width, scheme=scheme):
                     page, errors = self.open(GAME, width=width, events=MIXED, scheme=scheme)
@@ -160,6 +163,13 @@ class GamesLogosRowsBrowserTests(unittest.TestCase):
                     # structure: every slot row = card | pill | card
                     shape = page.evaluate("[...document.querySelectorAll('.board-in>.prs>.pr')].map(r=>[...r.children].map(c=>c.classList.contains('card')?'card':c.classList.contains('sb')?'pill':'?').join(' '))")
                     self.assertTrue(shape); self.assertEqual(set(shape), {'card pill card'})
+                    self.assertTrue(page.evaluate("""()=>[...document.querySelectorAll('.prs > .pr')].every(row=>{
+                      const [left, badge, right] = [...row.children].map(el=>el.getBoundingClientRect());
+                      return left.top===right.top && left.bottom===right.bottom &&
+                        left.right<badge.left && badge.right<right.left && badge.width<=42;
+                    })"""))
+                    self.assertEqual(page.locator('.cn .inj').count(), 0)
+                    self.assertGreater(page.locator('.cp .inj').count(), 0)
                     c = lambda n: page.evaluate(CARD, n)  # noqa: E731
                     purdy, love, jeanty, robinson = c('Brock Purdy'), c('Jordan Love'), c('Ashton Jeanty'), c('Bijan Robinson')
                     tuten, egbuka, zvada, loveland = c('Bhayshul Tuten'), c('Emeka Egbuka'), c('Dominic Zvada'), c('Colston Loveland')
@@ -213,14 +223,18 @@ class GamesLogosRowsBrowserTests(unittest.TestCase):
         self.assertEqual(errors, [])
         page.close()
 
-    def test_5451_long_names_fit_at_390(self):
-        # Longest current names (players.json) on the phone: shortened as today (initial + last name), ellipsis inside the card
-        page, errors = self.open(GAME, width=390, events=MIXED)
+    def test_5451_long_names_fit_at_320(self):
+        # Long names can wrap on narrow phones while the opposing cards stay aligned.
+        page, errors = self.open(GAME, width=320, events=MIXED)
         meta = json.loads((ROOT / 'data/scoreboard/2026/players.json').read_text())
         longest = sorted((v['name'] for v in meta.values() if v.get('team') and v['position'] in ('QB', 'RB', 'WR', 'TE', 'K')), key=len)[-1]
-        page.evaluate("n=>{document.querySelectorAll('.board .card .cn b').forEach(b=>b.textContent=n.replace(/^(\\S)\\S+\\s/,'$1. '))}", longest)
+        page.evaluate("n=>{document.querySelectorAll('.board .card .cn').forEach(b=>b.textContent=n.replace(/^(\\S)\\S+\\s/,'$1. '))}", longest)
         self.assertFalse(page.evaluate('document.documentElement.scrollWidth > innerWidth'))
         self.assertEqual(page.evaluate("[...document.querySelectorAll('.board .card')].filter(c=>c.scrollWidth>c.clientWidth+1).length"), 0)
+        self.assertTrue(page.evaluate("""()=>[...document.querySelectorAll('.prs > .pr')].every(row=>{
+          const [left, , right] = [...row.children].map(el=>el.getBoundingClientRect());
+          return left.top===right.top && left.bottom===right.bottom;
+        })"""))
         self.assertEqual(errors, [])
         page.close()
 
@@ -241,14 +255,70 @@ class GamesLogosRowsBrowserTests(unittest.TestCase):
         self.assertEqual(errors, [])
         page.close()
 
-    def test_545_save_image_has_new_look(self):
-        page, errors = self.open(GAME, width=1440, events=MIXED)
-        with page.expect_download(timeout=30000) as dl:
-            page.click('#save-img')
-        with open(dl.value.path(), 'rb') as fh:
-            self.assertEqual(fh.read(8), b'\x89PNG\r\n\x1a\n')
-        self.assertEqual(errors, [])
-        page.close()
+    def test_scoreboard_page_versions_player_card_markup(self):
+        script = (ROOT / 'reports/assets/scoreboard.js').read_bytes()
+        version = hashlib.sha256(script).hexdigest()[:12]
+        self.assertIn(f'src="assets/scoreboard.js?v={version}"', (ROOT / 'reports/scoreboard.html').read_text())
+
+    def test_save_image_renders_mirrored_cards(self):
+        from PIL import Image, ImageChops
+
+        def color_mask(img, rgb):
+            diff = ImageChops.difference(img, Image.new('RGB', img.size, rgb))
+            r, g, b = diff.split()
+            return ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda n: 255 if n <= 1 else 0)
+
+        for phase, width, events in (('pre', 320, PRE), ('in', 390, MIXED), ('post', 1440, FINAL)):
+            for scheme in ('light', 'dark'):
+                with self.subTest(phase=phase, width=width, scheme=scheme):
+                    page, errors = self.open(GAME, width=width, phase=phase, events=events, scheme=scheme)
+                    page.emulate_media(reduced_motion='reduce')
+                    page.locator('.bench-d').evaluate('d=>d.open=false')
+                    with page.expect_download(timeout=30000) as dl:
+                        page.click('#save-img')
+                    with Image.open(dl.value.path()) as output:
+                        self.assertEqual(output.format, 'PNG')
+                        img = output.convert('RGB')
+                    self.assertEqual(img.width, 800)  # fixed 400 CSS px frame at 2x
+                    badge = color_mask(img, (244, 166, 182)).getbbox()
+                    self.assertIsNotNone(badge)
+                    x0, y0, x1, y1 = badge
+                    self.assertLessEqual(x1 - x0, 84)  # QB stays compact in the exported pixels
+                    self.assertAlmostEqual((x0 + x1) / 2, img.width / 2, delta=3)
+                    card, ink, mute, injury = (
+                        ((37, 47, 71), (232, 237, 246), (154, 167, 189), (242, 201, 76)) if scheme == 'dark'
+                        else ((243, 244, 245), (20, 33, 58), (93, 106, 128), (125, 90, 0))
+                    )
+                    # Both rendered card backgrounds flank the badge at the same height.
+                    line = (42, 55, 86) if scheme == 'dark' else (213, 219, 229)
+                    panel = (22, 33, 58) if scheme == 'dark' else (255, 255, 255)
+                    fill = tuple(round(a * .55 + b * .45) for a, b in zip(card, panel)) if phase == 'in' else card
+                    bounds = [color_mask(img.crop((x - 5, y0 - 18, x + 5, y0 + 78)), fill).getbbox()
+                              for x in (260, 540)]
+                    self.assertTrue(all(bounds), bounds)
+                    for edge in (1, 3):
+                        self.assertAlmostEqual(bounds[0][edge], bounds[1][edge], delta=2)
+                    self.assertGreater(bounds[0][3] - bounds[0][1], 72)
+                    if phase == 'in':
+                        self.assertIsNone(color_mask(img.crop((255, y0 - 10, 265, y0 + 70)), card).getbbox())
+                    # Around the first badge, verify names at the outer edges, projections
+                    # near the center under their scores, and a lower NFL info line on both sides.
+                    for left, right in ((50, 230), (570, 750)):
+                        self.assertIsNotNone(color_mask(img.crop((left, y0 - 16, right, y0 + 18)), ink).getbbox())
+                        self.assertIsNotNone(color_mask(img.crop((left, y0 + 44, right, y0 + 67)), mute).getbbox())
+                    projection = color_mask(img.crop((302, y0 + 16, x0 - 10, y0 + 44)), mute).getbbox()
+                    if phase == 'pre':
+                        self.assertIsNone(projection)
+                    else:
+                        self.assertIsNotNone(projection)
+                    injury_tag = color_mask(img.crop((50, y0 + 16, 230, y0 + 44)), injury).getbbox()
+                    self.assertEqual(injury_tag is not None, phase != 'post')
+                    # The noteworthy bench is drawn even though its disclosure was closed.
+                    footer_start = img.height - 92
+                    bench = color_mask(img.crop((x0 + 4, footer_start - 350, x1 - 4, footer_start)), line).getbbox()
+                    self.assertIsNotNone(bench)
+                    self.assertEqual(errors, [])
+                    page.close()
 
 
 if __name__ == '__main__':

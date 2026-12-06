@@ -68,6 +68,8 @@ class CardContrast(unittest.TestCase):
         v = board_vars()
         self.assertEqual(set(v), {"light", "dark"})
         pal = json.loads((ROOT / "config/accessibility.json").read_text(encoding="utf-8"))["palettes"]
+        live_mix = re.search(r"background: color-mix\(in srgb, var\(--card\), var\(--panel\) (\d+)%\)", CSS)
+        self.assertIsNotNone(live_mix)
         low = []
         for theme, t in THEMES.items():
             m = re.fullmatch(r"color-mix\(in srgb,var\(--panel\),var\(--ink\) (\d+(?:\.\d+)?)%\)", v[theme]["card"])
@@ -83,10 +85,12 @@ class CardContrast(unittest.TestCase):
                 for side in ("positive", "negative"):
                     for k in range(35, 101, 5):
                         colours[f"{side} {k}%"] = mix(rgb(p[theme][side]), ink, k / 100)
-                for cname, c in colours.items():
-                    r = ratio(c, card)
-                    if r < 4.5:
-                        low.append(f"{theme}/{name}: {cname} on card = {r:.2f}")
+                live = mix(panel, card, int(live_mix.group(1)) / 100)
+                for bg_name, bg in (("card", card), ("live card", live)):
+                    for cname, c in colours.items():
+                        r = ratio(c, bg)
+                        if r < 4.5:
+                            low.append(f"{theme}/{name}: {cname} on {bg_name} = {r:.2f}")
         self.assertEqual(low, [])
 
     def test_injury_steps_are_distinct(self):

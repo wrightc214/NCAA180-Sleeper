@@ -9,6 +9,7 @@ import argparse
 import csv
 import datetime as dt
 import glob
+import hashlib
 import html
 import json
 import os
@@ -234,6 +235,9 @@ def write_page(cfg):
     brand = html.escape(cfg.get("brand", ""))
     contact = "@" + html.escape(cfg["contact"]["username"])
     css = Path("reports/assets/scoreboard.css").read_text() + Path("reports/assets/scoreboard-overview.css").read_text()
+    # The card markup must update with the inlined CSS, even when the old script is still cached.
+    scoreboard_script = Path("reports/assets/scoreboard.js").read_bytes()
+    scoreboard_version = hashlib.sha256(scoreboard_script).hexdigest()[:12]
     league_colors = {r["League"].strip().upper(): r for r in rows("data/Colors - Leagues.csv")}
     index = json.loads(Path("data/scoreboard/index.json").read_text())
     themes = {}
@@ -263,7 +267,7 @@ Scores retain Sleeper points and apply the standard-rule correction. † appears
 Records currently follow the published standings. Live odds and minutes remaining are estimates, not official results.
 Tuesday pregame expectations stay frozen. Live projection = points so far + player projection × share of game remaining.
 Questions? Ping {contact} on Discord.</p></div>
-<script src="assets/snapshot.js"></script><script src="assets/scoreboard-core.js"></script><script src="assets/scoreboard-overview-model.js"></script><script src="assets/scoreboard-overview.js" defer></script><script src="assets/team-link.js"></script><script src="assets/scoreboard.js" defer></script></body></html>'''
+<script src="assets/snapshot.js"></script><script src="assets/scoreboard-core.js"></script><script src="assets/scoreboard-overview-model.js"></script><script src="assets/scoreboard-overview.js" defer></script><script src="assets/team-link.js"></script><script src="assets/scoreboard.js?v={scoreboard_version}" defer></script></body></html>'''
     Path("reports/scoreboard.html").write_text(page_head(f"{brand} Games", css) + body, encoding="utf-8")
 
 

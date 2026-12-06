@@ -91,8 +91,7 @@
     return (d==='Sun'&&h>=19)||(d==='Mon'&&h>=17);
   }
   function clockLabel(g) {return `${g.period>4?'OT':`Q${g.period}`} ${g.clock}`;}
-  // Player cards (task 5.45.1, CW 2026-12-06; mirrors Sleeper's Match tab): each slot row is two side cards with the
-  // position pill between. Card: name + injury tag | score / POS · TEAM | projection / game line (muted).
+  // The matchup, bench and NIT groups share this player card. Save image clones the rendered board.
   // Score position (task 5.45): once the matchup is live or final (dash=true), a player who hasn't played (pre), has
   // no game (bye) or is out with no points shows a muted "—"; his projection is under it. The pregame view
   // (dash=false, "projected points") keeps the projection in the score position.
@@ -116,7 +115,7 @@
   }
   const tint=(diff,pos)=>{const k=Math.min(1,Math.abs(diff)/(cfg.position_sd[pos]||7));return Math.abs(diff)>2?` style="color:color-mix(in srgb,${diff>0?'var(--good)':'var(--bad)'} ${35+65*k}%,var(--ink))"`:'';};
   function cell(p,right=false,color=true,dash=false) {
-    if(!p) return `<div class="pc card empty${right?' r':''}"></div>`;
+    if(!p) return `<div class="card empty${right?' r':''}"></div>`;
     const isLive=p.phase==='in',pre=p.phase==='pre',blank=dash&&unplayed(p);
     const name=p.position==='DEF'?`${p.team||p.id} DEF`:p.name.replace(/^(\S)\S+\s/,'$1. ');
     const score=blank?`<div class="ps nd" title="${pre?'Not played yet':'No game'}"><span aria-hidden="true">—</span><span class="vh">${pre?'not played yet':'no game'}</span></div>`
@@ -125,7 +124,10 @@
     // otherwise the pregame projection. Nothing in the pregame view, where the score position already shows it.
     const proj=isLive?`<div class="pj" title="Live projection"${color?tint(p.projected-p.baseline,p.position):''}><span class="vh">live projection </span>${p.projected.toFixed(1)}</div>`
       :pre&&!dash?'<div class="pj"></div>':`<div class="pj" title="Projection"><span class="vh">projection </span>${p.baseline.toFixed(1)}</div>`;
-    return `<div class="pc card${right?' r':''}" title="${escape(p.name)}"><div class="cn"><b>${escape(name)}</b>${injTag(p)}</div>${score}<div class="cp">${escape(p.position)}${p.team?` · ${escape(p.team)}`:''}</div>${proj}<div class="cg">${gameLine(p)}</div></div>`;
+    return `<div class="card${right?' r':''}${isLive?' card-live':''}" title="${escape(p.name)}"><div class="card-head">
+      <div class="card-player"><b class="cn">${escape(name)}</b><div class="cp"><span>${escape(p.position)}${p.team?` · ${escape(p.team)}`:''}</span>${injTag(p)}</div></div>
+      <div class="card-score">${score}${proj}</div>
+    </div><div class="cg">${gameLine(p)}</div></div>`;
   }
   function paired(a,b,slots,color=true,dash=false) {return `<div class="prs">${slots.map((s,i)=>`<div class="pr">${cell(a[i],false,color,dash)}<div class="sb s-${escape(s)}">${escape(s)}</div>${cell(b[i],true,color,dash)}</div>`).join('')}</div>`;}
   // Team page link (task 5.20): shown only while the team page's nav state allows it (team-link.js).
@@ -275,13 +277,7 @@
     c.querySelectorAll('.bench-all').forEach(x=>x.remove());
     c.querySelectorAll('details.bench-d').forEach(d=>{const h=d.querySelector('summary h2');d.querySelector('summary').replaceWith(h);d.replaceWith(...d.childNodes);});
     return c.outerHTML;}
-  // Save image (CW, 2026-11-07): a PNG of this game exactly as a phone shows it -- header, odds,
-  // starters and the notable bench ("would have helped / close calls"). The board is copied into a
-  // hidden 400px-wide frame so the phone layout applies from any device; html2canvas 1.4.1 (vendored,
-  // MIT) draws it from the laid-out boxes. Phone: share sheet; computer: download.
-  // Save image (CW, 2026-11-07): a PNG of this game exactly as a phone shows it -- header, odds,
-  // starters and the notable bench ("would have helped / close calls"). Drawn by the shared
-  // assets/snapshot.js (phone layout from any device; share sheet on phones, download on computers).
+  // Save image uses snapshot.js to render the same board at phone width from any device.
   let snapState='live';
   async function saveImage() {
     const btn=$('save-img'),label=btn.textContent;btn.disabled=true;btn.textContent='Saving…';
