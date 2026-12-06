@@ -88,7 +88,11 @@
     return (d==='Sun'&&h>=19)||(d==='Mon'&&h>=17);
   }
   function clockLabel(g) {return `${g.period>4?'OT':`Q${g.period}`} ${g.clock}`;}
-  function cell(p,right=false,color=true) {
+  // Score column (task 5.45, CW 2026-12-06): once the matchup is live or final (dash=true), a player who hasn't
+  // played (pre), has no game (bye) or is out with no points shows a muted "—"; his projection stays on the
+  // "proj" line. The pregame view (dash=false) keeps projections in the score column ("projected points").
+  const unplayed=p=>p.phase==='pre'||p.phase==='bye'||(p.phase==='out'&&!p.actual);
+  function cell(p,right=false,color=true,dash=false) {
     if(!p) return '<div class="pc"></div><div class="ps"></div>';
     const isLive=p.phase==='in',pre=p.phase==='pre';
     const tag=isLive?`<span class="lv"><i class="dot"></i>${p.game.period>4?'OT':`Q${p.game.period}`}<span class="clk"> ${escape(p.game.clock)}</span></span>`:escape(({post:'Final',pre:'',bye:'Bye',out:p.status||'Out',unknown:'No game data'})[p.phase]);
@@ -96,10 +100,12 @@
     const diff=p.actual-p.baseline,k=Math.min(1,Math.abs(diff)/(cfg.position_sd[p.position]||7));
     const style=color&&p.phase==='post'&&Math.abs(diff)>2?` style="color:color-mix(in srgb,${diff>0?'var(--good)':'var(--bad)'} ${35+65*k}%,var(--ink))"`:'';
     const a=`<div class="pc${right?' r':''}" title="${escape(p.name)}"><b>${escape(name)}</b><small>${escape(p.position)} · ${escape(p.team)} ${tag}</small><small>proj ${p.baseline.toFixed(1)}${isLive?` · live ${p.projected.toFixed(1)}`:''}</small></div>`;
-    const b=`<div class="ps${isLive?' on':''}"${style}>${p.phase==='unknown'?'—':pre?p.baseline.toFixed(1):money(p.actual)}</div>`;
+    const b=dash&&unplayed(p)?`<div class="ps nd" title="${p.phase==='pre'?'Not played yet':'No game'}"><span aria-hidden="true">—</span><span class="vh">${p.phase==='pre'?'not played yet':'no game'}</span></div>`
+      :`<div class="ps${isLive?' on':''}"${style}>${p.phase==='unknown'?'—':pre?p.baseline.toFixed(1):money(p.actual)}</div>`;
     return right?b+a:a+b;
   }
-  function paired(a,b,slots,color=true) {return slots.map((s,i)=>`<div class="pr">${cell(a[i],false,color)}<div class="sb s-${escape(s)}">${escape(s)}</div>${cell(b[i],true,color)}</div>`).join('');}
+  // Rows sit in a .prs block so the alternate shading restarts per block (Starters, Bench, All bench; task 5.45).
+  function paired(a,b,slots,color=true,dash=false) {return `<div class="prs">${slots.map((s,i)=>`<div class="pr">${cell(a[i],false,color,dash)}<div class="sb s-${escape(s)}">${escape(s)}</div>${cell(b[i],true,color,dash)}</div>`).join('')}</div>`;}
   // Team page link (task 5.20): shown only while the team page's nav state allows it (team-link.js).
   function teamLink(h,r) {return window.NCAATeamLink?window.NCAATeamLink.wrap(h,r.leagueId,r.roster_id):h;}
   function header(r,model,right,final=false,pregame=false) {
@@ -144,7 +150,7 @@
     const top=Math.max(...models.map(m=>m.actual));
     const order=models.map((_,i)=>i).sort((i,j)=>started?models[j].actual-models[i].actual:pre[j]-pre[i]);
     const out=i=>isFinal?models[i].actual<top:started&&ch&&ch[i]<0.1;
-    const lineup=i=>models[i].starters.map(p=>`<div class="gp">${cell(p)}</div>`).join('');
+    const lineup=i=>models[i].starters.map(p=>`<div class="gp">${cell(p,false,true,started)}</div>`).join('');
     const th=i=>{const r=chosen[i],t=team(r.roster_id,r.leagueId),x=postSide(r)||{};
       return `<span class="pt" style="background:${escape(t.background)};color:${escape(t.text)}">${teamLink(escape(t.name),r)}</span><small>${escape(r.ownerName||'')}${x.Rec?` · ${escape(x.Rec)}`:''}</small>`;};
     const lbl=isFinal?'Advances':started?'Live adv %':'Pregame adv %';
@@ -228,7 +234,7 @@
     if(postGame){const x=postSide(chosen[0]);if(x)html+=oddsBar(...chosen,Number(x.WinPct),true,'PREGAME · TUESDAY');}
     const saved=postGame?null:baseline.odds.find(o=>o.LeagueID===leagueId && [o.RosterID,o.OpponentRosterID].includes(String(chosen[0].roster_id)));
     if(saved) html+=oddsBar(...chosen,saved.RosterID===String(chosen[0].roster_id)?Number(saved.WinPct):100-Number(saved.WinPct),true,'PREGAME · TUESDAY');
-    html+=`</div><div class="board"><h2>Starters${pregame?' · projected points':''}</h2>${paired(a.starters,b.starters,slots)}${benchHtml(benches,pregame)}</div>`;
+    html+=`</div><div class="board"><div class="board-in"><h2>Starters${pregame?' · projected points':''}</h2>${paired(a.starters,b.starters,slots,true,!pregame)}${benchHtml(benches,pregame)}</div></div>`;
     $('board').innerHTML=html;
     return [...new Set([...warns,...(metadataWarning?[metadataWarning]:[])])];
   }
@@ -238,8 +244,8 @@
   function benchHtml(benches,pregame){
     const n=Math.max(...benches.map(x=>x.players.length)),more=Math.max(...benches.map(x=>x.rest.length));
     const label=pregame?'available by position':n?`${benches.reduce((s,x)=>s+x.players.length,0)} would have helped / close calls`:'no close calls';
-    const all=more?`<details class="bench-all"${pref('sb-bench-all')?' open':''}><summary>Show all bench (${benches.reduce((s,x)=>s+x.rest.length,0)} more)</summary>${paired(benches[0].rest,benches[1].rest,Array(more).fill('BN'),false)}</details>`:'';
-    return `<details class="bench-d"${pref('sb-bench-open')?' open':''}><summary><h2>Bench · ${label}</h2></summary>${paired(benches[0].players,benches[1].players,Array(n).fill('BN'),false)}${all}<div class="bz">${benches.map(x=>`<span>${x.zeros} more · bye / out / no projection</span>`).join('')}</div></details>`;
+    const all=more?`<details class="bench-all"${pref('sb-bench-all')?' open':''}><summary>Show all bench (${benches.reduce((s,x)=>s+x.rest.length,0)} more)</summary>${paired(benches[0].rest,benches[1].rest,Array(more).fill('BN'),false,!pregame)}</details>`:'';
+    return `<details class="bench-d"${pref('sb-bench-open')?' open':''}><summary><h2>Bench · ${label}</h2></summary>${paired(benches[0].players,benches[1].players,Array(n).fill('BN'),false,!pregame)}${all}<div class="bz">${benches.map(x=>`<span>${x.zeros} more · bye / out / no projection</span>`).join('')}</div></details>`;
   }
   document.addEventListener('toggle',e=>{const d=e.target;if(d.classList?.contains('bench-d'))pref('sb-bench-open',d.open);else if(d.classList?.contains('bench-all'))pref('sb-bench-all',d.open);},true);
   // Image copy (CW, 2026-11-14, option b): always starters + the notable bench, whatever is folded.

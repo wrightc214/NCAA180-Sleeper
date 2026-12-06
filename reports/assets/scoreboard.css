@@ -31,3 +31,15 @@ body.embed .gwrap{padding:0;margin:0;max-width:none}
 .bench-d>summary h2::after{content:" \25B8";font-size:.8em}.bench-d[open]>summary h2::after{content:" \25BE"}
 .bench-all>summary{font:700 12px var(--sans,sans-serif);letter-spacing:.03em;text-transform:uppercase;color:#38638b;padding:8px 0}
 .bench-all[open]>summary{color:var(--mute)}
+
+/* Starters / Bench scanning (task 5.45, CW 2026-12-06): rows capped at 760px and centred on desktop (names stay
+   near their scores), alternate rows shaded from the theme (--row-alt), unplayed scores a muted "—".
+   The rule between rows is dropped: the shading separates them; each block keeps one rule on top.
+   .prs bleeds 6px into the board padding so text sits exactly where it did (phone layout unchanged). */
+.board{--row-alt:color-mix(in srgb,var(--panel),var(--ink) 5%)}
+.board-in{max-width:760px;margin:0 auto}
+.prs{margin:0 -6px;border-top:1px solid var(--line)}
+.prs>.pr{border-top:0;padding-left:6px;padding-right:6px;border-radius:4px}
+.prs>.pr:nth-child(even){background:var(--row-alt)}
+.ps.nd{color:var(--mute);font-weight:600}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
