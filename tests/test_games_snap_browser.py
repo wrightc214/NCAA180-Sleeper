@@ -16,8 +16,10 @@ ROOT = Path(__file__).resolve().parents[1]
 READY = "document.getElementById('updated')?.textContent.startsWith('Updated')"
 # Record every NCAASnap.save call (the real one still runs and downloads the PNG).
 SPY = """window.__snaps=[];addEventListener('DOMContentLoaded',()=>{const S=window.NCAASnap;if(!S)return;const o=S.save;
-  S.save=a=>{window.__snaps.push({...a,stamp:a.stamp&&{state:a.stamp.state,time:!!a.stamp.time}});return o(a);};});"""
-SECTIONS = "#gotw-slot details.sec-d, #board details.sec-d, #board details.conference"
+  S.save=a=>{window.__snaps.push({...a,stamp:a.stamp&&{state:a.stamp.state,time:!!a.stamp.time},
+    at:a.stamp?.time?a.stamp.time.getTime():null,note:a.stamp?.note||null});return o(a);};});"""
+# Every disclosure on the board, whatever its class (the NIT group-leaders list was missed by a class list once).
+SECTIONS = "#gotw-slot details, #board details"
 
 
 @unittest.skipUnless(os.environ.get('RUN_SCOREBOARD_BROWSER_TESTS') == '1', 'opt-in browser checks')
@@ -45,8 +47,8 @@ class GamesSnapBrowserTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.browser.close(); cls.pw.stop(); cls.server.shutdown(); cls.server.server_close()
 
-    def open(self, week, state='in', follow=False, folded=()):
-        page = self.browser.new_page(viewport={'width': 400, 'height': 1200}, service_workers='block', accept_downloads=True)
+    def open(self, week, state='in', follow=False, folded=(), width=400, fail=None):
+        page = self.browser.new_page(viewport={'width': width, 'height': 1200}, service_workers='block', accept_downloads=True)
         push = {'follows': [{'kind': 'league', 'key': 'ncaa180|' + self.pac}]} if follow else {}
         page.add_init_script("try{sessionStorage.setItem('ncaa180.push.snooze','1');localStorage.setItem('ncaa180.push',%s);"
                              "localStorage.setItem('sb-folded',%s)}catch(e){}" % (json.dumps(json.dumps(push)), json.dumps(json.dumps(list(folded)))))
@@ -55,6 +57,8 @@ class GamesSnapBrowserTests(unittest.TestCase):
 
         def api(route):
             u = route.request.url
+            if fail and fail['on'] and f"/league/{fail['league']}/matchups/" in u:
+                return route.fulfill(status=429, body='rate limited')
             if '/matchups/' in u:
                 d = copy.deepcopy(self.fixture['rosters'])
                 if state == 'pre':
@@ -113,6 +117,7 @@ class GamesSnapBrowserTests(unittest.TestCase):
                     names = [s['btn'] for s in c['sections']]
                     self.assertIn(f'Save image: {self.pac} in the postseason', names)
                     self.assertIn('Save image: Playoff', names)
+                    self.assertIn('Save image: NIT group leaders', names)  # lucky dog race disclosure ("winners" once final)
                     self.assertIn('Save image: Southern Miss vs Colorado', c['cards'])
                     bowl = next(s for s in c['sections'] if s['id'] == 'post-Bowl')
                     self.assertFalse(bowl['open']); self.assertTrue(bowl['visible'])  # collapsed: button still shown
@@ -155,6 +160,58 @@ class GamesSnapBrowserTests(unittest.TestCase):
         self.assertRegex(call['title'], r'^NIT · .+ · Group [A-Z]+$')
         self.assertEqual(page.evaluate("h=>{const d=document.createElement('div');d.innerHTML=h;return d.querySelectorAll('.mm .grp').length}", call['html']), 1)
         self.assertEqual(errors, [])
+        page.close()
+
+    def test_group_leaders_png(self):
+        page, errors = self.open(13, state='post', follow=True)
+        d = page.locator('details.leaders')
+        self.assertEqual(d.count(), 1)
+        call, _ = self.save(page, d.locator(':scope>summary>.snap-btn'))
+        self.assertTrue(call['title'].startswith('NIT group winners · '))
+        frag = page.evaluate("h=>{const x=document.createElement('div');x.innerHTML=h;const s=x.querySelector('details.leaders');return {open:s.open,rows:s.querySelectorAll('li').length}}", call['html'])
+        self.assertTrue(frag['open']); self.assertGreater(frag['rows'], 1)
+        self.assertEqual(call['stamp'], {'state': 'final', 'time': False})
+        self.assertEqual(errors, [])
+        page.close()
+
+    def test_card_button_never_covers_card_text(self):
+        hits = """()=>[...document.querySelectorAll('.mm')].filter(m=>{const b=m.querySelector(':scope>.snap-btn').getBoundingClientRect();
+          return [...m.querySelectorAll('.ptitle,.hdr3>span,.score-row>span,.ew')].some(e=>{const t=document.createRange();t.selectNodeContents(e);
+            return [...t.getClientRects()].some(r=>r.width&&!(r.right<=b.left||r.left>=b.right||r.bottom<=b.top||r.top>=b.bottom));});}).map(m=>m.dataset.snap)"""
+        for week, follow in ((13, True), (6, False)):
+            for width in (320, 400, 1300):
+                with self.subTest(week=week, width=width):
+                    page, errors = self.open(week, state='in', follow=follow, folded=[f'fol-lg-{self.pac}'], width=width)
+                    page.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
+                    self.assertGreater(page.locator('.mm').count(), 10)
+                    self.assertEqual(page.evaluate(hits), [])
+                    self.assertEqual(errors, [])
+                    page.close()
+
+    def test_stale_conference_keeps_its_last_good_time(self):
+        import time
+        pac_id = next(i for i, l in self.index['leagues'].items() if l['label'] == self.pac)
+        fail = {'league': pac_id, 'on': False}
+        page, errors = self.open(13, state='in', follow=True, folded=[f'fol-lg-{self.pac}'], fail=fail)
+        time.sleep(1.2)
+        before = page.evaluate('Date.now()')
+        fail['on'] = True  # the Pac-12 refresh returns HTTP 429; every other conference refreshes
+        page.click('#refresh')
+        page.wait_for_function("document.getElementById('updated').textContent.includes('conferences refreshed')", timeout=60000)
+        sec = page.locator("details[data-id^='fol-lg-']").first
+        self.assertIn('STALE', page.locator('#board').inner_text())
+        stale, _ = self.save(page, sec.locator('.mm', has=page.locator('a[aria-label^="Southern Miss versus Colorado"]')).locator(':scope>.snap-btn'))
+        self.assertLess(stale['at'], before)  # Pac-12's last good load, not the newer refresh
+        self.assertEqual(stale['note'], 'some scores could not refresh')
+        pac_names = [t['name'] for t in self.index['leagues'][pac_id]['teams'].values()]
+        i = page.evaluate("""n=>[...document.querySelectorAll("details[data-id='post-Playoff'] .mm")].findIndex(m=>{
+            const l=m.querySelector('a').getAttribute('aria-label');return !n.some(x=>l.startsWith(x+' versus')||l.includes(' versus '+x+' —'));})""", pac_names)
+        self.assertGreaterEqual(i, 0)
+        fresh, _ = self.save(page, page.locator("details[data-id='post-Playoff'] .mm").nth(i).locator(':scope>.snap-btn'))
+        self.assertGreaterEqual(fresh['at'], before)  # no Pac-12 team: the new refresh time
+        self.assertIsNone(fresh['note'])
+        sec_call, _ = self.save(page, sec.locator(':scope>summary>.snap-btn'))
+        self.assertLess(sec_call['at'], before)
         page.close()
 
     def test_pregame_and_final_labels_and_keyboard(self):

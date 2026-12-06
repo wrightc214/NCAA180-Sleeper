@@ -121,7 +121,7 @@
   // Save image (task 5.48; site rule CW 2026-11-07 in assets/snapshot.js): every collapsible section and every
   // game card gets a button. Cards carry data-snap=<key>; the key maps back to the game so an image's label
   // (live / pregame / final) comes from the games in it. Buttons are added after each paint (snapDecorate).
-  const snapReg=new Map();let refreshedAt=null;
+  const snapReg=new Map();
   const gkey=g=>g.post?`p|${g.post.id}`:`g|${g.id}|${g.game}`;
   const tname=r=>index.leagues[r.leagueId]?.teams?.[String(r.roster_id)]?.name||`Roster ${r.roster_id}`;
   function snapWrap(g,a){snapReg.set(gkey(g),g);return `<div class="mm" data-snap="${esc(gkey(g))}">${a}</div>`;}
@@ -138,13 +138,18 @@
     return `<a class="mini-match" href="${esc(href)}" aria-label="${esc(tname(match[order[0]]))} versus ${esc(tname(match[order[1]]))} — player details">${pt}<div class="hdr3"><span>${isGotw(g)?`<img class="gotw-mini" src="${featBadge(g)}" alt="${featAlt(g)}" title="${featAlt(g)}">`:''}</span><span class="match-status${s.active?' is-live':''}">${esc(status)}</span><span>Score</span><span>${s.live?'Live proj':'Proj'}</span><span>${s.live?'Live %':'Pre %'}</span></div>${order.map(i=>row(match[i],s.models[i],s.proj[i],p===null?null:i===0?p:100-p,s,s.models[i].actual>s.models[1-i].actual,g.post?pside(g,i):side(o,match[i].roster_id))).join('')}${pre}${ew}</a>`;
   }
   const gState=g=>g.s.final?'final':g.s.started?'live':'pregame';
-  // Site labelling rule: live (or a mix of final and not started) -> live + last refresh; all final -> final; none started -> pregame.
+  // Site labelling rule: live (or a mix of final and not started) -> live + "as of"; all final -> final; none started -> pregame.
+  // "As of" = the oldest last successful load among the conferences whose games are in the image (cards.get(id).updated
+  // only moves on success), so a conference kept as STALE after a failed refresh keeps its old time (5.48 follow-up).
+  const gTimes=g=>g.match.map(r=>cards.get(String(r.leagueId))?.updated).filter(Boolean).map(Number);
   function snapStamp(gs){const st=new Set(gs.map(gState));
     const state=st.has('live')||(st.has('final')&&st.has('pregame'))?'live':st.size&&!st.has('pregame')?'final':'pregame';
-    return state==='live'?{state,time:refreshedAt||new Date()}:{state};}
+    if(state!=='live')return {state};
+    const t=gs.flatMap(gTimes),stale=gs.some(g=>g.match.some(r=>cards.get(String(r.leagueId))?.error));
+    return {state,time:new Date(t.length?Math.min(...t):Date.now()),...(stale?{note:'some scores could not refresh'}:{})};}
   const snapFoot=()=>`${cfg.brand||''} · ${location.host}${location.pathname.replace(/[^/]*$/,'')}`;
   // Section name for buttons and images: the heading text without its count; conferences by short name.
-  function secName(d){if(d.classList.contains('conference'))return lname(d.dataset.id);
+  function secName(d){if(d.dataset.snapName)return d.dataset.snapName;if(d.classList.contains('conference'))return lname(d.dataset.id);
     const h=d.querySelector(':scope>summary h3');return (h?.firstChild?.textContent||h?.textContent||'Games').trim();}
   async function snapRun(btn,make){
     if(btn.disabled)return;btn.disabled=true;btn.classList.add('busy');
@@ -161,8 +166,8 @@
   // round) go out in parts cut between cards, each under snapshot.js's 8M px budget (half the iPhone cap).
   function sectionImage(d){
     const name=secName(d),c=d.cloneNode(true);c.open=true;c.setAttribute('open','');
-    const gs=[...d.querySelectorAll('[data-snap]')].map(x=>snapReg.get(x.dataset.snap)).filter(Boolean);
-    const wrap=d.closest('.conference-grid')?'<div class="conference-grid">':'<div>';
+    const gs=d.classList.contains('leaders')?raceGroups:[...d.querySelectorAll('[data-snap]')].map(x=>snapReg.get(x.dataset.snap)).filter(Boolean);
+    const wrap=d.closest('.conference-grid')?'<div class="conference-grid">':d.classList.contains('leaders')?'<div class="race card">':'<div>';
     return {html:`${wrap}${c.outerHTML}</div>`,name:`${name} ${wkName(week)}`,title:`${name} · ${wkName(week)}`,
       footer:snapFoot(),stamp:snapStamp([...new Map(gs.map(g=>[gkey(g),g])).values()]),width:400,scale:2,split:true};
   }
@@ -179,7 +184,7 @@
     if(!window.NCAASnap)return;
     const roots=[$('gotw-slot'),$('board')].filter(Boolean);
     for(const root of roots){
-      for(const d of root.querySelectorAll(FOLD_SEL)){const s=d.querySelector(':scope>summary');
+      for(const d of root.querySelectorAll(SNAP_SEL)){const s=d.querySelector(':scope>summary');
         if(!s||s.querySelector(':scope>.snap-btn'))continue;
         snapButton(secName(d),s,()=>sectionImage(d),'sec-snap');}
       for(const el of root.querySelectorAll('.mm[data-snap]')){const g=snapReg.get(el.dataset.snap);
@@ -190,7 +195,7 @@
   function pside(g,i){const r=g.match[i],x=g.post.sides.find(y=>String(y.RosterID)===String(r.roster_id)&&String(y.LeagueID)===String(r.leagueId))||{};return {rec:x.Rec,seed:g.post.round==='Playoff'?x.Seed:''};}
   // Lucky dog race (CW, 2026-11-06): realigned NIT group stages advance every group leader plus the
   // best-scoring non-leaders ("lucky dogs"). Live order = current score once games start, projection before.
-  const raceTag=new Map();
+  const raceTag=new Map();let raceGroups=[];
   function luckyDogs(groups){
     const n=cfg.postseason?.nit,re=n?.realigned;
     if(!re||season<Number(n.realigned_from||9999)||!groups.length)return 0;
@@ -201,7 +206,7 @@
   }
   function race(all){
     raceTag.clear();
-    const groups=all.filter(g=>g.post.round==='NIT'&&g.match.length>2),dogs=luckyDogs(groups);
+    const groups=all.filter(g=>g.post.round==='NIT'&&g.match.length>2),dogs=luckyDogs(groups);raceGroups=groups;
     if(!dogs)return '';
     const started=groups.some(g=>g.s.started),final=groups.every(g=>g.s.final);
     const val=(g,i)=>started?g.s.models[i].actual:g.s.proj[i];
@@ -222,7 +227,7 @@
     const sel=$('league').value,lead=leaders.slice().sort((a,b)=>a.grp.localeCompare(b.grp,undefined,{numeric:true}));
     return `<section class="race card"><h3>Lucky dog race <small>${final?'Final':started?'Live':'Projected'} · top ${dogs} non-leaders advance</small></h3>
       <ol class="dogs">${chase.map((x,i)=>(i===dogs?'<li class="cutline" aria-hidden="true">Cut line</li>':'')+line(x,i)).join('')}</ol>
-      <details class="leaders"${sel?' open':''}><summary>${leaders.length} group ${final?'winners':'leaders'}</summary><ul>${lead.map(x=>`<li${sel&&x.r.leagueId===sel?' class="mine"':''}><b>${esc(x.grp)}</b> ${esc(name(x))} <span>${x.v.toFixed(started?2:1)}</span></li>`).join('')}</ul></details>
+      <details class="leaders" data-snap-name="NIT group ${final?'winners':'leaders'}"${sel?' open':''}><summary>${leaders.length} group ${final?'winners':'leaders'}</summary><ul>${lead.map(x=>`<li${sel&&x.r.leagueId===sel?' class="mine"':''}><b>${esc(x.grp)}</b> ${esc(name(x))} <span>${x.v.toFixed(started?2:1)}</span></li>`).join('')}</ul></details>
       <p class="note">Gap = ${unit} ahead of the first team out (+) or behind the last lucky dog (−). Exact ties: every-week head-to-head, then wins, then points.</p></section>`;
   }
   function postPaint(){
@@ -345,6 +350,7 @@
   // Folded conferences are a per-viewer convenience (this browser only).
   // Collapse / expand all sections (CW, 2026-11-06). One button; label follows the current state.
   const FOLD_SEL='details.conference,details.sec-d';
+  const SNAP_SEL=FOLD_SEL+',details.leaders';  // every disclosure on the board gets a Save image button (5.48)
   function foldBar(){return `<div class="fold-bar"><button type="button" id="fold-all" class="fold-all"></button></div>`;}
   function wireFold(){
     const b=$('fold-all');if(!b)return;
@@ -433,7 +439,7 @@
       if(turn!==generation||signal.aborted)return;
       failures=failed?failures+1:0;
       const times=ids.map(id=>cards.get(id)?.updated).filter(Boolean);
-      loadedAt=Date.now();refreshedAt=new Date();
+      loadedAt=Date.now();
       $('updated').textContent=failed?`${ids.length-failed} of ${ids.length} conferences refreshed · see warnings`:`Updated ${new Date().toLocaleTimeString()} · Unofficial · refreshes every 5 minutes until final`;
       $('error').hidden=!failed;$('error').textContent=failed?'Some conferences could not refresh. Last successful scores are retained where available.':'';
       const notFinal=isPost()?postGames().some(g=>!g.s.final):ids.some(id=>!cards.get(id)?.allFinal);
