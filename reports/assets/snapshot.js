@@ -125,7 +125,7 @@
   function slices(el, H, maxH) {
     if (H <= maxH) return [[0, H]];
     const base = el.getBoundingClientRect().top;
-    const cuts = [...new Set([...el.querySelectorAll('.gm, h3, .row, .bk-g, .bk-card, tr, .card, .conference')]
+    const cuts = [...new Set([...el.querySelectorAll('.gm, h3, .row, .bk-g, .bk-card, tr, .card, .conference, .feat-card, .mm')]
       .map(n => Math.floor(n.getBoundingClientRect().top - base)).filter(y => y > 0 && y < H))].sort((a, b) => a - b);
     const out = [];
     let y0 = 0;

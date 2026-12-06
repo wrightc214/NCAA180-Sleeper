@@ -106,7 +106,7 @@ jobs:
       - name: Postseason page live scores + CCG save (task 5.40)
         run: RUN_SCOREBOARD_BROWSER_TESTS=1 python3 -m pytest -q tests/test_postseason_live_browser.py
       - name: Games page logos on white tiles + Starters/Bench rows (tasks 5.44, 5.45)
-        run: RUN_SCOREBOARD_BROWSER_TESTS=1 python3 -m pytest -q tests/test_games_logos_rows_browser.py tests/test_scoreboard_overview_browser.py
+        run: RUN_SCOREBOARD_BROWSER_TESTS=1 python3 -m pytest -q tests/test_games_logos_rows_browser.py tests/test_scoreboard_overview_browser.py tests/test_games_snap_browser.py
       - name: Team page browser tests (task 5.20)
         run: RUN_SCOREBOARD_BROWSER_TESTS=1 python3 -m pytest -q tests/test_team_pages_browser.py
       - name: Selection Watch browser tests
