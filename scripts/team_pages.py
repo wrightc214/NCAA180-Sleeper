@@ -27,6 +27,7 @@ import os
 import re
 import sys
 from pathlib import Path
+from urllib.parse import urlencode
 
 import pandas as pd
 
@@ -235,7 +236,7 @@ def identity(name):
 
 # ---- Seasons ------------------------------------------------------------------------------------
 def matchup_rows(paths=MATCHUP_FILES):
-    """All regular-season matchup rows, on standard scores (standard_results.apply) with Sleeper's kept."""
+    """Matchup rows on standard scores, with weekly manager identity and Sleeper's scores kept."""
     m = read(paths)
     if m.empty:
         return m
@@ -243,7 +244,7 @@ def matchup_rows(paths=MATCHUP_FILES):
     m["Y"] = m["Year"].astype(int)
     m["W"] = m["Week"].astype(int)
     m["Key"] = [season_key(a, b) for a, b in zip(m["LeagueName"], m["RosterID"])]
-    return m[m["IsRegularSeason"].astype(str) == "True"].copy()
+    return m
 
 
 def season_records(m, std_from):
@@ -338,7 +339,7 @@ def postseason_games(years, short):
                     continue
                 others = [o for o in g["sides"] if o is not s]
                 row = {"w": int(g["week"]), "kind": "post", "event": g["event"], "round": g.get("round", ""),
-                       "label": label, "status": "Final", "pf": s.get("points"),
+                       "label": label, "status": "Final", "pf": s.get("points"), "id": g.get("id"),
                        "opp": " / ".join(f'{o["team"]} ({o["league"]})' if o.get("league") else o["team"] for o in others)}
                 if g.get("format") == "group":
                     row["pa"] = None
@@ -346,6 +347,9 @@ def postseason_games(years, short):
                     row["res"] = "W" if s.get("won") else "L"
                     row["place"] = pts.index(s.get("points") or 0) + 1 if s.get("points") is not None else None
                     row["size"] = len(g["sides"])
+                    row["pairs"] = group_pairs(row["pf"], (
+                        (season_key(o["league_name"], o["roster_id"]), o.get("points")) for o in others
+                        if o.get("league_name") and rid(o.get("roster_id"))))
                 else:
                     row["pa"] = others[0].get("points") if others else None
                     row["res"] = "W" if s.get("won") else "L"
@@ -355,26 +359,43 @@ def postseason_games(years, short):
     if os.path.exists(POSTSEASON_SEASON):
         p = read(POSTSEASON_SEASON)
         for r in p.itertuples():
+            if not r.Week:
+                continue
             ev = r.Round
-            label = post_label(ev, r.PlayoffRound or r.Stage, r.BowlName, short.get(r.LeagueName.strip(), r.LeagueName) if ev == "CCG" else "", r.Stage if ev == "NIT" else "")
+            ors = [rid(x) for x in r.OpponentRosterID.split("|")]
             opp_teams, opp_lgs = r.OpponentTeam.split("|"), r.OpponentLeague.split("|")
+            group = ev == "NIT" and len(ors) > 1
+            rnd = r.Stage or r.PlayoffRound
+            label = post_label(ev, rnd, r.BowlName, short.get(r.LeagueName.strip(), r.LeagueName) if ev == "CCG" else "",
+                               r.BowlName if group else "")
             opp = " / ".join(f"{t.strip()} ({short.get(l.strip(), l.strip())})" if l.strip() else t.strip()
                              for t, l in zip(opp_teams, opp_lgs + [""] * len(opp_teams)) if t.strip())
             final = r.Status == "Final" or r.Outcome in ("Win", "Loss", "Tie")
-            row = {"w": int(r.Week), "kind": "post", "event": ev, "round": r.PlayoffRound or r.Stage, "label": label,
+            row = {"w": int(r.Week), "kind": "post", "event": ev, "round": rnd, "label": label, "id": r.GameID,
                    "opp": opp, "status": "Final" if final else (r.Status or "Pending")}
             if final:
                 row["pf"] = num(r.Points, None)
                 op = [num(x, None) for x in r.OpponentPoints.split("|")]
                 row["pa"] = op[0] if len(op) == 1 else None
                 row["res"] = (r.Outcome or "")[:1]
-            ors = [x.strip() for x in str(r.OpponentRosterID).split("|")]
-            if len(ors) == 1 and rid(ors[0]) and opp_lgs[0].strip():
+                if group:
+                    row["pairs"] = group_pairs(row["pf"], (
+                        (season_key(lg, roster), pa) for lg, roster, pa in zip(opp_lgs, ors, op)
+                        if lg.strip() and roster))
+            if len(ors) == 1 and ors[0] and opp_lgs[0].strip():
                 row["opp_key"] = season_key(opp_lgs[0], ors[0])
             out.setdefault((int(r.Year), season_key(r.LeagueName, r.RosterID)), []).append(row)
     for v in out.values():
         v.sort(key=lambda g: g["w"])
     return out
+
+
+def group_pairs(pf, opponents):
+    """One meeting per scored NIT opponent. Group advancement does not decide a pair's result."""
+    if pf is None:
+        return []
+    return [{"key": key, "pa": pa, "res": "W" if pf > pa else "L" if pf < pa else "T"}
+            for key, pa in opponents if pa is not None]
 
 
 def post_label(event, rnd, bowl, conference, group):
@@ -385,7 +406,7 @@ def post_label(event, rnd, bowl, conference, group):
     if event == "NIT":
         return f"NIT {rnd}".strip() + (f" · {group}" if group else "")
     if event == "Playoff":
-        return f"Playoff · {rnd}".strip(" ·") if rnd else "Playoff"
+        return " · ".join(x for x in ("Playoff", rnd, bowl) if x)
     return " ".join(x for x in (event, rnd) if x)
 
 
@@ -662,19 +683,27 @@ def all_play(m):
 
 
 def head_to_head(seasons, names_by_key):
-    """All-time record vs every team this roster has played (regular season + postseason), most games first."""
+    """Records and meeting references into seasons[].games, including scored NIT pairs."""
     h = {}
-    for s in seasons:
-        for g in s["games"]:
-            k = g.get("opp_key")
-            if not k or not g.get("res") or "place" in g:
-                continue
-            d = h.setdefault(k, {"key": k, "w": 0, "l": 0, "t": 0, "pf": 0.0, "pa": 0.0, "last": s["year"], "post": 0})
-            d[{"W": "w", "L": "l", "T": "t"}[g["res"]]] += 1
-            d["pf"] += num(g.get("pf"))
-            d["pa"] += num(g.get("pa"))
-            d["last"] = max(d["last"], s["year"])
-            d["post"] += g["kind"] == "post"
+    for si, s in enumerate(seasons):
+        for gi, g in enumerate(s["games"]):
+            if g.get("opp_key"):
+                sides = [(None, g["opp_key"], g.get("res"), g.get("pa"))]
+            else:
+                sides = [(pi, p["key"], p["res"], p["pa"]) for pi, p in enumerate(g.get("pairs", []))]
+            for pi, key, res, pa in sides:
+                if res not in ("W", "L", "T") or pa is None or g.get("pf") is None:
+                    continue
+                d = h.setdefault(key, {"key": key, "w": 0, "l": 0, "t": 0, "pf": 0.0, "pa": 0.0,
+                                       "last": s["year"], "post": 0, "nit": 0, "meetings": []})
+                d[res.lower()] += 1
+                d["pf"] += g["pf"]
+                d["pa"] += pa
+                d["last"] = max(d["last"], s["year"])
+                d["post"] += g["kind"] == "post"
+                d["nit"] += g.get("event") == "NIT"
+                ref = [si, gi] if pi is None else [si, gi, pi]
+                d["meetings"].append(ref)
     out = []
     for d in h.values():
         d["pf"], d["pa"] = round(d["pf"], 2), round(d["pa"], 2)
@@ -682,6 +711,63 @@ def head_to_head(seasons, names_by_key):
         out.append(d)
     out.sort(key=lambda d: (-(d["w"] + d["l"] + d["t"]), -d["last"], d["name"]))
     return out
+
+
+def game_manager(name, owner_id=None):
+    name = str(name or "").strip()
+    return "Orphan" if owner_id == "" or name.lower() in ("", "orphan", "vacant", "unassigned") else name
+
+
+def scoreboard_games(year):
+    """Frozen active-season pairings that the scoreboard can open."""
+    root = Path("data/scoreboard")
+    if not (root / "index.json").exists():
+        return {}
+    index = json.loads((root / "index.json").read_text(encoding="utf-8"))
+    if index["season"] != year:
+        return {}
+    out = {}
+    for week in index["weeks"]:
+        path = root / str(year) / f"week-{week:02d}.json"
+        if not path.exists():
+            continue
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if "games" in data:
+            out[week] = {g["id"] for g in data["games"]}
+        elif "pairs" in data:
+            out[week] = {(str(g["LeagueID"]), frozenset(map(rid, g["rosters"]))) for g in data["pairs"]}
+        else:
+            out[week] = {(str(g["LeagueID"]), frozenset((rid(g["RosterID"]), rid(g["OpponentRosterID"]))))
+                         for g in data["odds"]}
+    return out
+
+
+def history_game(g, year, key, lid, roster, managers, standings, available):
+    """Attach time-of-game managers and a link when the active scoreboard has this matchup."""
+    g = dict(g)
+
+    def manager(k):
+        return managers.get((year, g["w"], k), standings.get((year, k), "Orphan"))
+
+    if g.get("res") and (g.get("opp_key") or g.get("pairs")):
+        g["manager"] = manager(key)
+        if g.get("opp_key"):
+            g["opp_manager"] = manager(g["opp_key"])
+        if g.get("pairs"):
+            g["pairs"] = [dict(p, manager=manager(p["key"])) for p in g["pairs"]]
+    week_games = available.get(g["w"], set())
+    query = {"season": year, "week": g["w"]}
+    if g.get("id") in week_games:
+        query["post"] = g["id"]
+    elif g.get("opp_key") and g["opp_key"].split("|")[0] == key.split("|")[0]:
+        opponent = g["opp_key"].split("|")[1]
+        if (lid, frozenset((roster, opponent))) not in week_games:
+            return g
+        query.update(league=lid, roster=roster)
+    else:
+        return g
+    g["link"] = "scoreboard.html?" + urlencode(query)
+    return g
 
 
 def manager_history(seasons):
@@ -878,10 +964,14 @@ def build(out_dir=OUT_DIR, page=PAGE):
     cur_lid = {name: lid for lid, (y, name) in lids.items() if y == cur}
 
     names = player_names()
-    m = matchup_rows()
+    all_matchups = matchup_rows()
+    managers = {(r.Y, r.W, r.Key): game_manager(r.OwnerName, r.OwnerID) for r in all_matchups.itertuples()}
+    m = all_matchups[all_matchups["IsRegularSeason"].astype(str) == "True"]
     records = season_records(m, std_from)
     divs = standings_rows()
     places = division_places(records, divs)
+    season_managers = {k: game_manager(d["manager"], d["owner_id"]) for k, d in divs.items()}
+    board_games = scoreboard_games(cur)
     keys_by_year = {}
     for (y, key) in set(records) | set(divs):
         keys_by_year.setdefault(y, set()).add(key)
@@ -889,6 +979,9 @@ def build(out_dir=OUT_DIR, page=PAGE):
     for r in m.sort_values(["Y", "W"]).itertuples():
         weeks.setdefault((r.Y, r.Key), []).append(week_game(r, r.Y, std_from, names))
     post = postseason_games(sorted(keys_by_year), short)
+    for r in read(POSTSEASON_SEASON).itertuples():
+        if r.Week and r.OwnerName:
+            managers[(int(r.Year), int(r.Week), season_key(r.LeagueName, r.RosterID))] = game_manager(r.OwnerName)
     for (y, key) in post:
         keys_by_year.setdefault(y, set()).add(key)
     trophy_rows = trophies(lids)
@@ -949,7 +1042,8 @@ def build(out_dir=OUT_DIR, page=PAGE):
             rec = records.get((y, key))
             sd = divs.get((y, key), {})
             pl = places.get((y, key))
-            games = weeks.get((y, key), []) + post.get((y, key), [])
+            games = [history_game(g, y, key, lid, r, managers, season_managers, board_games if y == cur else {})
+                     for g in weeks.get((y, key), []) + post.get((y, key), [])]
             if rec is not None:
                 rec = dict(rec)
                 if (y, key) in maxpf:
@@ -1132,6 +1226,13 @@ CSS = """
 .tm-tbl-plain td{padding:5px 4px;border-bottom:1px solid var(--line);white-space:normal}
 .tm-tbl-plain .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tm-tbl-plain small{color:var(--mute)}
+.tm-history-back{margin:0 0 10px}
+.tm-history-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:0 0 12px}
+.tm-history-summary div{padding:8px;border:1px solid var(--line);border-radius:6px}
+.tm-history-summary dt{font-size:11px;font-weight:600}
+.tm-history-summary dd{margin:2px 0 0;font-weight:700;font-variant-numeric:tabular-nums}
+.tm-meetings td a{white-space:nowrap}
+.tm-meetings tbody th{font-size:inherit;font-weight:600;color:inherit}
 .tm-sub{margin:16px 0 6px;font-size:15px}
 .tm-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:12px;margin-bottom:8px}
 .tm-chart{margin:0 0 10px;position:relative;max-width:680px}
@@ -1252,7 +1353,7 @@ def write_page(path=PAGE):
 <section id="tm-picker" hidden><h2>Pick a team</h2><div class="tm-pick" id="tm-pick"></div></section>
 </div>
 <script id="tm-trophy-points" type="application/json">{json.dumps(TR.trophy_display_points())}</script>
-<script src="assets/trophy.js"></script><script src="assets/team-link.js"></script><script src="assets/team.js"></script>
+<script src="assets/trophy.js"></script><script src="assets/team-link.js"></script><script src="assets/matchup-history.js"></script><script src="assets/team.js"></script>
 """
     out = page_head(f"Team · {lcfg.brand()}", css) + body + "</body></html>\n"
     Path(path).parent.mkdir(parents=True, exist_ok=True)

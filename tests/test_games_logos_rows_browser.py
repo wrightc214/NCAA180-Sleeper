@@ -260,6 +260,32 @@ class GamesLogosRowsBrowserTests(unittest.TestCase):
         version = hashlib.sha256(script).hexdigest()[:12]
         self.assertIn(f'src="assets/scoreboard.js?v={version}"', (ROOT / 'reports/scoreboard.html').read_text())
 
+    def test_pair_series_exports_and_nit_group_has_no_series(self):
+        page, errors = self.open(GAME, width=390, events=MIXED)
+        line = page.locator('.series-line')
+        line.wait_for(state='visible')
+        self.assertIn('entering this game', line.inner_text())
+        self.assertIn('last met', line.inner_text())
+        link = line.get_by_role('link', name=re.compile('All-time history vs '))
+        self.assertRegex(link.get_attribute('href'), r'team\.html\?league=.+&roster=.+&vs=.+#tm-h2h$')
+        page.evaluate("""() => { const save = NCAASnap.save; NCAASnap.save = options => {
+          const doc = new DOMParser().parseFromString(options.html, 'text/html');
+          window.exportedSeries = doc.querySelector('.series-line')?.textContent;
+          return save(options);
+        }; }""")
+        with page.expect_download(timeout=30000) as dl:
+            page.click('#save-img')
+        self.assertEqual(Path(dl.value.path()).read_bytes()[:8], b'\x89PNG\r\n\x1a\n')
+        self.assertEqual(page.evaluate('window.exportedSeries'), line.text_content())
+        self.assertEqual(errors, [])
+        page.close()
+
+        page, errors = self.open('scoreboard.html?week=13&post=2026-NIT-GS1-A', width=390, events=MIXED)
+        self.assertEqual(page.locator('.gr').count(), 4)
+        self.assertEqual(page.locator('.series-line').count(), 0)
+        self.assertEqual(errors, [])
+        page.close()
+
     def test_save_image_renders_mirrored_cards(self):
         from PIL import Image, ImageChops
 
