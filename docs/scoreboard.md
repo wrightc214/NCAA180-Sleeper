@@ -70,7 +70,16 @@ Zero/bye/out entries collapse. The validation banner asks users to ping @Wrightc
 Score column (task 5.45): the pregame view shows projections ("projected points"). Once the
 matchup is live or final, a player who hasn't played, is on a bye, or is out with no points
 shows a muted "—" (his projection stays on the "proj" line); live and final players show
-2-decimal scores. Rows are capped at 760px on desktop with alternate shading (`--row-alt`).
+2-decimal scores. Rows are capped at 760px on desktop.
+
+Player cards (task 5.45.1, mirrors Sleeper's Match tab): each slot is two side cards with the
+position pill between. Card: name + injury tag | score; POS · TEAM | projection (live projection
+while he plays, tinted --good/--bad vs his pregame projection); game line ("Q4 08:09 · 26–23 @ NYG",
+"Final · …", "Sun 4:25 PM @ MIN", "Bye") from the ESPN feed. Live dot is grey. Injury tags
+(Q yellow, D orange, O/IR/PUP/SUS --bad) come from players.json `status`: shown before and during his
+game, hidden once it's final and for past weeks. Statuses refresh only before each game window
+(scoreboard-players.yml; Sleeper asks for one /players/nfl fetch a day), so in-game injuries aren't
+reflected; Sunday's 11:30 ET refresh does pick up the 1 pm inactives.
 Overview team icons sit on a white tile and always use the regular logo file (task 5.44).
 
 ## Limits and release

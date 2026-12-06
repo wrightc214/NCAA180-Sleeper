@@ -1,4 +1,4 @@
-"""Games page browser checks for tasks 5.44 (logo on the white tile) and 5.45 (Starters/Bench scanning).
+"""Games page browser checks for tasks 5.44 (logo on the white tile) and 5.45 / 5.45.1 (Sleeper-style player cards).
 Network-free (Sleeper / ESPN mocked, same fixture as test_scoreboard_browser.py).
 RUN_SCOREBOARD_BROWSER_TESTS=1 python3 -m pytest -q tests/test_games_logos_rows_browser.py
 """
@@ -24,13 +24,33 @@ def ev(i, state, teams, period=3):
             'competitions': [{'competitors': [{'team': {'abbreviation': t}} for t in teams]}]}
 
 
-# One live matchup with every phase: Purdy (SF) live, Tuten (JAX) final, Egbuka (TB) not started, Zvada (NYG) bye.
-MIXED = [ev('a', 'in', ['SF', 'GB', 'LV', 'ATL']), ev('b', 'post', ['JAX', 'BUF', 'PIT', 'ARI'], 4),
-         ev('c', 'pre', ['TB', 'CHI', 'DAL', 'NO', 'HOU', 'DEN'])]
-# Score cell of the first starter whose info line contains `needle` (e.g. "QB · SF", "NYG Bye", "JAX Final").
-SCORE_OF = """n=>{const c=[...document.querySelectorAll('.board .pc')].find(c=>c.querySelector('small')?.textContent.includes(n));if(!c)return null;
-  const s=c.classList.contains('r')?c.previousElementSibling:c.nextElementSibling;
-  return {title:c.title,text:s.querySelector('[aria-hidden]')?.textContent??s.textContent,muted:s.classList.contains('nd'),color:getComputedStyle(s).color};}"""
+def g(state, away, home, ascore=None, hscore=None, period=3, clock='8:09', date='2026-10-18T17:00:00Z'):
+    """One ESPN game, two competitors (scores only once it has started)."""
+    sc = state != 'pre'
+    side = lambda ha, t, x: {'homeAway': ha, 'team': {'abbreviation': t}, **({'score': str(x)} if sc else {})}  # noqa: E731
+    return {'id': f'{away}@{home}', 'date': date,
+            'status': {'period': period if sc else 0, 'displayClock': clock if state == 'in' else '0:00',
+                       'type': {'state': state, 'completed': state == 'post'}},
+            'competitions': [{'competitors': [side('away', away, ascore), side('home', home, hscore)]}]}
+
+
+# One live matchup with every phase. Live: GB@SF (Q4 8:09, 23-26), ATL@LV (Q3). Final: JAX@BUF 20-27, PIT@ARI.
+# Not started: TB@CHI Sun 4:25 PM ET, DAL@NO, HOU@DEN. NYG (Zvada) and every unlisted team: bye.
+# Injuries (mocked below): Purdy Q (live), Egbuka D (pre), Loveland O (pre), Tuten Q (final -> hidden).
+MIXED = [g('in', 'GB', 'SF', 23, 26, 4, '8:09'), g('in', 'ATL', 'LV', 17, 9, 3, '11:28'),
+         g('post', 'JAX', 'BUF', 20, 27, 4), g('post', 'PIT', 'ARI', 24, 21, 4),
+         g('pre', 'TB', 'CHI', date='2026-10-18T20:25:00Z'), g('pre', 'DAL', 'NO'), g('pre', 'HOU', 'DEN', date='2026-10-18T20:05:00Z')]
+PRE = [g('pre', e['competitions'][0]['competitors'][0]['team']['abbreviation'],
+         e['competitions'][0]['competitors'][1]['team']['abbreviation']) for e in MIXED]
+# Statuses the test depends on are all set here: the real players.json is refreshed on game days.
+INJ = {'8183': 'Questionable', '12490': 'Questionable', '12514': 'Doubtful', '12517': 'Out', '12527': 'Active', '9509': 'Active',
+       '11604': 'Active', '7588': 'Active'}
+CARD = """n=>{const c=document.querySelector(`.board .card[title="${n}"]`);if(!c)return null;const q=x=>c.querySelector(x);
+  const inj=q('.inj');return {score:q('.ps [aria-hidden]')?.textContent??q('.ps').textContent,muted:q('.ps').classList.contains('nd'),
+  proj:q('.pj').textContent,projStyle:q('.pj').getAttribute('style')||'',pos:q('.cp').textContent,game:q('.cg').textContent,
+  inj:inj?{letter:inj.querySelector('[aria-hidden]').textContent,title:inj.title,sr:inj.querySelector('.vh').textContent,color:getComputedStyle(inj).color}:null,
+  dot:q('.cg .gdot')?getComputedStyle(q('.cg .gdot')).backgroundColor:null,mute:getComputedStyle(q('.cp')).color,
+  right:c.classList.contains('r')};}"""
 
 
 @unittest.skipUnless(os.environ.get('RUN_SCOREBOARD_BROWSER_TESTS') == '1', 'opt-in browser checks')
@@ -57,7 +77,7 @@ class GamesLogosRowsBrowserTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.browser.close(); cls.pw.stop(); cls.server.shutdown(); cls.server.server_close()
 
-    def open(self, url, width=1440, phase='in', events=None, scheme='light'):
+    def open(self, url, width=1440, phase='in', events=None, scheme='light', current=True):
         page = self.browser.new_page(viewport={'width': width, 'height': 1000}, service_workers='block', color_scheme=scheme)
         page.add_init_script("try{sessionStorage.setItem('ncaa180.push.snooze','1');localStorage.setItem('sb-bench-open','1')}catch(e){}")
         errors = []; page.on('pageerror', lambda e: errors.append(str(e)))
@@ -78,6 +98,12 @@ class GamesLogosRowsBrowserTests(unittest.TestCase):
             w = int(parse_qs(urlparse(route.request.url).query).get('week', ['6'])[0])
             e = events if events is not None else [ev('all', phase, self.all_teams, 4)]
             route.fulfill(content_type='application/json', body=json.dumps({'season': {'year': 2026}, 'week': {'number': w}, 'events': e}))
+        if current:  # week 6 as the current week, so player statuses show (past weeks blank them)
+            idx = copy.deepcopy(self.index); idx['week'] = 6
+            meta = json.loads((ROOT / 'data/scoreboard/2026/players.json').read_text())
+            for k, v in INJ.items(): meta[k] = {**meta[k], 'status': v}
+            page.route('**/data/scoreboard/index.json', lambda r: r.fulfill(content_type='application/json', body=json.dumps(idx)))
+            page.route('**/data/scoreboard/2026/players.json', lambda r: r.fulfill(content_type='application/json', body=json.dumps(meta)))
         page.route('https://api.sleeper.app/**', api)
         page.route('https://site.api.espn.com/**', espn)
         page.route('https://fonts.googleapis.com/**', lambda r: r.abort())
@@ -124,50 +150,99 @@ class GamesLogosRowsBrowserTests(unittest.TestCase):
         self.assertEqual(errors, [])
         page.close()
 
-    # ---- 5.45: Starters / Bench scanning -----------------------------------------------------------------
-    def test_545_live_matchup_scores_dash_width_and_shading(self):
+    # ---- 5.45 / 5.45.1: Sleeper-style player cards ------------------------------------------------------------
+    def test_5451_live_matchup_cards(self):
         for width in (1440, 390):
             for scheme in ('light', 'dark'):
                 with self.subTest(width=width, scheme=scheme):
                     page, errors = self.open(GAME, width=width, events=MIXED, scheme=scheme)
                     self.assertNotIn('projected points', page.locator('.board h2').first.inner_text().lower())
-                    s = lambda n: page.evaluate(SCORE_OF, n)  # noqa: E731
-                    pre, bye, live, fin = s('WR · TB'), s('NYG Bye'), s('QB · SF'), s('JAX Final')
-                    self.assertTrue(all((pre, bye, live, fin)), (pre, bye, live, fin))
-                    for p, who in ((pre, 'pre'), (bye, 'bye')):
-                        self.assertEqual(p['text'], '—', who); self.assertTrue(p['muted'], who)
-                    for p, who in ((live, 'live'), (fin, 'final')):
-                        self.assertRegex(p['text'], r'^\d+\.\d\d$', who); self.assertFalse(p['muted'], who)
-                    # unplayed players keep their projection on the proj line
-                    self.assertIn('proj ', page.locator(f'.board .pc[title="{pre["title"]}"] small').last.inner_text())
-                    # alternate shading, restarting per block
-                    bgs = page.evaluate("[...document.querySelector('.board .prs').children].map(r=>getComputedStyle(r).backgroundColor)")
-                    self.assertGreater(len(bgs), 3)
-                    self.assertNotEqual(bgs[0], bgs[1]); self.assertEqual(bgs[0], bgs[2]); self.assertEqual(bgs[1], bgs[3])
-                    self.assertEqual(page.evaluate("getComputedStyle(document.querySelector('.bench-d .prs>.pr')).backgroundColor"), bgs[0])
-                    w = page.evaluate("document.querySelector('.board-in').getBoundingClientRect().width")
+                    # structure: every slot row = card | pill | card
+                    shape = page.evaluate("[...document.querySelectorAll('.board-in>.prs>.pr')].map(r=>[...r.children].map(c=>c.classList.contains('card')?'card':c.classList.contains('sb')?'pill':'?').join(' '))")
+                    self.assertTrue(shape); self.assertEqual(set(shape), {'card pill card'})
+                    c = lambda n: page.evaluate(CARD, n)  # noqa: E731
+                    purdy, love, jeanty, robinson = c('Brock Purdy'), c('Jordan Love'), c('Ashton Jeanty'), c('Bijan Robinson')
+                    tuten, egbuka, zvada, loveland = c('Bhayshul Tuten'), c('Emeka Egbuka'), c('Dominic Zvada'), c('Colston Loveland')
+                    self.assertTrue(all((purdy, love, jeanty, robinson, tuten, egbuka, zvada, loveland)))
+                    # score position: "—" for pre and bye, 2-decimal for live and final
+                    for p, who in ((egbuka, 'pre'), (zvada, 'bye'), (loveland, 'pre, out')):
+                        self.assertEqual(p['score'], '—', who); self.assertTrue(p['muted'], who)
+                        self.assertRegex(p['proj'], r'^projection \d+\.\d$', who)  # projection under the score
+                    for p, who in ((purdy, 'live'), (tuten, 'final')):
+                        self.assertRegex(p['score'], r'^\d+\.\d\d$', who); self.assertFalse(p['muted'], who)
+                    # game line, each state
+                    self.assertEqual(purdy['game'], 'Q4 08:09 · 26–23 vs GB')
+                    self.assertEqual(love['game'], 'Q4 08:09 · 23–26 @ SF')
+                    self.assertEqual(tuten['game'], 'Final · 20–27 @ BUF')
+                    self.assertEqual(egbuka['game'], 'Sun 4:25 PM @ CHI')
+                    self.assertEqual(zvada['game'], 'Bye')
+                    self.assertEqual(purdy['pos'], 'QB · SF')
+                    # grey live dot (the muted text colour), not red; none outside live games
+                    self.assertEqual(purdy['dot'], purdy['mute']); self.assertIsNone(tuten['dot']); self.assertIsNone(egbuka['dot'])
+                    # injury tags: letter + full word (title and screen-reader text); hidden once his game is final
+                    for p, letter, word in ((purdy, 'Q', 'Questionable'), (egbuka, 'D', 'Doubtful'), (loveland, 'O', 'Out')):
+                        self.assertEqual((p['inj']['letter'], p['inj']['title'], p['inj']['sr']), (letter, word, word))
+                    self.assertIsNone(tuten['inj'])  # Questionable, game final
+                    self.assertIsNone(jeanty['inj'])
+                    self.assertEqual(len({purdy['inj']['color'], egbuka['inj']['color'], loveland['inj']['color']}), 3)
+                    bad = page.evaluate("(()=>{const x=document.createElement('span');x.style.color='var(--bad)';document.querySelector('.board').append(x);const c=getComputedStyle(x).color;x.remove();return c})()")
+                    self.assertEqual(loveland['inj']['color'], bad)  # Out = --bad
+                    # live projection under the score, tinted by tracking vs pregame projection
+                    self.assertRegex(jeanty['proj'], r'^live projection \d+\.\d$')
+                    self.assertIn('var(--good)', jeanty['projStyle']); self.assertIn('var(--bad)', robinson['projStyle'])
+                    # right side mirrored
+                    self.assertFalse(purdy['right']); self.assertTrue(love['right'])
+                    # no red per-player live tag any more
+                    self.assertEqual(page.locator('.board .lv').count(), 0)
                     if width == 1440:
-                        self.assertLessEqual(w, 760)
-                        rows = page.evaluate("[...document.querySelectorAll('.board .pr')].filter(r=>r.offsetParent).map(r=>r.getBoundingClientRect().width)")
-                        self.assertTrue(rows and max(rows) <= 772, max(rows))  # 760 + the 6px shading bleed each side
+                        self.assertLessEqual(page.evaluate("document.querySelector('.board-in').getBoundingClientRect().width"), 760)
+                    else:  # both cards side by side, nothing overflows the card
+                        tops = page.evaluate("[...document.querySelectorAll('.board-in>.prs>.pr')].map(r=>[...r.querySelectorAll('.card')].map(c=>Math.round(c.getBoundingClientRect().top)))")
+                        self.assertTrue(all(len(t) == 2 and t[0] == t[1] for t in tops), tops)
+                        over = page.evaluate("[...document.querySelectorAll('.board .card')].filter(c=>c.scrollWidth>c.clientWidth+1).length")
+                        self.assertEqual(over, 0)
                     self.assertFalse(page.evaluate('document.documentElement.scrollWidth > innerWidth'))
                     self.assertEqual(errors, [])
                     page.close()
 
+    def test_5451_bench_uses_cards(self):
+        page, errors = self.open(GAME, width=390, events=MIXED)
+        n = page.evaluate("document.querySelectorAll('details.bench-d .prs>.pr').length")
+        self.assertGreater(n, 0)
+        self.assertEqual(page.evaluate("[...document.querySelectorAll('details.bench-d .prs>.pr')].filter(r=>r.querySelectorAll('.card').length!==2).length"), 0)
+        self.assertEqual(errors, [])
+        page.close()
+
+    def test_5451_long_names_fit_at_390(self):
+        # Longest current names (players.json) on the phone: shortened as today (initial + last name), ellipsis inside the card
+        page, errors = self.open(GAME, width=390, events=MIXED)
+        meta = json.loads((ROOT / 'data/scoreboard/2026/players.json').read_text())
+        longest = sorted((v['name'] for v in meta.values() if v.get('team') and v['position'] in ('QB', 'RB', 'WR', 'TE', 'K')), key=len)[-1]
+        page.evaluate("n=>{document.querySelectorAll('.board .card .cn b').forEach(b=>b.textContent=n.replace(/^(\\S)\\S+\\s/,'$1. '))}", longest)
+        self.assertFalse(page.evaluate('document.documentElement.scrollWidth > innerWidth'))
+        self.assertEqual(page.evaluate("[...document.querySelectorAll('.board .card')].filter(c=>c.scrollWidth>c.clientWidth+1).length"), 0)
+        self.assertEqual(errors, [])
+        page.close()
+
+    def test_5451_past_week_hides_injury_tags(self):
+        page, errors = self.open(GAME, events=MIXED, current=False)  # week 6 < current week: statuses are blanked
+        self.assertEqual(page.locator('.board .inj').count(), 0)
+        self.assertEqual(errors, [])
+        page.close()
+
     def test_545_pregame_view_keeps_projections(self):
-        page, errors = self.open(GAME, phase='pre')
+        page, errors = self.open(GAME, phase='pre', events=PRE)
         self.assertIn('projected points', page.locator('.board h2').first.inner_text().lower())
-        txt = page.evaluate("[...document.querySelectorAll('.board>.board-in>.prs .ps')].map(s=>s.textContent)")
+        txt = page.evaluate("[...document.querySelectorAll('.board>.board-in>.prs .card .ps')].map(s=>s.textContent)")
         self.assertTrue(txt)
         self.assertEqual(page.locator('.board .ps.nd').count(), 0)
         self.assertTrue(any(re.fullmatch(r'\d+\.\d', t) for t in txt), txt)  # projections, 1 decimal
+        self.assertIn('Sun ', page.locator('.board .card .cg').first.inner_text())
         self.assertEqual(errors, [])
         page.close()
 
     def test_545_save_image_has_new_look(self):
         page, errors = self.open(GAME, width=1440, events=MIXED)
-        html = page.evaluate("(()=>{const c=document.getElementById('board').cloneNode(true);return c.outerHTML})()")
-        self.assertIn('class="prs"', html); self.assertIn('ps nd', html)
         with page.expect_download(timeout=30000) as dl:
             page.click('#save-img')
         with open(dl.value.path(), 'rb') as fh:

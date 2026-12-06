@@ -1,9 +1,10 @@
-"""Task 5.45: every text colour in the Starters/Bench rows keeps >= 4.5:1 on both row shades (panel and
---row-alt), light and dark, for each owner palette (standard / rg / by / none).
+"""Tasks 5.45 / 5.45.1: every text colour on the Starters/Bench player cards keeps >= 4.5:1 on the card background
+(--card), light and dark, for each owner palette (standard / rg / by / none).
 
-Row text: --ink (names, scores), --mute (position line, proj line, the unplayed "—"), and the final-score
-over/under colour, color-mix(in srgb, var(--good|--bad) k%, var(--ink)) with k from 35 to 100 (scoreboard.js
-cell()). Position chips (.sb) and the LIVE tag (.lv) carry their own backgrounds and aren't affected.
+Card text: --ink (name, score), --mute (POS · TEAM, projection, game line, the unplayed "—", the grey live dot),
+the injury tags (--inj-q Questionable, --inj-d Doubtful, --bad Out / IR / PUP / SUS), and the over/under colour on
+final scores and live projections, color-mix(in srgb, var(--good|--bad) k%, var(--ink)) with k from 35 to 100
+(scoreboard.js tint()). Position pills (.sb) carry their own backgrounds and aren't affected.
 """
 import json
 import re
@@ -15,6 +16,7 @@ THEMES = {  # templates/weekly_report.html (built into every page head)
     "light": {"panel": "#ffffff", "ink": "#14213a", "mute": "#5d6a80"},
     "dark": {"panel": "#16213a", "ink": "#e8edf6", "mute": "#9aa7bd"},
 }
+CSS = (ROOT / "reports/assets/scoreboard.css").read_text(encoding="utf-8")
 
 
 def rgb(h):
@@ -38,38 +40,61 @@ def ratio(a, b):
     return (la + 0.05) / (lb + 0.05)
 
 
-class RowContrast(unittest.TestCase):
+def board_vars():
+    """{'light': {...}, 'dark': {...}} of the #board custom properties (light rule, then the dark overrides)."""
+    rules = re.findall(r"(?:^|\})\s*([^{}]*#board)\{(--card:[^}]*)\}", CSS)
+    self_ = {}
+    for sel, body in rules:
+        theme = "dark" if 'data-theme="dark"' in sel else "light"
+        if 'not([data-theme="light"])' in sel:
+            continue  # same values as :root[data-theme="dark"] (checked below)
+        self_[theme] = dict(re.findall(r"--([\w-]+):([^;]+)", body))
+    return self_
+
+
+class CardContrast(unittest.TestCase):
     def test_theme_values_match_the_page(self):
         page = (ROOT / "reports/scoreboard.html").read_text(encoding="utf-8")
         for t in THEMES.values():
             for k, v in t.items():
                 self.assertIn(f"--{k}:{v}", page, (k, v))
 
-    def test_all_row_text_on_both_shades(self):
-        css = (ROOT / "reports/assets/scoreboard.css").read_text(encoding="utf-8")
-        m = re.search(r"--row-alt:color-mix\(in srgb,var\(--panel\),var\(--ink\) (\d+(?:\.\d+)?)%\)", css)
-        self.assertTrue(m, "--row-alt must be mixed from --panel and --ink")
-        alt_pct = float(m.group(1)) / 100
-        self.assertRegex(css, r"\.prs>\.pr:nth-child\(even\)\{background:var\(--row-alt\)\}")
+    def test_dark_overrides_agree(self):
+        m = re.findall(r'#board\{(--card:[^}]*)\}', CSS)
+        self.assertEqual(len(m), 3, m)  # light, prefers-dark, data-theme=dark
+        self.assertEqual(m[1], m[2])
+
+    def test_all_card_text_on_card_background(self):
+        v = board_vars()
+        self.assertEqual(set(v), {"light", "dark"})
         pal = json.loads((ROOT / "config/accessibility.json").read_text(encoding="utf-8"))["palettes"]
         low = []
         for theme, t in THEMES.items():
+            m = re.fullmatch(r"color-mix\(in srgb,var\(--panel\),var\(--ink\) (\d+(?:\.\d+)?)%\)", v[theme]["card"])
+            self.assertTrue(m, (theme, v[theme]["card"]))
             panel, ink = rgb(t["panel"]), rgb(t["ink"])
-            shades = {"panel": panel, "row-alt": mix(ink, panel, alt_pct)}
-            self.assertGreater(ratio(shades["panel"], shades["row-alt"]), 1.03, f"{theme}: shading too faint to see")
+            card = mix(ink, panel, float(m.group(1)) / 100)
+            self.assertGreater(ratio(panel, card), 1.08, f"{theme}: card too faint to see on the board")
             for name, p in pal.items():
                 if name.startswith("_"):
                     continue
-                colours = {"ink": ink, "mute": rgb(t["mute"])}
+                colours = {"ink": ink, "mute": rgb(t["mute"]), "inj-q": rgb(v[theme]["inj-q"]),
+                           "inj-d": rgb(v[theme]["inj-d"]), "inj-o (--bad)": rgb(p[theme]["negative"])}
                 for side in ("positive", "negative"):
                     for k in range(35, 101, 5):
                         colours[f"{side} {k}%"] = mix(rgb(p[theme][side]), ink, k / 100)
-                for sname, bg in shades.items():
-                    for cname, c in colours.items():
-                        r = ratio(c, bg)
-                        if r < 4.5:
-                            low.append(f"{theme}/{name}: {cname} on {sname} = {r:.2f}")
+                for cname, c in colours.items():
+                    r = ratio(c, card)
+                    if r < 4.5:
+                        low.append(f"{theme}/{name}: {cname} on card = {r:.2f}")
         self.assertEqual(low, [])
+
+    def test_injury_steps_are_distinct(self):
+        # yellow -> orange -> red: Q and D tags are told apart by letter, but shouldn't look the same either
+        v = board_vars()
+        for theme in v:
+            q, d = rgb(v[theme]["inj-q"]), rgb(v[theme]["inj-d"])
+            self.assertGreater(sum(abs(a - b) for a, b in zip(q, d)), 60, theme)
 
 
 if __name__ == "__main__":

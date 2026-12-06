@@ -48,7 +48,7 @@ ALLOW = [
     # -- Status badges: LIVE / FINAL / upcoming and the Games lead/underdog tag. To be redesigned
     #    separately (5.12.2 "leave alone"); don't restyle them here.
     ("reports/assets/scoreboard-overview.css", r"(\.wk-live|\.wk-live b:first-child|\.match-status\.is-live)\{[^{}]*$", "LIVE status (overview)"),
-    ("reports/assets/scoreboard.css", r"\.(pill|lv)\{[^{}]*$", "LIVE / FINAL pill and per-player live tag"),
+    ("reports/assets/scoreboard.css", r"\.pill\{[^{}]*$", "LIVE / FINAL pill (per-player red live tag dropped in 5.45.1)"),
     ("reports/assets/snapshot.js", r"\.snap-lab\.live b\{[^{}]*$", "saved-image LIVE label"),
     ("scripts/bracket.py", r"\.bk-live\{[^{}]*$", "bracket LIVE badge"),
 

@@ -65,9 +65,12 @@
         label:type.shortDetail||type.detail||'',completed:!!type.completed};
       if(type.state==='post' && !type.completed) game.state='unknown';
       if(type.state==='in' && !/^\d+:\d\d$/.test(game.clock)) throw new Error('Live game clock is missing; keeping the last good display.');
-      for(const comp of ev.competitions||[]) for(const side of comp.competitors||[]) {
-        const aliases={WSH:'WAS',LA:'LAR',JAC:'JAX'};const ab=side.team?.abbreviation;map[aliases[ab]||ab]=game;
-      }
+      // Per team (task 5.45.1): opponent, both scores and home/away for the player game line.
+      const aliases={WSH:'WAS',LA:'LAR',JAC:'JAX'},abbr=x=>{const ab=x?.team?.abbreviation;return aliases[ab]||ab;};
+      for(const comp of ev.competitions||[]) {const cs=comp.competitors||[];for(const side of cs) {
+        const opp=cs.length===2?cs.find(x=>x!==side):null;
+        map[abbr(side)]={...game,opp:opp?abbr(opp)||'':'',home:side.homeAway==='home',score:side.score??'',oppScore:opp?.score??''};
+      }}
     }
     return map;
   }
@@ -88,23 +91,42 @@
     return (d==='Sun'&&h>=19)||(d==='Mon'&&h>=17);
   }
   function clockLabel(g) {return `${g.period>4?'OT':`Q${g.period}`} ${g.clock}`;}
-  // Score column (task 5.45, CW 2026-12-06): once the matchup is live or final (dash=true), a player who hasn't
-  // played (pre), has no game (bye) or is out with no points shows a muted "—"; his projection stays on the
-  // "proj" line. The pregame view (dash=false) keeps projections in the score column ("projected points").
+  // Player cards (task 5.45.1, CW 2026-12-06; mirrors Sleeper's Match tab): each slot row is two side cards with the
+  // position pill between. Card: name + injury tag | score / POS · TEAM | projection / game line (muted).
+  // Score position (task 5.45): once the matchup is live or final (dash=true), a player who hasn't played (pre), has
+  // no game (bye) or is out with no points shows a muted "—"; his projection is under it. The pregame view
+  // (dash=false, "projected points") keeps the projection in the score position.
   const unplayed=p=>p.phase==='pre'||p.phase==='bye'||(p.phase==='out'&&!p.actual);
-  function cell(p,right=false,color=true,dash=false) {
-    if(!p) return '<div class="pc"></div><div class="ps"></div>';
-    const isLive=p.phase==='in',pre=p.phase==='pre';
-    const tag=isLive?`<span class="lv"><i class="dot"></i>${p.game.period>4?'OT':`Q${p.game.period}`}<span class="clk"> ${escape(p.game.clock)}</span></span>`:escape(({post:'Final',pre:'',bye:'Bye',out:p.status||'Out',unknown:'No game data'})[p.phase]);
-    const name=p.position==='DEF'?`${p.team||p.id} DEF`:p.name.replace(/^(\S)\S+\s/,'$1. ');
-    const diff=p.actual-p.baseline,k=Math.min(1,Math.abs(diff)/(cfg.position_sd[p.position]||7));
-    const style=color&&p.phase==='post'&&Math.abs(diff)>2?` style="color:color-mix(in srgb,${diff>0?'var(--good)':'var(--bad)'} ${35+65*k}%,var(--ink))"`:'';
-    const a=`<div class="pc${right?' r':''}" title="${escape(p.name)}"><b>${escape(name)}</b><small>${escape(p.position)} · ${escape(p.team)} ${tag}</small><small>proj ${p.baseline.toFixed(1)}${isLive?` · live ${p.projected.toFixed(1)}`:''}</small></div>`;
-    const b=dash&&unplayed(p)?`<div class="ps nd" title="${p.phase==='pre'?'Not played yet':'No game'}"><span aria-hidden="true">—</span><span class="vh">${p.phase==='pre'?'not played yet':'no game'}</span></div>`
-      :`<div class="ps${isLive?' on':''}"${style}>${p.phase==='unknown'?'—':pre?p.baseline.toFixed(1):money(p.actual)}</div>`;
-    return right?b+a:a+b;
+  // Injury tag (Sleeper injury_status in players.json `status`): letter shown, full word in title + for screen readers.
+  // Shown before and during his game; hidden once his game is final and for past weeks (status blanked there).
+  const INJ={questionable:['Q','q','Questionable'],doubtful:['D','d','Doubtful'],out:['O','o','Out'],inactive:['O','o','Inactive'],
+    ir:['IR','o','Injured reserve'],'injured reserve':['IR','o','Injured reserve'],pup:['PUP','o','Physically unable to perform'],
+    'physically unable to perform':['PUP','o','Physically unable to perform'],sus:['SUS','o','Suspended'],suspended:['SUS','o','Suspended']};
+  function injTag(p){const x=INJ[String(p.status||'').toLowerCase()];if(!x||p.game?.state==='post'||p.phase==='post')return '';
+    return `<span class="inj inj-${x[1]}" title="${x[2]}"><span aria-hidden="true">${x[0]}</span><span class="vh">${x[2]}</span></span>`;}
+  const pad2=c=>String(c||'').replace(/^(\d):/,'0$1:');
+  function gameLine(p){
+    const g=p.game;if(p.phase==='bye')return 'Bye';if(p.phase==='unknown')return 'No game data';if(!g||!g.state||g.state==='bye')return '';
+    const vs=g.opp?`${g.home?'vs':'@'} ${escape(g.opp)}`:'',sc=g.score!==''&&g.oppScore!==''&&g.score!=null?`${escape(g.score)}–${escape(g.oppScore)}`:'';
+    if(g.state==='pre'){const t=new Date(g.kickoff);const when=isNaN(t)?'':t.toLocaleString('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',minute:'2-digit'}).replace(',','');return [when,vs].filter(Boolean).join(' ');}
+    if(g.state==='in'){const clk=/half/i.test(g.label||'')?'Half':`${g.period>4?'OT':`Q${g.period}`} ${escape(pad2(g.clock))}`;
+      return `<i class="gdot" aria-hidden="true"></i>${clk}${sc||vs?' · ':''}${[sc,vs].filter(Boolean).join(' ')}`;}
+    if(g.state==='post')return `Final${sc||vs?' · ':''}${[sc,vs].filter(Boolean).join(' ')}`;
+    return '';
   }
-  // Rows sit in a .prs block so the alternate shading restarts per block (Starters, Bench, All bench; task 5.45).
+  const tint=(diff,pos)=>{const k=Math.min(1,Math.abs(diff)/(cfg.position_sd[pos]||7));return Math.abs(diff)>2?` style="color:color-mix(in srgb,${diff>0?'var(--good)':'var(--bad)'} ${35+65*k}%,var(--ink))"`:'';};
+  function cell(p,right=false,color=true,dash=false) {
+    if(!p) return `<div class="pc card empty${right?' r':''}"></div>`;
+    const isLive=p.phase==='in',pre=p.phase==='pre',blank=dash&&unplayed(p);
+    const name=p.position==='DEF'?`${p.team||p.id} DEF`:p.name.replace(/^(\S)\S+\s/,'$1. ');
+    const score=blank?`<div class="ps nd" title="${pre?'Not played yet':'No game'}"><span aria-hidden="true">—</span><span class="vh">${pre?'not played yet':'no game'}</span></div>`
+      :`<div class="ps${isLive?' on':''}"${color&&p.phase==='post'?tint(p.actual-p.baseline,p.position):''}>${p.phase==='unknown'?'—':pre&&!dash?p.baseline.toFixed(1):money(p.actual)}</div>`;
+    // Under the score: live projection while he plays (tinted by how he's tracking vs his pregame projection);
+    // otherwise the pregame projection. Nothing in the pregame view, where the score position already shows it.
+    const proj=isLive?`<div class="pj" title="Live projection"${color?tint(p.projected-p.baseline,p.position):''}><span class="vh">live projection </span>${p.projected.toFixed(1)}</div>`
+      :pre&&!dash?'<div class="pj"></div>':`<div class="pj" title="Projection"><span class="vh">projection </span>${p.baseline.toFixed(1)}</div>`;
+    return `<div class="pc card${right?' r':''}" title="${escape(p.name)}"><div class="cn"><b>${escape(name)}</b>${injTag(p)}</div>${score}<div class="cp">${escape(p.position)}${p.team?` · ${escape(p.team)}`:''}</div>${proj}<div class="cg">${gameLine(p)}</div></div>`;
+  }
   function paired(a,b,slots,color=true,dash=false) {return `<div class="prs">${slots.map((s,i)=>`<div class="pr">${cell(a[i],false,color,dash)}<div class="sb s-${escape(s)}">${escape(s)}</div>${cell(b[i],true,color,dash)}</div>`).join('')}</div>`;}
   // Team page link (task 5.20): shown only while the team page's nav state allows it (team-link.js).
   function teamLink(h,r) {return window.NCAATeamLink?window.NCAATeamLink.wrap(h,r.leagueId,r.roster_id):h;}
