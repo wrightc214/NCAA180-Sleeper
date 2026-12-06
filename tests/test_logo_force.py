@@ -118,9 +118,17 @@ class ForcedLogoTests(unittest.TestCase):
         self.assertIn('"logo_forced": i["forced"]', code)
 
     def test_front_end_prefers_forced_on_team_colour_icons(self):
-        for f in ("scoreboard-overview.js", "guillotine.js"):
-            js = (ROOT / "reports/assets" / f).read_text(encoding="utf-8")
-            self.assertRegex(js, r"logo_forced\|\|(dk&&|darkBg\()", f)
+        js = (ROOT / "reports/assets/guillotine.js").read_text(encoding="utf-8")
+        self.assertRegex(js, r"logo_forced\|\|(dk&&|darkBg\()")
+
+    def test_overview_white_tile_uses_regular_logo(self):
+        # task 5.44: overview icons sit on a white tile, so the file is always the regular logo
+        css = (ROOT / "reports/assets/scoreboard-overview.css").read_text(encoding="utf-8")
+        self.assertRegex(css, r"\.team-icon img\{[^}]*background:#fff")
+        js = (ROOT / "reports/assets/scoreboard-overview.js").read_text(encoding="utf-8")
+        self.assertNotIn("logo_dark", js)
+        self.assertNotIn("logo_forced", js)
+        self.assertTrue(sc.is_white_tile("#ffffff"))
 
 
 if __name__ == "__main__":

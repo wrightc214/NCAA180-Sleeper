@@ -73,10 +73,18 @@ class OverviewBrowserTests(unittest.TestCase):
                             self.assertTrue(all(any(k in s for k in want) for s in statuses),(phase,statuses[:4]))
                             self.assertEqual(page.locator('.gotw .gotw-why').inner_text(),'test reason')  # auto pick (object form)
                             self.assertEqual(page.locator('.conference .gotw-mini').count(),1)
-                            # logos.force (task 5.14): team-colour icons use the forced file, never the regular one
+                            # white tiles (task 5.44): every icon is the regular file; never alt-dark, glow-dark or logos.force
                             icons=page.evaluate("[...document.querySelectorAll('.conference .team-icon img')].map(i=>i.getAttribute('src'))")
+                            self.assertTrue(icons)
+                            self.assertFalse([s for s in icons if '/alt-dark/' in s or '/glow-dark/' in s],icons)
+                            regular={t['logo'] for l in index['leagues'].values() for t in l['teams'].values() if t.get('logo')}
+                            self.assertTrue(set(icons)<=regular,set(icons)-regular)
                             for t in (t for l in index['leagues'].values() for t in l['teams'].values() if t.get('logo_forced')):
-                                self.assertIn(t['logo_forced'],icons,t['name']);self.assertNotIn(t['logo'],icons,t['name'])
+                                self.assertIn(t['logo'],icons,t['name']);self.assertNotIn(t['logo_forced'],icons,t['name'])
+                            tm={t['name']:t for l in index['leagues'].values() for t in l['teams'].values()}
+                            for name in ('Oklahoma','Air Force','Tennessee'):  # dark primary + alt-dark; logos.force
+                                src=page.evaluate("n=>{const r=[...document.querySelectorAll('.conference .score-row')].find(x=>[...(x.querySelector('.school')?.childNodes||[])].filter(c=>c.nodeType===3).map(c=>c.textContent).join('').trim()===n);return r?.querySelector('.team-icon img')?.getAttribute('src')}",name)
+                                self.assertEqual(src,tm[name]['logo'],name)
                             # collapse / expand all (2026-11-06)
                             self.assertEqual(page.locator('#fold-all').inner_text(),'Collapse all')
                             page.click('#fold-all')

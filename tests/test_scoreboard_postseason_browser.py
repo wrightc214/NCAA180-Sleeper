@@ -24,7 +24,7 @@ class PostseasonBrowserTests(unittest.TestCase):
                  {'id': '2026-P-31', 'round': 'Playoff', 'stage': '', 'bowl': '', 'playoff_round': '5', 'sides': [side(2, 1, '2', 55), side(3, 2, '3', 45)]},
                  {'id': '2026-B-1', 'round': 'Bowl', 'stage': '', 'bowl': 'Rose Bowl', 'playoff_round': '', 'sides': [side(4, 3, '', 60), side(5, 4, '', 40)]},
                  {'id': '2026-N-A', 'round': 'NIT', 'stage': 'Opening Groups', 'bowl': '', 'playoff_round': '',
-                  'sides': [side(6, 5, '', 40), side(7, 6, '', 30), side(8, 7, '', 20), side(9, 8, '', 10)]}]
+                  'sides': [side(10, 4, '', 40), side(1, 3, '', 30), side(8, 7, '', 20), side(9, 8, '', 10)]}]  # Air Force, Tennessee (task 5.44)
         # five more Opening Groups (24 NIT teams -> small field 21 -> 15 lucky dogs; 3 miss the cut)
         for gi, letter in enumerate('BCDEF'):
             games.append({'id': f'2026-N-{letter}', 'round': 'NIT', 'stage': 'Opening Groups', 'bowl': '', 'playoff_round': '',
@@ -77,6 +77,14 @@ class PostseasonBrowserTests(unittest.TestCase):
                         self.assertEqual(page.locator('.mini-match.grp .score-row.out').count(), 3)  # final: 24 - 6 winners - 15 lucky dogs
                         # lucky dog race: 6 group winners, 15 lucky dogs, cut line before the 16th non-leader
                         self.assertEqual(page.locator('.race').count(), 1)
+                        # white tiles (task 5.44): Oklahoma / Air Force (dark primary + alt-dark file) and Tennessee
+                        # (logos.force) get the regular logo on the NIT group cards
+                        tm = {t['name']: t for l in index['leagues'].values() for t in l['teams'].values()}
+                        for name in ('Oklahoma', 'Air Force', 'Tennessee'):
+                            src = page.evaluate("n=>{const r=[...document.querySelectorAll('.mini-match.grp .score-row')].find(x=>[...(x.querySelector('.school')?.childNodes||[])].filter(c=>c.nodeType===3).map(c=>c.textContent).join('').trim()===n);return r?.querySelector('.team-icon img')?.getAttribute('src')}", name)
+                            self.assertEqual(src, tm[name]['logo'], name)
+                        icons = page.evaluate("[...document.querySelectorAll('.team-icon img')].map(i=>i.getAttribute('src'))")
+                        self.assertFalse([x for x in icons if '/alt-dark/' in x or '/glow-dark/' in x], icons)
                         page.click('#fold-all')  # Playoff / Bowls / NIT collapse together
                         self.assertEqual(page.evaluate("[...document.querySelectorAll('details.psec')].filter(d=>d.open).length"), 0)
                         page.click('#fold-all')
