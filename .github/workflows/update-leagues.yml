@@ -41,6 +41,8 @@ env:
 
 jobs:
   gate:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     outputs:
       run: ${{ steps.check.outputs.run }}
@@ -56,6 +58,8 @@ jobs:
       - id: check
         env:
           SCRIPT_TO_RUN: ${{ github.event.inputs.script_to_run }}
+          DISCORD_WEBHOOK_LM_PRIVATE_DATA: ${{ secrets.DISCORD_WEBHOOK_LM_PRIVATE_DATA }}
+          DISCORD_CONTACT_ID: ${{ vars.DISCORD_CONTACT_ID }}
         run: python scripts/week_gate.py check
 
   build:
@@ -495,7 +499,7 @@ jobs:
         run: python -u scripts/sleeper_ccg_announcements.py --publish-scheduled --out "$RUNNER_TEMP/sleeper-ccg-trophies"
 
       - name: Send Guillotine survivors to Sleeper
-        if: (github.event_name == 'schedule' || github.event.inputs.as_scheduled == 'true') && github.ref == 'refs/heads/main' && steps.sleeper_ccg_trophies.outcome == 'success'
+        if: always() && !cancelled() && (github.event_name == 'schedule' || github.event.inputs.as_scheduled == 'true') && github.ref == 'refs/heads/main' && steps.publish_csvs.outcome == 'success'
         timeout-minutes: 20
         env:
           SLEEPER_SESSION_TOKEN: ${{ secrets.SLEEPER_SESSION_TOKEN }}
