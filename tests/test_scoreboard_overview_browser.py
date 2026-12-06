@@ -73,10 +73,13 @@ class OverviewBrowserTests(unittest.TestCase):
                             self.assertTrue(all(any(k in s for k in want) for s in statuses),(phase,statuses[:4]))
                             self.assertEqual(page.locator('.gotw .gotw-why').inner_text(),'test reason')  # auto pick (object form)
                             self.assertEqual(page.locator('.conference .gotw-mini').count(),1)
-                            # logos.force (task 5.14): team-colour icons use the forced file, never the regular one
+                            # White tiles (task 5.44): every icon is the regular file -- never alt-dark / glow-dark, and
+                            # logos.force doesn't apply on white (site_common.is_white_tile)
                             icons=page.evaluate("[...document.querySelectorAll('.conference .team-icon img')].map(i=>i.getAttribute('src'))")
-                            for t in (t for l in index['leagues'].values() for t in l['teams'].values() if t.get('logo_forced')):
-                                self.assertIn(t['logo_forced'],icons,t['name']);self.assertNotIn(t['logo'],icons,t['name'])
+                            self.assertTrue(icons)
+                            self.assertFalse([s for s in icons if '/alt-dark/' in s or '/glow-dark/' in s],phase)
+                            for t in (t for l in index['leagues'].values() for t in l['teams'].values() if t.get('logo_forced') or t.get('logo_dark')):
+                                if t['logo'] in icons:self.assertNotIn(t['logo_forced'] or t['logo_dark'],icons,t['name'])
                             # collapse / expand all (2026-11-06)
                             self.assertEqual(page.locator('#fold-all').inner_text(),'Collapse all')
                             page.click('#fold-all')

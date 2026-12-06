@@ -67,6 +67,12 @@ Pregame benches show available players by position; after kickoff show up to fiv
 helpful/close-call players (within two projected points of a replaceable starter).
 Zero/bye/out entries collapse. The validation banner asks users to ping @Wrightc214.
 
+Score column (task 5.45): the pregame view shows projections ("projected points"). Once the
+matchup is live or final, a player who hasn't played, is on a bye, or is out with no points
+shows a muted "—" (his projection stays on the "proj" line); live and final players show
+2-decimal scores. Rows are capped at 760px on desktop with alternate shading (`--row-alt`).
+Overview team icons sit on a white tile and always use the regular logo file (task 5.44).
+
 ## Limits and release
 
 This launch supports regular-season pairings only. At CCG week it refuses fictional
