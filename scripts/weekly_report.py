@@ -25,10 +25,10 @@ Logos: award cards use assets/logos/teams/<Team>.png when it exists, else the co
 Lists always use color bars (logos are unreadable at that size).
 
 Postseason weeks (task 5.31, CW 2026-12-04): CCG week and postseason weeks are built through
-schedule.postseason_end_week, wherever data/WeeklyAwards_Season.csv has the week. Score awards
-(High/Low Score, Bench Tragedy, You Beat Yourself, Exceeding Expectations) cover every team that
-scored; game awards (Biggest Blowout, Closest Game, Bad Beat, Lucky Win) come only from real
-NCAA 180 games -- the pairings league_matchups.py writes into Matchups_Season.csv from
+schedule.postseason_end_week, wherever data/WeeklyAwards_Season.csv has the week. All awards
+are limited to NCAA 180 teams listed for that week in Postseason_Season.csv. Game awards
+(Biggest Blowout, Closest Game, Bad Beat, Lucky Win) also require a single opponent --
+the pairings league_matchups.py writes into Matchups_Season.csv from
 Postseason_Season.csv (OpponentLeagueID; the same rows weekly_awards.py pairs). Sleeper's own
 postseason matchups are never used. NIT groups have no single opponent there, so they stay out of
 the game awards. Game awards name the game ("Peach Quad · First Round", "Vulcan Bowl"). The
@@ -55,6 +55,7 @@ from site_common import SECTIONS_JS, logo_html, menu_html, week_round  # noqa: E
 from poll_common import ranks_for_week  # noqa: E402
 from week_status import completed_weeks as finished_weeks  # noqa: E402
 import league_config as lcfg  # noqa: E402 (shared settings: config/league.json)
+from postseason_weeks import postseason_teams  # noqa: E402
 import standard_results  # noqa: E402 (standard-scoring scores/results)
 
 MATCHUPS = "data/Matchups_Season.csv"
@@ -312,22 +313,26 @@ def game_names(year):
 
 def pgame(r, label=""):
     """game() for a postseason row: opponent and margin only for a real NCAA 180 game."""
-    real = bool(label) and pd.notna(r.OpponentRosterID) and pd.notna(r.PA) and r.Outcome in ("Win", "Loss", "Tie")
+    real = bool(label) and pd.notna(r.OpponentRosterID) and r.OpponentRosterID != "" and pd.notna(r.PA) and r.Outcome in ("Win", "Loss", "Tie")
     return {"Team": r.Team, "Lg": r.Lg, "Owner": r.OwnerName, "P": round(r.P, 2),
             "Opp": (r.OppTeam if isinstance(r.OppTeam, str) else "") if real else "",
             "PA": round(r.PA, 2) if real else None, "Margin": round(r.P - r.PA, 2) if real else None,
-            "Game": label if real else "", "Outcome": r.Outcome if real else ""}
+            "Game": label, "Outcome": r.Outcome if real else ""}
 
 
 def post_week_data(m, sc, mx, pos_map, W, gp=None, names=None):
-    """Postseason/CCG week: score awards over every team that scored, game awards from real games only."""
+    """Postseason/CCG week: only scheduled teams qualify; game awards require a single opponent."""
     year = m["Year"].iloc[0]
     names = game_names(year) if names is None else names
-    w = m[(m["Week"] == W) & m["P"].notna()].copy()
+    eligible = postseason_teams(year, W)
+    keys = pd.MultiIndex.from_frame(m[["LeagueID", "RosterID"]])
+    w = m[(m["Week"] == W) & m["P"].notna() & keys.isin(eligible)].copy()
+    if w.empty:
+        return None
     w["Game"] = [names.get((str(a), str(b), W), "") for a, b in zip(w["LeagueID"], w["RosterID"])]
     # a real game: an opponent from Postseason_Season (league_matchups.py) and a result.
     # NIT group rows carry a group result but no opponent, so they never count.
-    real = w[(w["Game"] != "") & w["OpponentRosterID"].notna() & w["PA"].notna()
+    real = w[(w["Game"] != "") & w["OpponentRosterID"].fillna("").ne("") & w["PA"].notna()
              & w["Outcome"].isin(["Win", "Loss", "Tie"])].copy()
     G = lambda r: pgame(r, r.Game)  # noqa: E731
     d = {"week": W, "phase": "ccg" if W == CCG_WEEK else "post", "round": week_round(year, W),
@@ -373,7 +378,7 @@ def post_week_data(m, sc, mx, pos_map, W, gp=None, names=None):
 
 
 def week_data(m, sc, mx, pos_map, W, gp=None, done=None):
-    if W > LAST_REGULAR_WEEK and "OpponentLeagueID" in m.columns:
+    if CCG_WEEK <= W <= POSTSEASON_END_WEEK:
         return post_week_data(m, sc, mx, pos_map, W, gp)
     w = m[m["Week"] == W].copy()
     d = {"week": W, "avg": round(w["P"].mean(), 2), "median": round(w["P"].median(), 2)}
@@ -590,9 +595,11 @@ def render_post(d, colors, tpl, updated, lcolors, ranks, year, card, chip, rk):
     W, a = d["week"], d["awards"]
 
     def game_note(g):
-        """'<game>: beat X, 150.20' for a real game; 'No game this week' otherwise."""
+        """Include the stage for a group game and the opponent for a head-to-head game."""
         if not g.get("Game"):
             return "No game this week"
+        if g["PA"] is None:
+            return e(g["Game"])
         verb = {"Win": "beat", "Loss": "lost to", "Tie": "tied"}.get(g.get("Outcome"), "vs.")
         return f'{e(g["Game"])}: {verb} {e(g["Opp"])}, {g["PA"]:.2f}'
 
@@ -653,6 +660,7 @@ def render_post(d, colors, tpl, updated, lcolors, ranks, year, card, chip, rk):
                       f'    <div class="kpi"><b>{d["games"]}</b><span>NCAA 180 games</span></div>\n')
     out = out.replace('<div class="grid">', '<div class="grid" style="grid-template-columns:minmax(0,1fr)">')
     out = out.replace("{{RANKSEC}}", "")
+    out = out.replace("One winner across all 180", "NCAA 180 game participants")
     out = out.replace("· {{YEAR}} regular season</div>", f"· {{{{YEAR}}}} {phase}{' · ' + e(rnd) if rnd and rnd != 'CCG' else ''}</div>")
     out = out.replace("Regular season through week {{WEEK}}.", f"{e(lcfg.week_label(W))}{' · ' + e(rnd) if rnd and rnd != 'CCG' else ''}.")
     for k, v in {
@@ -740,6 +748,9 @@ def main():
         if only and W != only:
             continue
         d = week_data(m, sc, mx, pos_map, W, gp)
+        if d is None:
+            print(f"Week {W}: no NCAA 180 games with scores; skipping awards page.")
+            continue
         page = render(d, weeks, colors, tpl, updated, lcolors, ranks_for_week(m["Year"].iloc[0], W), year=year)
         with open(os.path.join(OUT_DIR, f"week-{W:02d}.html"), "w", encoding="utf-8") as f:
             f.write(page)

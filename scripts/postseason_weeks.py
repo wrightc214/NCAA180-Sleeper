@@ -45,6 +45,16 @@ def published(year, path=None):
     return out
 
 
+def postseason_teams(year, week):
+    """Published NCAA 180 participants as (LeagueID, RosterID) pairs, including NIT groups."""
+    if not Path(SEASON_FILE).exists():
+        return set()
+    with open(SEASON_FILE, newline="", encoding="utf-8-sig") as f:
+        return {(r["LeagueID"], r["RosterID"]) for r in csv.DictReader(f)
+                if r["Year"] == str(year) and r["Week"] == str(week)
+                and r["Round"] in ("CCG", *ROUNDS)}
+
+
 def expected(year, week, cfg=None, path=None):
     """Rounds week `week` must have published before it can be frozen."""
     weeks, pub = configured_weeks(cfg), published(year, path)

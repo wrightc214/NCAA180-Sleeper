@@ -13,6 +13,8 @@ os.chdir(ROOT)  # both scripts read repo-relative paths at import
 
 import discord_post as dp  # noqa: E402
 import weekly_report as wr  # noqa: E402
+import weekly_awards as wa  # noqa: E402
+import postseason_weeks as psw  # noqa: E402
 
 LEAGUE = "https://discord.com/api/webhooks/1/league"
 ALERT = "https://discord.com/api/webhooks/2/alert"
@@ -129,25 +131,86 @@ def _row(lid, rid, p, opp=None, olid=None, pa=None, outcome=None, team=None):
             "Outcome": outcome, "P": p, "PA": pa, "Team": team or f"T{lid}{rid}", "OppTeam": None, "Lg": f"L{lid}"}
 
 
-def test_week_13_game_awards_ignore_fictional_and_nit_rows():
+@pytest.fixture
+def published_games(tmp_path, monkeypatch):
+    file = tmp_path / "postseason.csv"
+    monkeypatch.setattr(psw, "SEASON_FILE", file)
+
+    def write(rows):
+        pd.DataFrame(rows, columns=["Year", "Week", "Round", "LeagueID", "RosterID"]).to_csv(file, index=False)
+
+    return write
+
+
+def csv_awards(matchups, scores=None):
+    return wa.calculate_awards(matchups.assign(PointsFor=matchups["P"], PointsAgainst=matchups["PA"],
+                                               OpponentName=matchups["OppTeam"]),
+                               scores if scores is not None else pd.DataFrame()).set_index("Award")["Team"].to_dict()
+
+
+def test_week_12_score_awards_only_consider_ccg_teams(published_games):
+    published_games([(2026, 12, "CCG", "A", "1"), (2026, 12, "CCG", "B", "1"),
+                     (2026, 13, "Playoff", "C", "1"), (2025, 12, "CCG", "C", "2")])
+    m = pd.DataFrame([
+        _row("A", "1", 130, "1", "B", 100, "Win", "CCG winner"),
+        _row("B", "1", 100, "1", "A", 130, "Loss", "CCG loser"),
+        _row("C", "1", 270, "2", "C", 20, "Win", "Ineligible high"),
+        _row("C", "2", 20, "1", "C", 270, "Loss", "Ineligible low"),
+    ]).assign(Week=12)
+    scores = m[["LeagueID", "RosterID"]].rename(columns={"LeagueID": "league_id", "RosterID": "roster_id"})
+    scores = scores.assign(wk=12, st=False, pts=[25, 49, 140, 100], is_starter=False)
+    scores["points"] = scores["pts"]
+    mx = m[["LeagueID", "RosterID", "Week"]].assign(MaxPoints=[140, 115, 300, 170])
+    projections = m[["LeagueID", "RosterID", "Week"]].assign(ProjStarters=[115, 95, 110, 120])
+    names = {("A", "1", 12): "Championship", ("B", "1", 12): "Championship"}
+
+    # Leave player-of-the-week inputs empty while exercising the team bench award.
+    scores["player_id"] = "unused"
+    result = wr.post_week_data(m, scores, mx, {}, 12, projections, names)
+    assert {k: result["awards"][k]["Team"] for k in ("high", "low", "bench", "ybs", "exceed")} == {
+        "high": "CCG winner", "low": "CCG loser", "bench": "CCG loser",
+        "ybs": "CCG loser", "exceed": "CCG winner",
+    }
+    assert {g["Team"] for g in result["top_scores"]} == {"CCG winner", "CCG loser"}
+    csv = csv_awards(m, scores)
+    assert csv["HighestScore"] == "ownA1" and csv["LowestScore"] == "ownB1" and csv["BenchTragedy"] == "ownB1"
+
+
+def test_published_postseason_eligibility_counts():
+    assert len(psw.postseason_teams(2026, 12)) == 30
+    assert len(psw.postseason_teams(2026, 13)) == 140  # Actual published Playoff, Bowl and NIT field
+    assert 0 < len(psw.postseason_teams(2026, 14)) < len(psw.postseason_teams(2026, 13))
+
+
+def test_week_13_game_awards_ignore_fictional_and_nit_rows(published_games):
+    published_games([(2026, 13, "Playoff", "A", "1"), (2026, 13, "Playoff", "B", "1"),
+                     (2026, 13, "NIT", "C", "1"), (2026, 13, "NIT", "C", "2")])
     m = pd.DataFrame([
         _row("A", "1", 150.0, "1", "B", 140.0, "Win", "Iowa"),       # real playoff game (cross-league)
         _row("B", "1", 140.0, "1", "A", 150.0, "Loss", "Army"),
         _row("C", "1", 99.0, None, None, None, "Win", "NITGroup"),    # NIT group: result, no opponent
+        _row("C", "2", 190.0, None, None, None, "Loss", "NITGroup2"),
         _row("D", "1", 260.0, "2", "D", 10.0, "Win", "Fiction"),      # Sleeper's fictional pairing (no game)
         _row("D", "2", 10.0, "1", "D", 260.0, "Loss", "Fiction2"),
     ])
     m.loc[0, "OppTeam"], m.loc[1, "OppTeam"] = "Army", "Iowa"
     names = {("A", "1", 13): "Peach Quad · First Round", ("B", "1", 13): "Peach Quad · First Round",
-             ("C", "1", 13): "NIT Opening Groups"}
+             ("C", "1", 13): "NIT Opening Groups", ("C", "2", 13): "NIT Opening Groups"}
     d = wr.post_week_data(m, None, None, {}, 13, None, names)
     a = d["awards"]
     assert d["games"] == 1
     for k in ("blowout", "closest", "lucky"):
         assert a[k]["Team"] == "Iowa" and a[k]["Game"] == "Peach Quad · First Round"
     assert a["badbeat"]["Team"] == "Army"
-    assert a["high"]["Team"] == "Fiction" and a["high"]["Game"] == ""  # score awards: every team
-    assert a["low"]["Team"] == "Fiction2" and a["low"]["Opp"] == ""
+    assert a["high"]["Team"] == "NITGroup2" and a["high"]["Game"] == "NIT Opening Groups"
+    assert a["low"]["Team"] == "NITGroup" and a["low"]["Opp"] == ""
+    csv = csv_awards(m)
+    assert csv["BadBeat"] == "ownB1" and csv["LuckyWin"] == "ownA1"
+    assert csv["HighestScore"] == "ownC2" and csv["LowestScore"] == "ownC1"
+
+    # A week with only group competition still gets score awards and no head-to-head awards.
+    groups = csv_awards(m[m["LeagueID"] == "C"])
+    assert set(groups) == {"HighestScore", "LowestScore"}
 
 
 def test_playoff_games_named_by_quad():
@@ -171,8 +234,7 @@ def test_postseason_page_has_no_playoff_rank(season):
 def test_regular_season_week_unchanged(season):
     m, (sc, mx, pos, gp) = season
     d = wr.week_data(m, sc, mx, pos, 11, gp)
-    committed = json.loads((ROOT / "reports/data/week-11.json").read_text(encoding="utf-8"))
-    assert json.loads(json.dumps(d)) == committed
+    assert json.dumps(d, indent=1).encode("utf-8") == (ROOT / "reports/data/week-11.json").read_bytes()
 
 
 def test_postseason_weeks_need_awards_and_respect_finished_week(season, monkeypatch):

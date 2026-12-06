@@ -2,8 +2,8 @@
  "week": 12,
  "phase": "ccg",
  "round": "CCG",
- "avg": 127.99,
- "median": 127.21,
+ "avg": 154.34,
+ "median": 156.42,
  "games": 15,
  "top_scores": [
   {
@@ -18,17 +18,6 @@
    "Outcome": "Win"
   },
   {
-   "Team": "North Alabama",
-   "Lg": "Ohio Valley",
-   "Owner": "Romantryert",
-   "P": 207.24,
-   "Opp": "",
-   "PA": null,
-   "Margin": null,
-   "Game": "",
-   "Outcome": ""
-  },
-  {
    "Team": "Syracuse",
    "Lg": "Big East",
    "Owner": "CodeKhaos",
@@ -38,50 +27,6 @@
    "Margin": 72.72,
    "Game": "Big East Championship",
    "Outcome": "Win"
-  },
-  {
-   "Team": "Georgetown",
-   "Lg": "Ivy",
-   "Owner": "ccassidy",
-   "P": 204.84,
-   "Opp": "",
-   "PA": null,
-   "Margin": null,
-   "Game": "",
-   "Outcome": ""
-  },
-  {
-   "Team": "Colorado State",
-   "Lg": "Mountain West",
-   "Owner": "bkoldham",
-   "P": 202.94,
-   "Opp": "",
-   "PA": null,
-   "Margin": null,
-   "Game": "",
-   "Outcome": ""
-  },
-  {
-   "Team": "Wichita State",
-   "Lg": "Wild",
-   "Owner": "FareedB",
-   "P": 194.1,
-   "Opp": "",
-   "PA": null,
-   "Margin": null,
-   "Game": "",
-   "Outcome": ""
-  },
-  {
-   "Team": "Colgate",
-   "Lg": "Ivy",
-   "Owner": "PhilupMynuts",
-   "P": 191.34,
-   "Opp": "",
-   "PA": null,
-   "Margin": null,
-   "Game": "",
-   "Outcome": ""
   },
   {
    "Team": "Brown",
@@ -95,88 +40,143 @@
    "Outcome": "Win"
   },
   {
-   "Team": "Boston College",
-   "Lg": "ACC",
-   "Owner": "eperedetto",
-   "P": 186.8,
-   "Opp": "",
-   "PA": null,
-   "Margin": null,
-   "Game": "",
-   "Outcome": ""
+   "Team": "Baylor",
+   "Lg": "Big 12",
+   "Owner": "robertlouis7",
+   "P": 181.02,
+   "Opp": "Missouri",
+   "PA": 141.24,
+   "Margin": 39.78,
+   "Game": "Big 12 Championship",
+   "Outcome": "Win"
   },
   {
-   "Team": "Furman",
+   "Team": "Iowa",
+   "Lg": "Big Ten",
+   "Owner": "Schuflakka",
+   "P": 177.94,
+   "Opp": "Purdue",
+   "PA": 147.04,
+   "Margin": 30.9,
+   "Game": "Big Ten Championship",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Washington State",
+   "Lg": "Pac-12",
+   "Owner": "chzhead412",
+   "P": 173.42,
+   "Opp": "Colorado",
+   "PA": 157.32,
+   "Margin": 16.1,
+   "Game": "Pac-12 Championship",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Southern Miss",
+   "Lg": "Sun Belt",
+   "Owner": "denvermanning",
+   "P": 172.54,
+   "Opp": "Tulsa",
+   "PA": 155.52,
+   "Margin": 17.02,
+   "Game": "Sun Belt Championship",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "North Carolina A&T",
+   "Lg": "HBCU",
+   "Owner": "PhantomXX",
+   "P": 172.44,
+   "Opp": "Southern",
+   "PA": 106.34,
+   "Margin": 66.1,
+   "Game": "HBCU Championship",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "BYU",
+   "Lg": "Mountain West",
+   "Owner": "KlondikeBar",
+   "P": 164.64,
+   "Opp": "UNLV",
+   "PA": 132.8,
+   "Margin": 31.84,
+   "Game": "Mountain West Championship",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "UT Martin",
    "Lg": "Pioneer",
-   "Owner": "JMullen175",
-   "P": 184.9,
-   "Opp": "",
-   "PA": null,
-   "Margin": null,
-   "Game": "",
-   "Outcome": ""
+   "Owner": "FatPat1251",
+   "P": 162.32,
+   "Opp": "Campbell",
+   "PA": 142.6,
+   "Margin": 19.72,
+   "Game": "Pioneer Championship",
+   "Outcome": "Win"
   }
  ],
  "leagues": [
   {
-   "Lg": "Ivy",
-   "Avg": 137.82
-  },
-  {
-   "Lg": "CUSA",
-   "Avg": 133.88
-  },
-  {
-   "Lg": "Ohio Valley",
-   "Avg": 132.15
+   "Lg": "Big Sky",
+   "Avg": 181.08
   },
   {
    "Lg": "Big East",
-   "Avg": 131.75
-  },
-  {
-   "Lg": "Big Ten",
-   "Avg": 130.37
-  },
-  {
-   "Lg": "Pioneer",
-   "Avg": 130.09
-  },
-  {
-   "Lg": "Big Sky",
-   "Avg": 128.47
-  },
-  {
-   "Lg": "Mountain West",
-   "Avg": 128.31
-  },
-  {
-   "Lg": "Big 12",
-   "Avg": 126.24
-  },
-  {
-   "Lg": "ACC",
-   "Avg": 126.14
-  },
-  {
-   "Lg": "HBCU",
-   "Avg": 124.95
+   "Avg": 170.08
   },
   {
    "Lg": "Pac-12",
-   "Avg": 124.76
-  },
-  {
-   "Lg": "Wild",
-   "Avg": 124.69
+   "Avg": 165.37
   },
   {
    "Lg": "Sun Belt",
-   "Avg": 123.49
+   "Avg": 164.03
+  },
+  {
+   "Lg": "Big Ten",
+   "Avg": 162.49
+  },
+  {
+   "Lg": "Big 12",
+   "Avg": 161.13
+  },
+  {
+   "Lg": "Ivy",
+   "Avg": 160.28
+  },
+  {
+   "Lg": "CUSA",
+   "Avg": 160.06
+  },
+  {
+   "Lg": "Pioneer",
+   "Avg": 152.46
   },
   {
    "Lg": "SEC",
-   "Avg": 116.79
+   "Avg": 149.28
+  },
+  {
+   "Lg": "Mountain West",
+   "Avg": 148.72
+  },
+  {
+   "Lg": "HBCU",
+   "Avg": 139.39
+  },
+  {
+   "Lg": "Ohio Valley",
+   "Avg": 138.28
+  },
+  {
+   "Lg": "ACC",
+   "Avg": 136.3
+  },
+  {
+   "Lg": "Wild",
+   "Avg": 126.15
   }
  ],
  "awards": {
@@ -192,15 +192,15 @@
    "Outcome": "Win"
   },
   "low": {
-   "Team": "UAB",
-   "Lg": "Sun Belt",
-   "Owner": "Fr3shBC11",
-   "P": 27.7,
-   "Opp": "",
-   "PA": null,
-   "Margin": null,
-   "Game": "",
-   "Outcome": ""
+   "Team": "Southern",
+   "Lg": "HBCU",
+   "Owner": "memphismaniac",
+   "P": 106.34,
+   "Opp": "North Carolina A&T",
+   "PA": 172.44,
+   "Margin": -66.1,
+   "Game": "HBCU Championship",
+   "Outcome": "Loss"
   },
   "blowout": {
    "Team": "William & Mary",
@@ -259,30 +259,30 @@
    "Bench": 237.5
   },
   "ybs": {
-   "Team": "Alabama",
-   "Lg": "SEC",
-   "Owner": "devbovino",
-   "P": 62.02,
-   "Opp": "",
-   "PA": null,
-   "Margin": null,
-   "Game": "",
-   "Outcome": "",
-   "Max": 177.02,
-   "Left": 115.0
+   "Team": "Old Dominion",
+   "Lg": "Wild",
+   "Owner": "olddominion2020",
+   "P": 118.94,
+   "Opp": "Montana",
+   "PA": 133.36,
+   "Margin": -14.42,
+   "Game": "Wild Championship",
+   "Outcome": "Loss",
+   "Max": 218.32,
+   "Left": 99.38
   },
   "exceed": {
-   "Team": "Wichita State",
-   "Lg": "Wild",
-   "Owner": "FareedB",
-   "P": 194.1,
-   "Opp": "",
-   "PA": null,
-   "Margin": null,
-   "Game": "",
-   "Outcome": "",
-   "Proj": 123.16,
-   "Over": 70.94
+   "Team": "William & Mary",
+   "Lg": "Big Sky",
+   "Owner": "Beastchewy15",
+   "P": 230.84,
+   "Opp": "Youngstown State",
+   "PA": 131.32,
+   "Margin": 99.52,
+   "Game": "Big Sky Championship",
+   "Outcome": "Win",
+   "Proj": 170.65,
+   "Over": 60.19
   }
  },
  "players": [
