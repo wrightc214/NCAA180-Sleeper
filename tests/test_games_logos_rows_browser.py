@@ -36,13 +36,15 @@ def g(state, away, home, ascore=None, hscore=None, period=3, clock='8:09', date=
 
 # One live matchup with every phase. Live: GB@SF (Q4 8:09, 23-26), ATL@LV (Q3). Final: JAX@BUF 20-27, PIT@ARI.
 # Not started: TB@CHI Sun 4:25 PM ET, DAL@NO, HOU@DEN. NYG (Zvada) and every unlisted team: bye.
-# Injuries (players.json; Egbuka mocked): Purdy Q (live), Egbuka D (pre), Loveland O (pre), Tuten Q (final -> hidden).
+# Injuries (mocked below): Purdy Q (live), Egbuka D (pre), Loveland O (pre), Tuten Q (final -> hidden).
 MIXED = [g('in', 'GB', 'SF', 23, 26, 4, '8:09'), g('in', 'ATL', 'LV', 17, 9, 3, '11:28'),
          g('post', 'JAX', 'BUF', 20, 27, 4), g('post', 'PIT', 'ARI', 24, 21, 4),
          g('pre', 'TB', 'CHI', date='2026-10-18T20:25:00Z'), g('pre', 'DAL', 'NO'), g('pre', 'HOU', 'DEN', date='2026-10-18T20:05:00Z')]
 PRE = [g('pre', e['competitions'][0]['competitors'][0]['team']['abbreviation'],
          e['competitions'][0]['competitors'][1]['team']['abbreviation']) for e in MIXED]
-INJ = {'12514': 'Doubtful'}
+# Statuses the test depends on are all set here: the real players.json is refreshed on game days.
+INJ = {'8183': 'Questionable', '12490': 'Questionable', '12514': 'Doubtful', '12517': 'Out', '12527': 'Active', '9509': 'Active',
+       '11604': 'Active', '7588': 'Active'}
 CARD = """n=>{const c=document.querySelector(`.board .card[title="${n}"]`);if(!c)return null;const q=x=>c.querySelector(x);
   const inj=q('.inj');return {score:q('.ps [aria-hidden]')?.textContent??q('.ps').textContent,muted:q('.ps').classList.contains('nd'),
   proj:q('.pj').textContent,projStyle:q('.pj').getAttribute('style')||'',pos:q('.cp').textContent,game:q('.cg').textContent,
