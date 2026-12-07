@@ -154,9 +154,14 @@
   async function forImage(el, gray) {
     const cache = new Map();
     // .lv-fade = live fading (5.40): its own grey level in data-lvg, colours precomputed by postseason-live.js
+    // Also called by NCAASnap on every saved section (game cards, task 5.39): rows already converted are
+    // skipped; without a gray level the row's own --bk-gray applies (cards: 1).
     for (const row of el.querySelectorAll('.bk-row.lose, .bk-row.lv-fade')) {
-      if (!row.dataset.xbg) continue;
-      const g = row.dataset.lvg !== undefined ? Number(row.dataset.lvg) : gray;
+      if (!row.dataset.xbg || row.dataset.xdone) continue;
+      const cs = (row.ownerDocument.defaultView || window).getComputedStyle(row);
+      const g = row.dataset.lvg !== undefined ? Number(row.dataset.lvg)
+        : gray !== undefined ? gray : (parseFloat(cs.getPropertyValue('--bk-gray')) || 0.6);
+      row.dataset.xdone = '1';
       row.style.background = row.dataset.xbg; row.style.color = row.dataset.xfg; row.style.filter = 'none';
       for (const im of row.querySelectorAll('img')) {
         const src = im.src, k = src + '|' + g;
@@ -272,5 +277,5 @@
     }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  window.NCAABracket = {init};
+  window.NCAABracket = {init, forImage};
 })();

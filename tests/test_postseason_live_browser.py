@@ -91,7 +91,7 @@ class PostseasonLiveBrowser(unittest.TestCase):
         for width in (1300, 400):
             with self.subTest(width=width):
                 page, errors = self.open(width, 'pre')
-                rows = self.rows(page, '.bk-g[data-gid] .bk-row[data-side], #bowls .gm[data-gid]:not([data-final]) .row[data-side]')
+                rows = self.rows(page, '.bk-g[data-gid] .bk-row[data-side], #bowls .bk-gc[data-gid]:not([data-final]) .bk-row[data-side]')
                 live13 = [r for r in rows if r['bottom'] == 'PROJ']
                 self.assertGreaterEqual(len(live13), 32 + 18)  # 16 playoff + 9 week-13 bowls, two rows each
                 self.assertTrue(all(re.fullmatch(r'\d+\.\d', r['top']) for r in live13), live13[:3])
@@ -113,9 +113,9 @@ class PostseasonLiveBrowser(unittest.TestCase):
                 for r in rows:
                     self.assertGreaterEqual(r['op'], 0.35 - 1e-6)
                 self.assertTrue(any(r['fade'] for r in rows))
-                nit = self.rows(page, '#nit .gm[data-gid]:not([data-final]) .row[data-side]')
+                nit = self.rows(page, '#nit .bk-gc[data-gid]:not([data-final]) .bk-row[data-side]')
                 self.assertTrue(nit and all((r['bottom'] or '').startswith('PROJ ') for r in nit if r['top']))
-                self.assertGreaterEqual(page.locator('#nit .row.lv-lead').count(), 1)
+                self.assertGreaterEqual(page.locator('#nit .bk-row.lv-lead').count(), 1)
                 self.assertIn('Live scores', page.locator('.lv-status').inner_text())
                 self.assertEqual(errors, [])
                 page.close()
@@ -123,11 +123,11 @@ class PostseasonLiveBrowser(unittest.TestCase):
     def test_done_unsettled_says_unofficial(self):
         page, errors = self.open(400, 'done')
         gids = [g['id'] for g in self.base['games'] if g['round'] == 'Bowl']
-        texts = page.eval_on_selector_all('#bowls .gm[data-gid] .pending', 'els => els.map(e => [e.parentElement.dataset.gid, e.textContent])')
+        texts = page.eval_on_selector_all('#bowls .bk-gc[data-gid] .bk-fs', 'els => els.map(e => [e.closest("[data-gid]").dataset.gid, e.textContent])')
         wk13 = [t for g, t in texts if g in gids]
         self.assertTrue(wk13 and all(t.startswith('Unofficial') for t in wk13), wk13)
         self.assertTrue(all(t == 'Upcoming' for g, t in texts if g not in gids))  # later weeks untouched
-        rows = self.rows(page, '#bowls .gm[data-gid]:not([data-final]) .row[data-side]')
+        rows = self.rows(page, '#bowls .bk-gc[data-gid]:not([data-final]) .bk-row[data-side]')
         self.assertTrue(any(r['bottom'] == '' and re.fullmatch(r'-?\d+\.\d\d', r['top'] or '') for r in rows))
         self.assertEqual(errors, [])
         page.close()
@@ -142,6 +142,45 @@ class PostseasonLiveBrowser(unittest.TestCase):
         self.assertTrue(dl.value.suggested_filename.endswith('.png'))
         self.assertEqual(dialogs, [])  # no error alert
         self.assertEqual(errors, [])
+        page.close()
+
+    # ---------------------------------------------------------------- game cards (task 5.39)
+    def test_cards_fit_390_and_nit_rows_follow_live_scores(self):
+        page, errors = self.open(390, 'live')
+        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 390)
+        for sec in ('bowls', 'nit', 'ccg'):
+            over = page.evaluate(f"""[...document.querySelectorAll('#{sec} .bk-gc')].filter(c => c.scrollWidth > c.clientWidth + 1).length""")
+            self.assertEqual(over, 0, sec)
+        # live NIT groups: rows sorted by score, faded rows keep full opacity (readable dim)
+        order = page.evaluate("""[...document.querySelectorAll('#nit .bk-gc[data-sort=score]:not([data-final])')].map(c =>
+            [...c.querySelectorAll(':scope > .bk-row')].map(r => Number(r.querySelector('.bk-pt b').textContent)))""")
+        self.assertTrue(order)
+        for o in order:
+            if all(x == x for x in o):
+                self.assertEqual(o, sorted(o, reverse=True))
+        ops = page.evaluate("[...document.querySelectorAll('.bk-gc .bk-row.lv-fade')].map(r => getComputedStyle(r).opacity)")
+        self.assertTrue(all(float(x) == 1 for x in ops), ops)
+        self.assertEqual(errors, [])
+        page.close()
+
+    def test_bowl_tier_save_image(self):
+        page, errors = self.open(390, 'live')
+        dialogs = []
+        page.on('dialog', lambda d: (dialogs.append(d.message), d.dismiss()))
+        with page.expect_download(timeout=60000) as dl:
+            page.locator('#bowls .bk-set .bk-setbtn').first.click()
+        self.assertTrue(dl.value.suggested_filename.endswith('.png'))
+        self.assertEqual(dialogs, [])
+        self.assertEqual(errors, [])
+        page.close()
+
+    def test_past_season_cards_fit_390(self):
+        page = self.browser.new_page(viewport={'width': 390, 'height': 1000})
+        page.route('https://fonts.googleapis.com/**', lambda r: r.abort())
+        page.route('https://fonts.gstatic.com/**', lambda r: r.abort())
+        page.goto(f'http://127.0.0.1:{self.server.server_port}/reports/postseason-2025.html')
+        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 390)
+        self.assertGreaterEqual(page.locator('#bowls .bk-gc .bk-row.lose').count(), 30)
         page.close()
 
 

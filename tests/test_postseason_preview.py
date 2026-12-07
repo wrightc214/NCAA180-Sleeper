@@ -1,3 +1,4 @@
+import re
 import sys
 from pathlib import Path
 
@@ -9,7 +10,7 @@ import postseason_preview as preview  # noqa: E402
 
 def test_draft_card_headers_show_source_weeks(monkeypatch):
     _, cfg = preview.ps.config()
-    team = {"LeagueID": "1", "RosterID": "1", "Wins": 9, "BidType": "At-Large"}
+    team = {"LeagueID": "1", "RosterID": "1", "Team": "Team 1", "LeagueName": "League", "Wins": 9, "Losses": 2, "BidType": "At-Large"}
     standings = pd.DataFrame([team])
     monkeypatch.setattr(preview.ps, "standings", lambda year: standings)
     monkeypatch.setattr(preview.ps, "league_short", lambda: {})
@@ -81,8 +82,9 @@ def test_published_cards_use_locked_pairings_and_fill_final_scores(monkeypatch, 
 
     pairings = published.published(2026)
     draft, _ = preview.cards(2026, {"nit_GS1": pairings["nit_opening-groups"]})
-    assert '<p class="bn">Group A</p>' in draft[0]
+    assert "<b>Opening Groups · Group A</b>" in draft[0]
     assert "DRAFT · week 13" in draft[0]
+    assert "bk-row lose" not in draft[0] and "<b>127.50</b>" not in draft[0]  # drafts: pairings only
 
     published.fill_results(2026, pairings)
     manifest = []
@@ -92,11 +94,12 @@ def test_published_cards_use_locked_pairings_and_fill_final_scores(monkeypatch, 
     for section in sections:
         assert "DRAFT" not in section
         assert "<small>week 13</small>" in section
-        assert '<div class="result">Team 1<span class="score">127.50</span>' in section
-        assert '<div class="result lost">Team 2<span class="score">103.00</span>' in section
+        # same card as the Postseason page (bracket.game_card, task 5.39): winner full colour, loser dimmed
+        assert re.search(r'class="bk-row win"[^>]*>.*?<b>Team 1</b>.*?<span class="bk-pt"><b>127.50</b>', section, re.S)
+        assert re.search(r'class="bk-row lose"[^>]*>.*?<b>Team 2</b>.*?<span class="bk-pt"><b>103.00</b>', section, re.S)
     assert 'id="bowls-opening"' in sections[0]
     assert 'id="nit-opening-groups-1"' in sections[1]
-    assert '<p class="bn">Group A</p>' in sections[1]
+    assert "<b>Opening Groups · Group A</b>" in sections[1]
     assert 'Groups A–L' in sections[1]
     assert 'id="nit-opening-groups-2"' in sections[2]
     assert 'Groups M–W' in sections[2]

@@ -36,7 +36,20 @@
       top: act[i].toFixed(2), bottom: state === 'live' ? `PROJ ${Number(s.proj[i]).toFixed(1)}` : '',
       strength: st ? st[i] : null, lead: !!s.group && state === 'live' && act[i] === best}]))};
   }
-  return {strengths, fade, view};
+  // Game cards (task 5.39): a faded row keeps full opacity; its colour greys and the text falls back to
+  // black/white under 4.5:1 (bracket.readable, CW's standing colour rule).
+  function lum(h) {
+    return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
+      .map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+      .reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0);
+  }
+  function contrast(a, b) { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }
+  function readable(bg, fg) {
+    if (!/^#[\da-f]{6}$/i.test(bg || '') || !/^#[\da-f]{6}$/i.test(fg || '')) return fg;
+    if (contrast(bg, fg) >= 4.5) return fg;
+    return contrast(bg, '#000000') >= contrast(bg, '#ffffff') ? '#000000' : '#ffffff';
+  }
+  return {strengths, fade, view, contrast, readable};
 });
 
 (async function () {
@@ -72,7 +85,7 @@
   if (!shown.length) return;
 
   const disp = cfg.postseason?.display || {}, bcfg = disp.bracket || {};
-  const DIM = {bk: [Number(bcfg.loser_opacity ?? 0.35), Number(bcfg.loser_grayscale ?? 0.6)], row: [0.55, 0]};
+  const DIM = {bk: [Number(bcfg.loser_opacity ?? 0.35), Number(bcfg.loser_grayscale ?? 0.6)], row: [0.55, 0], card: [1, 1]};
   const REFRESH = Number(disp.live_refresh_ms || 60000);
   const key = (lid, rid) => `${lid}|${rid}`;
 
@@ -103,7 +116,7 @@
       b.textContent = top; if (sm) sm.textContent = bottom;
       pts.classList.toggle('lv-pre', !!pre);
     }
-    const bk = row.classList.contains('bk-row'), [D, G] = DIM[bk ? 'bk' : 'row'];
+    const bk = row.classList.contains('bk-row'), [D, G] = DIM[row.closest('.bk-gc') ? 'card' : bk ? 'bk' : 'row'];
     if (strength === null || strength >= 0.999) {
       row.classList.remove('lv-fade');
       row.style.removeProperty('--lv-op'); row.style.removeProperty('--lv-gray');
@@ -122,6 +135,10 @@
       }
       row.dataset.lvg = gray.toFixed(3);
       if (row.dataset.lvBg) { row.dataset.xbg = grayMix(row.dataset.lvBg, gray); row.dataset.xfg = grayMix(row.dataset.lvFg, gray); }
+      if (row.closest('.bk-gc') && row.dataset.xbg) {  // game card: greyed colours, readable text, no fading
+        row.dataset.xfg = M.readable(row.dataset.xbg, row.dataset.xfg);
+        row.style.background = row.dataset.xbg; row.style.color = row.dataset.xfg;
+      }
     }
   }
   function paintGame(g, view) {
@@ -144,6 +161,13 @@
         if (!s) continue;
         paintRow(row, s.top, s.bottom, view.state === 'pre', s.strength);
         row.classList.toggle('lv-lead', !!s.lead);
+      }
+      // NIT group cards: rows by score once the games start (pregame keeps the draw order)
+      if (el.dataset.sort === 'score' && view.state !== 'pre') {
+        const rows = [...el.querySelectorAll(':scope > [data-side]')];
+        const val = r => Number(view.sides[r.dataset.side]?.top ?? -Infinity);
+        const head = rows[0]?.previousElementSibling;
+        if (head) head.after(...rows.slice().sort((a, b) => val(b) - val(a)));
       }
     }
   }

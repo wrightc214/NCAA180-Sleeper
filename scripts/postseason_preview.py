@@ -25,9 +25,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _postseason_common as ps  # noqa: E402
 import bowl_projection as bp  # noqa: E402
 import bowls as B  # noqa: E402
+import bracket as BK  # noqa: E402
 import league_config as lcfg  # noqa: E402
+import postseason_page as pp  # noqa: E402
 from poll_page import colors  # noqa: E402
-from site_common import page_head  # noqa: E402
+from site_common import logo_html, page_head  # noqa: E402
 
 OUT_HTML = "work/postseason_preview.html"
 OUT_DIR = "work/postseason_preview"
@@ -82,13 +84,32 @@ def cards(year, P, *, draft=True, manifest=None):
             manifest.append({"id": card_id, "png": f"{card_id}.png", "title": title,
                              "weeks": [int(week)], "leagues": sorted(set(leagues))})
 
-    def matchup_team(row):
-        chip = bp.team(T(key(row)), col, short)
-        if draft or row["Status"] != "Final" or row["Points"] == "":
-            return chip
-        loser = " lost" if row["Outcome"] == "Loss" else ""
-        score = float(row["Points"])
-        return f'<div class="result{loser}">{chip}<span class="score">{score:.2f}</span></div>'
+    def state_of(rows):
+        """Draft cards are always pregame; published ones follow the CSV (scores filled by fill_results)."""
+        if draft:
+            return "upcoming"
+        if all(r["Status"] == "Final" for r in rows):
+            return "final"
+        return "live" if any(str(r["Points"]).strip() for r in rows) else "upcoming"
+
+    def side(row, state, marks=None):
+        """A team row for bracket.game_card (the same card the Postseason page draws, task 5.39)."""
+        t = T(key(row))
+        bg, fg = col.get(t["Team"], ("#14213a", "#ffffff"))
+        lg = short.get(str(t["LeagueName"]).strip(), str(t["LeagueName"]).strip())
+        conf = f'{lg} · {int(float(t["Wins"]))}-{int(float(t["Losses"]))}' if str(t.get("Wins", "")).strip() else lg
+        pts = str(row.get("Points", "")).strip()
+        score = f"{float(pts):.2f}" if (pts and state != "upcoming") else ""
+        tag, prov, lose = (marks or {}).get(key(row), (None, False, None))
+        if lose is None:
+            lose = state == "final" and row.get("Outcome") == "Loss"
+        win = tag == "Winner" if marks else (state == "final" and row.get("Outcome") == "Win")
+        return BK.card_side(t["Team"], bg=bg, fg=fg, logo=logo_html(t["Team"], bg=bg), conf=conf, score=score,
+                            win=win, lose=lose, tag=(tag, prov) if tag else None)
+
+    def points(row):
+        pts = str(row.get("Points", "")).strip()
+        return float(pts) if pts else None
 
     if "field" in P and len(P["field"]):
         f = P["field"]
@@ -133,17 +154,17 @@ def cards(year, P, *, draft=True, manifest=None):
             bowl = g.iloc[0]
             i, b = tier_of.get(bowl["BowlName"], (99, {"name": bowl["BowlName"], "tier": "Other", "week": bowl["Week"]}))
             leagues.setdefault(b["tier"], set()).update(g["LeagueID"])
-            games.setdefault(b["tier"], []).append((i, b, [matchup_team(r) for r in g.to_dict("records")]))
+            rows = g.to_dict("records")
+            gst = state_of(rows)
+            card = BK.game_card(gst, [side(r, gst) for r in rows], title=b["name"], sub=bp.where(b),
+                                logo=pp.bowl_src(b["name"]), week=b["week"])
+            games.setdefault(b["tier"], []).append((i, b, card))
         for tier, gs in games.items():
             week = gs[0][1]["week"]
-            rows = "".join(f'<div class="g"><div class="bl">{bp.bowl_logo(b["name"])}</div><div>'
-                           f'<p class="bn">{e(b["name"])}<span>{e(bp.where(b))}</span></p>'
-                           f'<div class="vs">{"".join(ts)}</div></div></div>'
-                           for _, b, ts in sorted(gs, key=lambda x: x[0]))
             slug = tier.split()[0].lower()
             record(f"bowls-{slug}", tier, week, leagues[tier])
             secs.append(f'<section class="card shot" id="bowls-{slug}"><h2>{e(tier)} '
-                        f'<small>{prefix}week {e(str(week))}</small></h2>{rows}</section>')
+                        f'<small>{prefix}week {e(str(week))}</small></h2>{BK.game_list([c for _, _, c in sorted(gs, key=lambda x: x[0])], "bk-gl2")}</section>')
         if draft:
             seed = P["bowls"]["DrawSeed"].iloc[0]
             actions.append(f"**Bowls** (draw seed {seed}) → approve: script `bowls_publish` · new draw: `bowls_redraw`")
@@ -156,10 +177,22 @@ def cards(year, P, *, draft=True, manifest=None):
         id_base = slug.replace("_", "-", 1).lower()
         groups = []
         is_group_stage = draft or stage in (cfg["nit"]["group_stage_1"]["name"], cfg["nit"]["group_stage_2"]["name"])
-        for gid, g in d.groupby("GameID", sort=True):
-            label = f'Group {gid.rsplit("-", 1)[-1]}' if is_group_stage else g["BowlName"].iloc[0]
-            content = "".join(matchup_team(r) for r in g.to_dict("records"))
-            groups.append((label, f'<div class="grp"><p class="bn">{e(label)}</p>{content}</div>', list(g["LeagueID"])))
+        by_gid = [(gid, g.to_dict("records")) for gid, g in d.groupby("GameID", sort=True)]
+        states = {gid: state_of(rows) for gid, rows in by_gid}
+        marks = {}
+        if is_group_stage and not draft and any(len(rows) > 2 for _, rows in by_gid):
+            grp = [(gid, states[gid] == "final", [(key(r), points(r), r["Outcome"] == "Win") for r in rows]) for gid, rows in by_gid]
+            dogs = ps.nit_lucky_dogs(year, stage, len(grp), sum(len(rows) for _, rows in by_gid))
+            marks = ps.nit_marks(grp, dogs)
+        for gid, rows in by_gid:
+            label = f'Group {gid.rsplit("-", 1)[-1]}' if is_group_stage else rows[0]["BowlName"]
+            gst = states[gid]
+            if len(rows) > 2 and gst != "upcoming":
+                rows = sorted(rows, key=lambda r: -(points(r) if points(r) is not None else -1e9))
+            m = {k: v for (g_, k), v in marks.items() if g_ == gid} if marks else None
+            card = BK.game_card(gst, [side(r, gst, m) for r in rows], title=f"{stage} · {label}" if is_group_stage else label,
+                                week=week, logo=pp.bowl_src(label) if not is_group_stage else "")
+            groups.append((label, card, [r["LeagueID"] for r in rows]))
 
         # Published cards retain the two-column layout and cap each image at six rows.
         page_size = 12 if not draft and is_group_stage else len(groups)
@@ -172,21 +205,13 @@ def cards(year, P, *, draft=True, manifest=None):
             record(card_id, title, week, (league for _, _, leagues in part for league in leagues))
             secs.append(f'<section class="card shot" id="{card_id}"><h2>{e(title)} '
                         f'<small>{prefix}week {e(str(week))}</small></h2>'
-                        f'<div class="grps">{"".join(html for _, html, _ in part)}</div></section>')
+                        f'{BK.game_list([html for _, html, _ in part], "bk-gl2")}</section>')
         if draft:
             actions.append(f"**NIT {stage}** (draw seed {d['DrawSeed'].iloc[0]}) → approve: script `nit_publish` · new draw: `nit_redraw`")
     return secs, actions
 
 
-CSS = bp.CSS + """
-.grps{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.grp .bn{font:700 12px var(--num);margin:0 0 3px}
-.grp .tm{margin:0 0 3px;padding:3px 6px;font-size:12px}
-.result{display:flex;align-items:center;gap:5px;min-width:0}
-.result .tm{flex:1}
-.score{font:700 11px var(--num);font-variant-numeric:tabular-nums}
-.result.lost{opacity:.55}
-"""
+CSS = bp.CSS + BK.CSS + BK.CSS_CARD
 
 
 def write_page(secs, path, title):

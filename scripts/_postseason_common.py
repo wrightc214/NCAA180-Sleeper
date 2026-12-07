@@ -357,3 +357,57 @@ def paths(args):
         return SEASON_FILE, FIELD_FILE, DRAFT_DIR
     os.makedirs(d, exist_ok=True)
     return os.path.join(d, "Postseason_Season.csv"), os.path.join(d, "PlayoffField_Season.csv"), os.path.join(d, "drafts")
+
+
+# ---- NIT group cards (task 5.39): winner / lucky-dog tags and who is eliminated -----------------
+def nit_lucky_dogs(year, stage, n_groups, pool):
+    """How many non-winners advance from a group stage (realigned NIT, CW 2026-11-04; same rule as
+    the Games page's lucky dog race). 0 for formats without lucky dogs."""
+    _, cfg = config()
+    n = cfg.get("nit", {})
+    re_ = n.get("realigned")
+    if not re_ or int(year) < int(n.get("realigned_from", 9999)) or not n_groups:
+        return 0
+    if stage == n.get("group_stage_1", {}).get("name"):
+        field = int(re_["round2_field"] if pool >= int(re_.get("small_field_below", 80)) else re_["round2_field_small"])
+        return max(field - n_groups, 0)
+    if stage == n.get("group_stage_2", {}).get("name"):
+        return int(re_.get("round2_lucky_dogs", 1))
+    return 0
+
+
+def nit_marks(groups, dogs, advanced=None):
+    """groups: [(gid, final, [(team_key, points or None, win)])] of one group stage.
+    dogs: lucky dogs for the stage (nit_lucky_dogs). advanced: team keys found in a later NIT round
+    (None when the next round isn't drawn yet) -- once known, it decides who advanced.
+    Returns {(gid, team_key): (tag or None, provisional, eliminated)}:
+      group final        -> its winner tagged 'Winner'
+      every group final  -> lucky dogs tagged 'Lucky dog'; everyone else not advancing eliminated
+      otherwise          -> a final group's non-winner holding a lucky-dog spot now: 'LD' (provisional);
+                            the rest of a final group eliminated (scores in other groups only go up)"""
+    out = {}
+    leaders, rest = {}, []
+    for gid, final, teams in groups:
+        pts = lambda t: -1e9 if t[1] is None else t[1]  # noqa: E731
+        won = [t for t in teams if t[2]] if final else []
+        lead = won[0] if len(won) == 1 else (max(teams, key=pts) if teams else None)
+        leaders[gid] = lead[0] if lead else None
+        rest += [(gid, final, t) for t in teams if lead is None or t[0] != lead[0]]
+    all_final = bool(groups) and all(f for _, f, _ in groups)
+    if advanced:
+        holders = {t[0] for _, _, t in rest if t[0] in advanced}
+    else:
+        rest.sort(key=lambda x: -1e9 if x[2][1] is None else x[2][1], reverse=True)
+        holders = {t[0] for _, _, t in rest[:dogs]} if any(t[1] is not None for _, _, t in rest) else set()
+    for gid, final, teams in groups:
+        for k, _, _ in teams:
+            if not final:
+                out[(gid, k)] = (None, False, False)
+            elif k == leaders[gid]:
+                out[(gid, k)] = ("Winner", False, False)
+            elif k in holders:
+                done = all_final or bool(advanced)
+                out[(gid, k)] = ("Lucky dog" if done else "LD", not done, False)
+            else:
+                out[(gid, k)] = (None, False, True)
+    return out

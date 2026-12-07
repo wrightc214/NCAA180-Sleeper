@@ -134,32 +134,10 @@ CSS = bp.CSS + """
 .champ{display:flex;gap:10px;align-items:center;padding:10px 12px}
 .champ img.ev{width:64px;height:64px;object-fit:contain;flex:none}
 .champ h3{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
-.gm{padding:7px 0;border-top:1px solid var(--line)}
-.gm:first-of-type{border-top:0}
-.gm .hd{display:flex;align-items:center;gap:6px;font:700 12px var(--num);margin:0 0 4px}
-.gm .hd img{width:26px;height:26px;object-fit:contain}
-.gm .hd span{font:500 10px var(--sans,sans-serif);color:var(--mute)}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:5px;align-items:center;margin:0 0 3px}
-.row .pts{font:700 14px var(--num);text-align:right}
-.row .pts b,.row .pts small{display:block;font:inherit}
-.row .pts small{font:600 9.5px var(--sans,sans-serif);letter-spacing:.06em;color:var(--mute);white-space:nowrap}
-.row .pts.lv-pre b{color:var(--mute);font-style:italic;font-weight:500}
-.row.lv-fade{opacity:var(--lv-op,1);filter:grayscale(var(--lv-gray,0))}
-.lv-lead .pts b::after{content:" ◂";font-size:10px}
-.pending.lv-live{color:var(--bad);font-weight:700}
-.row.lose{opacity:.55}
-.row.lose .pts{font-weight:500}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
 .sd2{font:700 11px var(--num);color:var(--mute);margin-right:4px}
-.pending{font-size:11px;color:var(--mute)}
-@media(max-width:560px){.two,.grid2,.champs{grid-template-columns:1fr}}
-.gm.tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
-.gm.tr>.hd{grid-column:1/-1}.gm.tr>.rows{min-width:0}
-.gm.tr>.trophy{width:min(var(--tw),26vw)}
-@media(max-width:400px){.gm.tr{grid-template-columns:minmax(0,1fr)}.gm.tr>.trophy{width:min(var(--tw),50vw);justify-self:center}}
+@media(max-width:560px){.champs{grid-template-columns:1fr}}
 .bk-champ .trophy{width:min(var(--tw),100%)}
-""" + TR.CSS + BK.CSS
+""" + TR.CSS + BK.CSS + BK.CSS_CARD
 
 
 def chip(t, col, short, seed=""):
@@ -170,33 +148,97 @@ def chip(t, col, short, seed=""):
             f'<small>{e(lg)}</small></div></div>')
 
 
-def game_html(g, col, short, label=None, logo_name="", trophy=""):
-    """trophy: the winner's engraved trophy (shown only once the game is final)."""
-    rows = []
+def game_state(g):
+    """'final' | 'live' (points in, not settled) | 'upcoming' -- the bracket's rule (bracket.model)."""
+    if g["final"]:
+        return "final"
+    return "live" if any(t.get("Points") for t in g["teams"]) else "upcoming"
+
+
+def team_label(t, full_short, records):
+    """Conference short name (+ record through CCG/playoff for the current season): the bracket's second line."""
+    label = full_short.get(str(t["LeagueName"]).strip(), str(t["LeagueName"]).strip())
+    rec = records.get((str(t.get("LeagueID", "")), str(t.get("RosterID", ""))))
+    if rec:
+        label += f' · {rec["wins"]}-{rec["losses"]}'
+        if rec["ties"]:
+            label += f'-{rec["ties"]}'
+    return label
+
+
+def game_href(g):
+    """The Scoreboard's postseason game view (current-season games carry a GameID)."""
+    return f"scoreboard.html?season={g['year']}&week={g['week']}&post={g['id']}" if g.get("id") else None
+
+
+def game_card(g, col, short, records, *, title, sub="", logo_name="", trophy="", marks=None):
+    """One game as the shared bracket-style card (task 5.39; bracket.game_card draws it).
+    marks: {team name: (tag, provisional, eliminated)} for NIT groups (nit_marks)."""
+    state = game_state(g)
     teams = g["teams"]
-    if g["event"] == "NIT" and len(teams) > 2:
-        teams = sorted(teams, key=lambda t: -(t["Points"] or -1))
+    group = len(teams) > 2
+    if group and state != "upcoming":
+        teams = sorted(teams, key=lambda t: -(t["Points"] if t["Points"] is not None else -1e9))
+    one_winner = sum(1 for t in teams if t["Win"]) == 1
+    sides = []
     for t in teams:
-        lose = g["final"] and not t["Win"]
-        pts = f'{t["Points"]:.2f}' if t["Points"] is not None and (g["final"] or t["Points"]) else ""
-        key = f' data-side="{e(str(t.get("LeagueID", "")))}|{e(str(t.get("RosterID", "")))}"' if g.get("id") else ""
-        rows.append(f'<div class="row{" lose" if lose else ""}"{key}>{chip(t, col, short, t.get("Seed", "") if g["event"] == "Playoff" else "")}'
-                    f'<span class="pts"><b>{pts}</b><small></small></span></div>')
-    head = label if label is not None else (g["bowl"] or (("Group " + g["group"]) if g["group"] else ""))
-    lg = bp.bowl_logo(logo_name or g["bowl"]) if (logo_name or g["bowl"]) else ""
-    loc = ""
-    if logo_name == "National Championship":
-        site = ps.config()[1]["playoff"].get("championship_sites", {}).get(str(g.get("year", "")))
-        loc = bp.where({"location": site}) if site else ""
-    elif g["bowl"]:
-        b = next((x for x in B.bowl_list(ps.config()[1]["bowls"]) if x["name"] == g["bowl"]), None)
-        loc = bp.where(b) if b else ""
-    hd = f'<p class="hd">{lg}{e(head)}{f"<span>{e(loc)}</span>" if loc else ""}</p>' if (head or lg) else ""
-    # live layer hooks (5.40): current-season games carry their GameID; settled games are skipped
-    hook = f' data-gid="{e(g["id"])}"{" data-final=1" if g["final"] else ""}' if g.get("id") else ""
-    if trophy and g["final"]:
-        return f'<div class="gm tr"{hook}>{hd}<div class="rows">{"".join(rows)}</div>{trophy}</div>'
-    return f'<div class="gm"{hook}>{hd}{"".join(rows)}{"" if g["final"] else "<p class=pending>Upcoming</p>"}</div>'
+        bg, fg = col.get(t["Team"], ("#14213a", "#ffffff"))
+        m = (marks or {}).get(t["Team"])
+        if m:
+            tag, prov, lose = m
+            win = tag == "Winner"
+        else:
+            tag, prov = None, False
+            win = g["final"] and t["Win"]
+            lose = g["final"] and one_winner and not t["Win"]
+        score = f'{t["Points"]:.2f}' if (t["Points"] is not None and state != "upcoming") else ""
+        sides.append(BK.card_side(t["Team"], bg=bg, fg=fg, logo=logo_html(t["Team"], bg=bg), conf=team_label(t, short, records),
+                                  score=score, win=win, lose=lose, seed=t.get("Seed", "") if g["event"] == "Playoff" else "",
+                                  key=f'{t.get("LeagueID", "")}|{t.get("RosterID", "")}' if g.get("id") else "",
+                                  tag=(tag, prov) if tag else None))
+    lg = bowl_src(logo_name or g["bowl"]) if (logo_name or g["bowl"]) else ""
+    if not lg and g["event"] == "CCG":
+        lg = league_logo(short.get(str(teams[0]["LeagueName"]).strip(), ""))
+    return BK.game_card(state, sides, title=title, sub=sub, logo=lg, week=g["week"] or None, href=game_href(g),
+                        gid=g.get("id", ""), settled=bool(g["final"]), sort_by_score=group, trophy=trophy if g["final"] else "")
+
+
+def league_logo(name):
+    """assets/logos/Leagues/<short name>.png (exact short name), '' when there is none."""
+    p = f"assets/logos/Leagues/{name}.png"
+    return "../" + urllib.parse.quote(p) if name and os.path.exists(p) else ""
+
+
+def bowl_where(name, year=None, natty=False):
+    if natty:
+        site = ps.config()[1]["playoff"].get("championship_sites", {}).get(str(year or ""))
+        return bp.where({"location": site}) if site else ""
+    b = next((x for x in B.bowl_list(ps.config()[1]["bowls"]) if x["name"] == name), None)
+    return bp.where(b) if b else ""
+
+
+def nit_stage_marks(nit_games, year):
+    """{id(game): {team: mark}} for every NIT group stage (winner / lucky dog tags, eliminated teams)."""
+    out = {}
+    stages = {}
+    for g in nit_games:
+        if len(g["teams"]) > 2:
+            stages.setdefault((g["week"], g["name"]), []).append(g)
+    for (wk, name), gs in stages.items():
+        later = {t["Team"] for g in nit_games if g["week"] > wk for t in g["teams"]}
+        groups = [(id(g), g["final"], [(t["Team"], t["Points"], bool(t["Win"])) for t in g["teams"]]) for g in gs]
+        dogs = ps.nit_lucky_dogs(year, name, len(gs), sum(len(g["teams"]) for g in gs))
+        m = ps.nit_marks(groups, dogs, later or None)
+        for g in gs:
+            out[id(g)] = {t["Team"]: m[(id(g), t["Team"])] for t in g["teams"]}
+    return out
+
+
+def card_set(title, cards, snap_name, year, two=True, list_cls=""):
+    """A sub-section (bowl tier, NIT round) with its own Save image button (bracket.SET_SNAP_JS)."""
+    foot = f"{lcfg.brand()} · {year} Postseason · {bp.LINK.replace('https://', '')}"
+    return (f'<div class="bk-set" data-snap-name="{e(snap_name)}" data-snap-tag="{e(str(year))}" data-snap-foot="{e(foot)}">'
+            f'<h3>{e(title)}</h3>{BK.game_list(cards, list_cls)}</div>')
 
 
 def trophy_index(year):
@@ -350,7 +392,9 @@ def build_season(year, years, *, games=None):
     if brk:
         secs.append(section("Bracket", "", brk, "bracket"))
 
-    # playoff: latest round first
+    records = bracket_record_map(year, G)
+
+    # playoff: latest round first (past seasons; the current page shows the Bracket only)
     if po:
         # Ties (2020: Championship and Third Place Game share a week and round) break by name, title game
         # first, so the page doesn't flip between runs (set order follows string hashing).
@@ -369,9 +413,10 @@ def build_season(year, years, *, games=None):
                 if natty:
                     return "" if brk else trophy_for(T, ("NationalTitle", "National Championship", ""), g)
                 return trophy_for(T, ("PlayoffRound", g["bowl"], name), g) if g["bowl"] else ""
-            inner = "".join(game_html(g, col, short, "" if natty else g["bowl"], logo_name="National Championship" if natty else "",
-                                      trophy=tro(g)) for g in gs)
-            body += f'<h3>{e(name)}</h3><div class="{"two" if len(gs) > 1 else ""}">{inner}</div>'
+            cards = [game_card(g, col, short, records, title=("National Championship" if natty else g["bowl"] or name),
+                               sub=bowl_where(g["bowl"], year, natty) if (natty or g["bowl"]) else "",
+                               logo_name="National Championship" if natty else "", trophy=tro(g)) for g in gs]
+            body += card_set(name, cards, f"Playoff · {name}", year)
         if not (int(year) >= ps.current_season() and "playoff" in hidden_sections()):
             secs.append(section("Playoff", f"{len([g for g in po])} games", body, "playoff"))
 
@@ -383,20 +428,25 @@ def build_season(year, years, *, games=None):
         body = ""
         for w in weeks:
             gs = sorted([g for g in bw if g["week"] == w], key=lambda g: g["bowl"])
-            body += (f'<h3>{e(tier[w])}</h3><div class="two">'
-                     f'{"".join(game_html(g, col, short, trophy=trophy_for(T, ("Bowl", g["bowl"], ""), g)) for g in gs)}</div>')
+            cards = [game_card(g, col, short, records, title=g["bowl"], sub=bowl_where(g["bowl"]),
+                               trophy=trophy_for(T, ("Bowl", g["bowl"], ""), g)) for g in gs]
+            body += card_set(tier[w], cards, tier[w], year)
         secs.append(section("Bowls", f"{len(bw)} games", body, "bowls"))
 
     # NIT: latest round first
     if nit:
+        marks = nit_stage_marks(nit, year)
         rounds = sorted({(g["week"], g["name"]) for g in nit}, key=lambda x: -x[0])
         body = ""
         for wk, name in rounds:
             gs = sorted([g for g in nit if (g["week"], g["name"]) == (wk, name)], key=lambda g: g["group"] or "")
             last_nit = (wk, name) == rounds[0] and len(gs) == 1 and len(gs[0]["teams"]) == 2
-            inner = "".join(game_html(g, col, short, ("Group " + g["group"]) if g["group"] else "",
-                                      trophy=trophy_for(T, ("NIT", "NIT", ""), g) if last_nit else "") for g in gs)
-            body += f'<h3>{e(name)}</h3><div class="two">{inner}</div>'
+            cards = [game_card(g, col, short, records,
+                               title=f'{name} · Group {g["group"]}' if g["group"] else (g["bowl"] or name),
+                               sub=bowl_where(g["bowl"]) if g["bowl"] and not g["group"] else "",
+                               logo_name="Stagg Bowl" if last_nit else "", marks=marks.get(id(g)),
+                               trophy=trophy_for(T, ("NIT", "NIT", ""), g) if last_nit else "") for g in gs]
+            body += card_set(name, cards, f"NIT · {name}", year)
         secs.append(section("NIT", "", body, "nit"))
 
     # CCG
@@ -404,9 +454,9 @@ def build_season(year, years, *, games=None):
     if cc:
         def lgname(g):
             return short.get(g["teams"][0]["LeagueName"], g["teams"][0]["LeagueName"])
-        body = '<div class="two">' + "".join(game_html(g, col, short, lgname(g), trophy=trophy_for(T, ("CCG", f"{lgname(g)} Championship", ""), g))
-                                             for g in sorted(cc, key=lgname)) + "</div>"
-        secs.append(section("Conference Championships", "", body, "ccg"))
+        cards = [game_card(g, col, short, records, title=f"{lgname(g)} Championship",
+                           trophy=trophy_for(T, ("CCG", f"{lgname(g)} Championship", ""), g)) for g in sorted(cc, key=lgname)]
+        secs.append(section("Conference Championships", "", BK.game_list(cards), "ccg"))
 
     if not secs:
         secs.append('<p class="status">Nothing published yet for this season.</p>')
@@ -422,6 +472,7 @@ def build_season(year, years, *, games=None):
             f'<header><h1>{lcfg.brand()} <em>{year} Postseason</em></h1></header>' + "".join(secs) + note
             # fold + save image on every section (CW, 2026-11-07 site design rule)
             + bp.FOLD_JS + bp.snap_js(0, foot=f"{lcfg.brand()} · {year} Postseason · {bp.LINK.replace('https://', '')}", tag=str(year), projection=False)
+            + BK.SET_SNAP_JS + ("" if brk else '<script src="assets/bracket.js"></script>')  # bracket.js: dimmed rows in images
             + live + "</div></body></html>")
 
 

@@ -97,6 +97,8 @@
       const el = w.document.getElementById('snap');
       prepareDetails(w, el);
       plainColors(w, w.document.documentElement);
+      // dimmed team rows (bracket + game cards): html2canvas can't draw CSS filter (assets/bracket.js)
+      if (window.NCAABracket?.forImage) await window.NCAABracket.forImage(el);
       // Tall captures go out in parts, cut between games/rows (5.40): phones cap canvas size and
       // memory, and an over-size canvas fails (often silently) instead of saving.
       const H = Math.ceil(el.scrollHeight), W = Math.ceil(el.scrollWidth) || width;

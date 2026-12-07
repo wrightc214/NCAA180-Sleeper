@@ -72,3 +72,10 @@ test('NIT group live: leader marked, chances from the group model', () => {
   assert.strictEqual(v.sides['A|1'].lead, false);
   near(v.sides['C|3'].strength, 10 / 60);
 });
+
+test('game cards (5.39): faded text falls back to black/white under 4.5:1', () => {
+  assert.equal(M.readable('#1a1a1a', '#ffffff'), '#ffffff');
+  assert.equal(M.readable('#808080', '#a0a0a0'), '#000000');
+  assert.equal(M.readable('#303030', '#505050'), '#ffffff');
+  for (const bg of ['#777777', '#5a5a5a', '#9b9b9b', '#c8102e']) assert.ok(M.contrast(bg, M.readable(bg, '#888888')) >= 4.5, bg);
+});
