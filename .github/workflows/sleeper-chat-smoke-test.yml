@@ -2,6 +2,10 @@ name: Sleeper chat smoke test
 
 on:
   workflow_dispatch:
+    inputs:
+      message:
+        description: "Text to post (blank = the standard test message). Test league only."
+        default: ""
 
 permissions: {}
 
@@ -13,6 +17,7 @@ jobs:
       - name: Post to the NCAA 180 test league
         env:
           SLEEPER_SESSION_TOKEN: ${{ secrets.SLEEPER_SESSION_TOKEN }}
+          MESSAGE: ${{ inputs.message }}
         run: |
           python3 - <<'PY'
           import json
@@ -30,7 +35,7 @@ jobs:
               raise SystemExit("Set the SLEEPER_SESSION_TOKEN Actions secret for SLM.")
 
           league_id = "1432137859359313920"
-          message = "NCAA 180 test message from Super League Manager."
+          message = os.environ.get("MESSAGE") or "NCAA 180 test message from Super League Manager."
           client_id = str(uuid.uuid4())
           operation = "create_message"
           query = (
