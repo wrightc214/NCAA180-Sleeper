@@ -156,26 +156,37 @@ def test_cards_use_the_bracket_pair_and_fade():
     h = pp.game_card(bowl("final"), col, SHORT, {}, title="Rose Bowl")
     for name in ("Alabama", "Auburn"):
         bg, fg = col[name]
-        assert f'style="background:{bg};color:{fg}"' in h
+        assert f'style="background:{bg};color:{fg}' in h
     d = pp.ps.config()[1]["display"]["bracket"]
-    assert f'--bk-dim:{float(d["loser_opacity"])};--bk-gray:{float(d["loser_grayscale"])}' in h
+    assert (f'--bk-dim:{float(d["loser_opacity"])};--bk-gray:{float(d["loser_grayscale"])};'
+            f'--bk-lop:{float(d["loser_logo_opacity"])};--bk-lgray:{float(d["loser_logo_grayscale"])}') in h
     assert re.search(r'class="bk-row lose"[^>]*data-xbg=', h)  # export colours, like the bracket
     assert "opacity" not in BK.CSS_CARD and "filter" not in BK.CSS_CARD  # the fade comes from BK.CSS only
 
 
+def test_loser_logo_dims_on_its_own():
+    """CW, Dec 7 (C2): the losing row fades toward its surface; its logo has its own opacity / grey."""
+    assert ".bk-row.lose img{opacity:var(--bk-lop,.6);filter:grayscale(var(--bk-lgray,.3))}" in BK.CSS
+    lose_rule = re.search(r"\.bk-row\.lose\{[^}]*\}", BK.CSS).group(0)
+    assert "opacity" not in lose_rule and "filter" not in lose_rule and "color-mix" in lose_rule
+    d = pp.ps.config()[1]["display"]["bracket"]
+    assert (d["loser_logo_opacity"], d["loser_logo_grayscale"]) == (0.6, 0.3)
+
+
 # ------------------------------------------------------------------ Playoff unchanged
-# sha256 of the Playoff bracket markup before task 5.39 (fixed colours and clock, so data edits to
-# team colours don't trip it). A deliberate Playoff change updates these with the reason in the PR.
+# sha256 of the Playoff bracket markup (fixed colours and clock, so data edits to team colours don't
+# trip it). A deliberate Playoff change updates these with the reason in the PR. Last updated by task
+# 5.39 (CW, Dec 7): the loser's logo dims on its own; the row's fade moved from opacity to colour mixing.
 PLAYOFF_SHA = {
-    "final": "17952b03b9aa0055ab164072b46fe434958aff12df838ef5c92b00302dc97d28",
-    "e8-live": "41f1fe405c462fa6b06c704459120066d9513a14f9cebb76661ef3877d222a49",
-    "s16-live": "114e17ade011b4008387e77d67b2fc47024582ef6c2082e31d09db04825821b4",
+    "final": "fadc3c5e4c2526a65308a071712ff2b7ab01187d55c48a9d50d57e09dcc09312",
+    "e8-live": "c51fbefa364126cd4eb6ebf713537a707ccb2aa30ed557edb89eb656e3f64e03",
+    "s16-live": "f96a64ca601be24db982ae0aa2c072f7816e0398bbbb9f470734c9233fa886f5",
 }
-CSS_SHA = "d3ca58994dea458b95ff3a9bd7a958b9916a0b691ff90d4e3f19b14b8c085930"
+CSS_SHA = "0ce83eda839669910f1095552d2e8a3478e44adc5a6a964896549213d8864e35"
 
 
 @pytest.mark.parametrize("state", sorted(PLAYOFF_SHA))
-def test_playoff_bracket_output_byte_identical(state, monkeypatch):
+def test_playoff_bracket_output_pinned(state, monkeypatch):
     import bracket_fixture as F
     monkeypatch.setattr(BK, "now_et", lambda: "Mon Dec 7, 12:00 PM ET")
     po = F.playoff_2025(state, state != "final")

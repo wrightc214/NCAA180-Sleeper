@@ -272,13 +272,18 @@ def model(R, *, year, title, eyebrow, round_names, weeks, side, href=None, bowls
 
 # ---------------------------------------------------------------- shared pieces
 def row_html(s, dim=None, cls=""):
-    """One team row (or a neutral TBD row). dim = (opacity, grayscale) for the export colours."""
+    """One team row (or a neutral TBD row). dim = (opacity, grayscale[, logo opacity, logo grayscale])."""
     if s is None:
         return f'<div class="bk-row tbd {cls}"><span class="bk-sd"></span><span class="bk-nm"><b>TBD</b></span><span class="bk-pt"></span></div>'
     c = "bk-row" + (" win" if s["win"] else "") + (" lose" if s["lose"] else "") + (f" {cls}" if cls else "")
-    x = f' data-xbg="{gray_mix(s["bg"], dim[1])}" data-xfg="{gray_mix(s["fg"], dim[1])}"' if (s["lose"] and dim) else ""
+    x = v = ""
+    if s["lose"]:  # greyed team pair: CSS fades it toward the surface; the logo dims on its own (CW, Dec 7)
+        g = dim[1] if dim else 0.6
+        xb, xf = gray_mix(s["bg"], g), gray_mix(s["fg"], g)
+        v = f";--rb:{xb};--rf:{xf}"
+        x = f' data-xbg="{xb}" data-xfg="{xf}"' if dim else ""
     k = f' data-side="{e(s["key"])}"' if s.get("key") else ""  # LeagueID|RosterID for the live layer (5.40)
-    return (f'<div class="{c}" style="background:{s["bg"]};color:{s["fg"]}"{x}{k}>'
+    return (f'<div class="{c}" style="background:{s["bg"]};color:{s["fg"]}{v}"{x}{k}>'
             f'<span class="bk-sd">{e(str(s.get("seed") or ""))}</span>{s["logo"]}'
             f'<span class="bk-nm"><b>{e(s["name"])}</b><small{_cls(s.get("sub_cls"))}>{e(s.get("conf") or "")}</small></span>'
             f'{_tag(s.get("tag"))}<span class="bk-pt"><b>{e(s["score"])}</b><small></small></span></div>')
@@ -349,7 +354,8 @@ def img(src, extra=""):
 
 
 def dim_vars(dim):
-    return f"--bk-dim:{dim[0]};--bk-gray:{dim[1]}"
+    v = f"--bk-dim:{dim[0]};--bk-gray:{dim[1]}"
+    return v + (f";--bk-lop:{dim[2]};--bk-lgray:{dim[3]}" if len(dim) > 3 else "")
 
 
 # ---------------------------------------------------------------- desktop
@@ -719,7 +725,7 @@ CSS_CARD = """
 
 # ---------------------------------------------------------------- styles
 CSS = """
-.bk{--bk-ink:var(--ink);position:relative}
+.bk{--bk-ink:var(--ink);--bk-surf:var(--panel);position:relative}
 .bk .bk-eb{font:600 13px var(--num);letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
 .bk .bk-h1{font:900 44px/1 var(--disp);text-transform:uppercase;letter-spacing:.01em;color:var(--ink)}
 .bk .bk-st{color:var(--mute);font-size:13px}
@@ -740,7 +746,10 @@ CSS = """
 a.bk-g:hover,a.bk-card:hover,a.bk-xb:hover{outline:2px solid var(--ink);outline-offset:2px}
 a.bk-g:focus-visible,a.bk-card:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .bk-row{display:flex;align-items:center;gap:8px;min-height:42px;box-sizing:border-box;padding:3px 10px 3px 8px;border-radius:6px}
-.bk-row.lose{opacity:var(--bk-dim,.35);filter:grayscale(var(--bk-gray,.6))}
+/* a dimmed row: the greyed team pair (--rb/--rf) faded toward the surface it sits on, the logo dimmed on
+   its own (loser_logo_* in config) -- the same look as fading the whole row, minus the logo (CW, Dec 7) */
+.bk-row.lose{background:color-mix(in srgb,var(--rb) calc(var(--bk-dim,.35)*100%),var(--bk-surf,var(--panel)))!important;color:color-mix(in srgb,var(--rf) calc(var(--bk-dim,.35)*100%),var(--bk-surf,var(--panel)))!important}
+.bk-row.lose img{opacity:var(--bk-lop,.6);filter:grayscale(var(--bk-lgray,.3))}
 .bk-row.tbd{background:transparent;border:1px dashed var(--line);color:var(--mute)}
 .bk-row.tbd b{font-weight:600}
 .bk-sd{width:18px;flex:none;text-align:right;font:600 13px var(--num)}
@@ -753,7 +762,8 @@ a.bk-g:focus-visible,a.bk-card:focus-visible{outline:3px solid var(--accent);out
 .bk-pt b,.bk-pt small{display:block;font:inherit}
 .bk-pt small{font:600 9px var(--sans,sans-serif);letter-spacing:.03em;opacity:.85;color:inherit;margin-top:1px;white-space:nowrap}
 .bk-pt.lv-pre b{opacity:.7;font-style:italic;font-weight:500}
-.bk-row.lv-fade{opacity:var(--lv-op,1);filter:grayscale(var(--lv-gray,0))}
+.bk-row.lv-fade{background:color-mix(in srgb,var(--rb) calc(var(--lv-op,1)*100%),var(--bk-surf,var(--panel)))!important;color:color-mix(in srgb,var(--rf) calc(var(--lv-op,1)*100%),var(--bk-surf,var(--panel)))!important}
+.bk-row.lv-fade img{opacity:var(--lv-lop,1);filter:grayscale(var(--lv-lgray,0))}
 .bk-live{display:inline-block;font:700 10px/1 var(--num);letter-spacing:.08em;color:#fff;background:#b42318;border-radius:3px;padding:3px 5px 2px}
 .bk-live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#fff;margin:0 4px 1px 0;vertical-align:middle}
 .bk-g>.bk-live{position:absolute;right:-6px;top:-9px}
@@ -787,7 +797,7 @@ a.bk-g:focus-visible,a.bk-card:focus-visible{outline:3px solid var(--accent);out
 .bk-track{position:relative;transition:transform .35s ease}
 .bk-col{position:absolute;top:0;transition:opacity .35s ease}
 .bk-col>*{position:absolute;left:0;transition:top .35s ease}
-.bk-card,.bk-x1 .bk-card{display:flex;flex-direction:column;gap:4px;padding:8px;box-sizing:border-box;border-radius:10px;background:var(--bg);border:1px solid var(--line);text-decoration:none;color:inherit}
+.bk-card,.bk-x1 .bk-card{--bk-surf:var(--bg);display:flex;flex-direction:column;gap:4px;padding:8px;box-sizing:border-box;border-radius:10px;background:var(--bg);border:1px solid var(--line);text-decoration:none;color:inherit}
 .bk-phone .bk-nm b,.bk-x1 .bk-nm b{white-space:normal}
 .bk-phone .bk-card{padding:6px}.bk-phone .bk-row{gap:5px;padding:3px 8px 3px 6px}
 .bk-phone .bk-nm b{overflow-wrap:anywhere}

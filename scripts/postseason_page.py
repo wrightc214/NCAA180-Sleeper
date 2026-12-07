@@ -150,9 +150,10 @@ def chip(t, col, short, seed=""):
 
 
 def loser_dim():
-    """(opacity, grayscale) for an eliminated team row: config postseason.display.bracket (the bracket's fade)."""
+    """(opacity, grayscale, logo opacity, logo grayscale) for an eliminated team row: config postseason.display.bracket."""
     d = ps.config()[1]["display"].get("bracket", {})
-    return float(d.get("loser_opacity", 0.35)), float(d.get("loser_grayscale", 0.6))
+    return (float(d.get("loser_opacity", 0.35)), float(d.get("loser_grayscale", 0.6)),
+            float(d.get("loser_logo_opacity", 0.6)), float(d.get("loser_logo_grayscale", 0.3)))
 
 
 def game_state(g):

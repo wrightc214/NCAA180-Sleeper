@@ -78,7 +78,8 @@ class PostseasonLiveBrowser(unittest.TestCase):
     def rows(self, page, sel):
         return page.eval_on_selector_all(sel, """els => els.map(r => ({side: r.dataset.side,
             top: r.querySelector('.bk-pt b, .pts b')?.textContent, bottom: r.querySelector('.bk-pt small, .pts small')?.textContent,
-            fade: r.classList.contains('lv-fade'), op: parseFloat(getComputedStyle(r).opacity)}))""")
+            fade: r.classList.contains('lv-fade'), op: parseFloat(getComputedStyle(r).getPropertyValue('--lv-op') || 1),
+            lop: parseFloat(getComputedStyle(r.querySelector('img') || r).opacity)}))""")
 
     def test_playoff_list_hidden_on_current_season(self):
         page, errors = self.open(1300, 'pre')
@@ -110,8 +111,12 @@ class PostseasonLiveBrowser(unittest.TestCase):
                 self.assertTrue(all(re.fullmatch(r'-?\d+\.\d\d', r['top']) for r in live), live[:3])
                 self.assertGreaterEqual(page.locator('.bk-g.st-live, .bk-card.st-live').count(), 16)
                 # one full-colour side per two-team game, the other faded no further than the eliminated look
+                # (the row fades by colour mixing; its logo by its own opacity, never below loser_logo_opacity)
                 for r in rows:
                     self.assertGreaterEqual(r['op'], 0.35 - 1e-6)
+                    self.assertGreaterEqual(r['lop'], 0.6 - 1e-6)
+                faded = [r for r in rows if r['fade']]
+                self.assertTrue(any(r['lop'] < 1 for r in faded))
                 self.assertTrue(any(r['fade'] for r in rows))
                 nit = self.rows(page, '#nit .bk-gc[data-gid]:not([data-final]) .bk-row[data-side]')
                 self.assertTrue(nit and all((r['bottom'] or '').startswith('PROJ ') for r in nit if r['top']))
@@ -158,7 +163,7 @@ class PostseasonLiveBrowser(unittest.TestCase):
         for o in order:
             if all(x == x for x in o):
                 self.assertEqual(o, sorted(o, reverse=True))
-        ops = page.evaluate("[...document.querySelectorAll('.bk-gc .bk-row.lv-fade')].map(r => getComputedStyle(r).opacity)")
+        ops = page.evaluate("[...document.querySelectorAll('.bk-gc .bk-row.lv-fade')].map(r => getComputedStyle(r).getPropertyValue('--lv-op'))")
         self.assertTrue(all(float(x) >= 0.35 - 1e-6 for x in ops), ops)
         self.assertEqual(errors, [])
         page.close()

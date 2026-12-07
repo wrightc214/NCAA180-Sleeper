@@ -153,20 +153,38 @@
   // dimmed losers without CSS filter (html2canvas can't draw it): precomputed colours + grey logos
   async function forImage(el, gray) {
     const cache = new Map();
-    // .lv-fade = live fading (5.40): its own grey level in data-lvg, colours precomputed by postseason-live.js
-    // Also called by NCAASnap on every saved section (game cards, task 5.39): rows already converted are
-    // skipped; without a gray level the row's own --bk-gray applies (cards: 1).
+    // Dimmed rows (.lose) and live fading (.lv-fade, 5.40): greyed pair in data-xbg/xfg (server, or
+    // postseason-live.js), faded toward the row's --bk-surf; the logo gets its own opacity / grey.
+    // Also called by NCAASnap on every saved section (game cards, task 5.39); rows already converted are
+    // skipped. `gray` is kept for callers; the levels come from the row's own CSS variables.
+    // html2canvas can't draw color-mix() or filter: bake the faded colours and the logo's own dim in.
+    const rgb = c => {
+      const m = String(c).trim().match(/^#([\da-f]{6})$/i);
+      if (m) return [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16));
+      const n = String(c).match(/[\d.]+/g);
+      return n && n.length >= 3 ? n.slice(0, 3).map(Number) : null;
+    };
+    const mix = (a, b, t) => 'rgb(' + a.map((v, i) => Math.round(t * v + (1 - t) * b[i])).join(',') + ')';
     for (const row of el.querySelectorAll('.bk-row.lose, .bk-row.lv-fade')) {
       if (!row.dataset.xbg || row.dataset.xdone) continue;
-      const cs = (row.ownerDocument.defaultView || window).getComputedStyle(row);
-      const g = row.dataset.lvg !== undefined ? Number(row.dataset.lvg)
-        : gray !== undefined ? gray : (parseFloat(cs.getPropertyValue('--bk-gray')) || 0.6);
+      const cs = (row.ownerDocument.defaultView || window).getComputedStyle(row), V = k => cs.getPropertyValue(k).trim();
+      const live = row.classList.contains('lv-fade');
+      const op = parseFloat(V(live ? '--lv-op' : '--bk-dim')) || (live ? 1 : 0.35);
+      const lop = parseFloat(V(live ? '--lv-lop' : '--bk-lop')) || (live ? 1 : 0.6);
+      const lg = parseFloat(V(live ? '--lv-lgray' : '--bk-lgray')) || 0;
+      const surf = rgb(V('--bk-surf')) || rgb(getComputedStyle(row.ownerDocument.body).backgroundColor) || [255, 255, 255];
       row.dataset.xdone = '1';
-      row.style.background = row.dataset.xbg; row.style.color = row.dataset.xfg; row.style.filter = 'none';
+      const xb = rgb(row.dataset.xbg), xf = rgb(row.dataset.xfg);
+      row.style.setProperty('background', xb ? mix(xb, surf, op) : row.dataset.xbg, 'important');
+      row.style.setProperty('color', xf ? mix(xf, surf, op) : row.dataset.xfg, 'important');
+      row.style.filter = 'none';
       for (const im of row.querySelectorAll('img')) {
-        const src = im.src, k = src + '|' + g;
-        if (!cache.has(k)) cache.set(k, grayLogo(src, g).catch(() => src));
-        im.src = await cache.get(k);
+        const src = im.src, k = src + '|' + lg;
+        if (lg > 0) {
+          if (!cache.has(k)) cache.set(k, grayLogo(src, lg).catch(() => src));
+          im.src = await cache.get(k);
+        }
+        im.style.filter = 'none'; im.style.opacity = String(lop);
       }
     }
     for (const a of el.querySelectorAll('a')) a.removeAttribute('href');
@@ -254,7 +272,7 @@
         w = Number(t.dataset.w); file = t.dataset.file; live = t.dataset.live === '1'; scale = Number(t.dataset.scale) || 2;
       }
       // the export copy lives off-screen while logos are converted
-      host.style.cssText = 'position:fixed;left:-20000px;top:0';
+      host.style.cssText = 'position:fixed;left:-20000px;top:0;--bk-surf:var(--bg)';  // images sit on --bg
       document.body.append(host);
       try { await forImage(host, dimGray); } finally { host.remove(); host.removeAttribute('style'); }
       // live scores filled in by postseason-live.js (5.40) carry the same live label + timestamp
