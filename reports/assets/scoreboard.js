@@ -263,8 +263,10 @@
   function renderPair(models,playerSets,warns,games) {
     const [a,b]=models,center=title(games,models),isFinal=center.includes('FINAL'),pregame=models.every(m=>m.starters.every(p=>['pre','bye','out'].includes(p.phase)));
     snapState=isFinal?'final':pregame?'pregame':'live';
-    const slots=index.leagues[leagueId].slots;
-    const benches=chosen.map((r,i)=>C.benchPlayers(r,playerSets[i],models[i].starters,slots,cfg,pregame));
+    // Postseason games can be opened with "All conferences" (leagueId ''): use each team's own league.
+    const slotsOf=r=>(index.leagues[r.leagueId]||index.leagues[leagueId]||{}).slots||[];
+    const slots=slotsOf(chosen[0]);
+    const benches=chosen.map((r,i)=>C.benchPlayers(r,playerSets[i],models[i].starters,slotsOf(r),cfg,pregame));
     let html=`<div class="eyebrow">${postGame?`${escape(gLabel(postGame))} · ${season} · ${escape(wkName(week))}`:`${escape(index.leagues[leagueId].label||index.leagues[leagueId].name)} · ${season} · ${baseline.pairs?'Conference Championship':`Week ${week}`}`}</div><div class="top">${header(chosen[0],a,false,isFinal,pregame)}<div class="mid">${badges().map(b=>`<img class="gbadge" src="${b.src}" alt="${escape(b.alt)}" title="${escape(b.alt)}">`).join('')}<div class="mid-status">${center}</div></div>${header(chosen[1],b,true,isFinal,pregame)}</div><div class="odds">`;
     const missing=models.some(m=>m.starters.some(p=>p.phase==='unknown'));
     if(isFinal) {
