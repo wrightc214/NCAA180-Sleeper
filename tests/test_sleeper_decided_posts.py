@@ -30,6 +30,16 @@ NIT = [side("NIT-A", "NIT", A, "11", "Indiana", stage="Opening Groups", bowl="Gr
 ROWS = PO1 + PO2 + CCG + DWIGHT + INTRA + NIT
 
 
+# Sleeper usernames by (league, roster); roster 4 (Alabama) is orphaned -> no handle.
+HANDLES = {(A, "1"): "wrightc214", (B, "2"): "lanceboneau", (A, "3"): "duckfan", (A, "11"): "hoosier",
+           (B, "12"): "herd", (C, "13"): "wolfpack", (A, "20"): "rainbow", (A, "21"): "rebel"}
+LINK = "https://ncaa180.short.gy/postseason"
+
+
+def handle_for(league, rid):
+    return HANDLES.get((league, rid), "")
+
+
 def res(sides, points, winner, final=True):
     return (sides[0]["GameID"], sides, points, winner, final)
 
@@ -41,7 +51,7 @@ class Fakes:
     def kw(self):
         return dict(send_text=lambda lg, text, cid: self.texts.append((lg, text, cid)) or f"t{len(self.texts)}",
                     send_photo=lambda lg, path, cap, cid: self.photos.append((lg, path, cap)) or f"p{len(self.photos)}",
-                    image_for=lambda r: f"{r['GameID']}.png", save=self.save)
+                    image_for=lambda r: f"{r['GameID']}.png", save=self.save, handle_for=handle_for)
 
     def save(self, msg):
         self.saves += 1
@@ -85,6 +95,26 @@ class Selection(unittest.TestCase):
         games = D.season_games(ROWS, 2026, 13, ST["events"], NAMES)
         self.assertEqual(sorted(games), ["NIT-A", "PO1", "PO2"])  # no CCG, Dwight Fight, intra-league bowl
 
+    def test_same_league_games_from_their_start_week(self):
+        rows = [dict(r, Week="14") for r in ROWS]
+        self.assertEqual(sorted(D.season_games(rows, 2026, 14, ST["events"], NAMES, (2026, 14))),
+                         ["BW1", "NIT-A", "PO1", "PO2"])  # + intra-league bowl; never CCG or Dwight Fight
+        self.assertEqual(sorted(D.season_games(ROWS, 2026, 13, ST["events"], NAMES, (2026, 14))),
+                         ["NIT-A", "PO1", "PO2"])  # week 13: interleague only
+        self.assertEqual(sorted(D.season_games(rows, 2026, 14, ST["events"], NAMES, None)),
+                         ["NIT-A", "PO1", "PO2"])  # no same_league_start: off
+
+    def test_tuesday_catch_up_never_backfills_same_league_before_start(self):
+        ledger, st = [], dict(ST, same_league_start=(2026, 14))
+        with mock.patch.object(D, "postseason_rows", return_value=INTRA):
+            added = D.plan(2026, [13], "settle", st, ledger, NAMES, settled=lambda y, w, games, s: [
+                res(sides, [120, 100], 0) for sides in games.values()])
+        self.assertEqual(added, [])
+        with mock.patch.object(D, "postseason_rows", return_value=[dict(r, Week="14") for r in INTRA]):
+            added = D.plan(2026, [14], "live", st, ledger, NAMES, live=lambda y, w, games, s: [
+                res(sides, [120, 100], 0) for sides in games.values()])
+        self.assertEqual([(r["GameID"], r["LeagueID"], r["RosterIDs"]) for r in added], [("BW1", A, "9 10")])
+
     def test_dwight_never_even_if_listed_by_mistake_needs_config(self):
         games = D.season_games(ROWS, 2026, 13, ("Playoff",), NAMES)
         self.assertEqual(sorted(games), ["PO1", "PO2"])
@@ -109,30 +139,81 @@ class Selection(unittest.TestCase):
             D.plan(2026, [13], "live", ST, ledger, NAMES,
                    live=lambda *a: [res(PO1, [130, 100], 0), res(PO2, [140, 90], 0), res(NIT, [120, 110, 100], 0)])
         D.deliver(ledger, NAMES, {}, **f.kw())
-        self.assertEqual(sorted(lg for lg, _, _ in f.texts), [A, B, C])  # one text per league
-        pac = next(t for lg, t, _ in f.texts if lg == A)
-        self.assertEqual(pac.splitlines()[0], "NCAA 180 Postseason · Week 13 · Pac-12 — decided games:")
-        self.assertIn("First Round: #8 Arizona State 130.0 – 100.0 #25 Montana · Final", pac)
+        self.assertEqual(f.texts, [])  # no combined text post
         self.assertEqual([p for lg, p, _ in f.photos if lg == A], ["PO1.png", "PO2.png", "NIT-A.png"])
+        self.assertEqual([p for lg, p, _ in f.photos if lg == B], ["PO1.png", "NIT-A.png"])
+        self.assertEqual([p for lg, p, _ in f.photos if lg == C], ["PO2.png", "NIT-A.png"])
+        pac = [c for lg, _, c in f.photos if lg == A]
+        self.assertEqual(pac[0], "First Round: #8 Arizona State 130.0 – 100.0 #25 Montana · Final @wrightc214")
+        self.assertTrue(all(r["TextStatus"] == "caption" and r["ImageStatus"] == "sent" for r in ledger))
 
 
 class Batching(unittest.TestCase):
-    def test_two_games_one_text_two_images(self):
+    def test_one_photo_per_game_caption_mentions_link_on_last(self):
         ledger, f = [], Fakes()
         D.queue(ledger, 2026, 13, [res(PO1, [130.4, 112.9], 0, False), res(PO2, [99.0, 120.0], 1)])
-        D.deliver(ledger, NAMES, {}, **f.kw())
-        a_texts = [t for lg, t, _ in f.texts if lg == A]
-        self.assertEqual(len(a_texts), 1)
-        self.assertEqual(a_texts[0].splitlines()[1:], [
-            "First Round: #8 Arizona State 130.4 – 112.9 #25 Montana · Decided",
-            "First Round: #29 Alabama 120.0 – 99.0 #4 Oregon · Final"])
-        self.assertEqual([p for lg, p, _ in f.photos if lg == A], ["PO1.png", "PO2.png"])
-        f2, ledger2 = Fakes(), []
-        D.queue(ledger2, 2026, 13, [res(PO1, [130.4, 112.9], 0)])
-        D.deliver(ledger2, NAMES, {}, link="https://ncaa180.short.gy/postseason", **f2.kw())
-        self.assertTrue(all(t.endswith("\nhttps://ncaa180.short.gy/postseason") for _, t, _ in f2.texts))
+        D.deliver(ledger, NAMES, {}, link=LINK, **f.kw())
+        self.assertEqual(f.texts, [])
+        self.assertEqual([(p, c) for lg, p, c in f.photos if lg == A], [
+            ("PO1.png", "First Round: #8 Arizona State 130.4 – 112.9 #25 Montana · Decided @wrightc214"),
+            ("PO2.png", "First Round: #29 Alabama 120.0 – 99.0 #4 Oregon · Final @duckfan\n" + LINK)])
+        # cross-league: each chat mentions only its own manager; the orphaned Alabama gets none
+        self.assertEqual([c for lg, _, c in f.photos if lg == B],
+                         ["First Round: #8 Arizona State 130.4 – 112.9 #25 Montana · Decided @lanceboneau\n" + LINK])
+        self.assertEqual([c for lg, _, c in f.photos if lg == C],
+                         ["First Round: #29 Alabama 120.0 – 99.0 #4 Oregon · Final\n" + LINK])
+        self.assertEqual(sum(LINK in c for _, _, c in f.photos), 3)  # once per league batch
         # reserve + confirm saved around every send
-        self.assertEqual(f.saves, 2 * (len(f.texts) + len(f.photos)))
+        self.assertEqual(f.saves, 2 * len(f.photos))
+
+    def test_same_league_game_mentions_both(self):
+        game = [side("PO6", "Playoff", A, "20", "Hawaii", "1"), side("PO6", "Playoff", A, "21", "UNLV", "13")]
+        ledger, f = [], Fakes()
+        D.queue(ledger, 2026, 13, [res(game, [120.0, 100.0], 0)])
+        D.deliver(ledger, NAMES, {}, **f.kw())
+        self.assertEqual([c for _, _, c in f.photos],
+                         ["First Round: #1 Hawaii 120.0 – 100.0 #13 UNLV · Final @rainbow @rebel"])
+
+    def test_nit_group_mentions_this_leagues_manager(self):
+        ledger, f = [], Fakes()
+        D.queue(ledger, 2026, 13, [res(NIT, [110.0, 130.0, 90.0], 1)])
+        D.deliver(ledger, NAMES, {}, **f.kw())
+        caps = {lg: c for lg, _, c in f.photos}
+        self.assertTrue(caps[A].endswith("· Final @hoosier"))
+        self.assertTrue(caps[B].endswith("· Final @herd"))
+        self.assertTrue(caps[C].endswith("· Final @wolfpack"))
+
+    def test_render_failure_sends_one_text_and_skips_image(self):
+        ledger, f = [], Fakes()
+        D.queue(ledger, 2026, 13, [res(PO1, [130.0, 100.0], 0), res(PO2, [140.0, 90.0], 0)])
+        kw = f.kw()
+
+        def image_for(r):
+            if r["GameID"] == "PO1":
+                raise RuntimeError("playwright timeout")
+            return f"{r['GameID']}.png"
+        kw["image_for"] = image_for
+        self.assertEqual(D.deliver(ledger, NAMES, {}, link=LINK, **kw), 0)
+        self.assertEqual([(lg, t) for lg, t, _ in f.texts], [
+            (A, "First Round: #8 Arizona State 130.0 – 100.0 #25 Montana · Final @wrightc214"),
+            (B, "First Round: #8 Arizona State 130.0 – 100.0 #25 Montana · Final @lanceboneau\n" + LINK)])
+        self.assertEqual([(lg, p) for lg, p, _ in f.photos], [(A, "PO2.png"), (C, "PO2.png")])
+        po1 = [r for r in ledger if r["GameID"] == "PO1"]
+        self.assertTrue(all(r["TextStatus"] == "sent" and r["ImageStatus"] == "skipped" for r in po1))
+        f2 = Fakes()
+        D.deliver(ledger, NAMES, {}, **f2.kw())  # re-run: nothing, and no card retry
+        self.assertEqual((f2.texts, f2.photos), ([], []))
+
+    def test_old_format_rows_never_resent(self):
+        ledger = []
+        D.queue(ledger, 2026, 13, [res(PO1, [130.0, 100.0], 0)])
+        for r in ledger:  # pre-5.49.1 week 13 row: text + image both sent, no RosterIDs column
+            r.update(TextStatus="sent", TextMessageID="t", ImageStatus="sent", ImageMessageID="p")
+            del r["RosterIDs"]
+        f = Fakes()
+        D.queue(ledger, 2026, 13, [res(PO1, [131.0, 100.0], 0)])
+        D.deliver(ledger, NAMES, {}, **f.kw())
+        self.assertEqual((f.texts, f.photos, len(ledger)), ([], [], 2))
 
     def test_nit_group_line_is_standings_not_advances(self):
         line = D.game_line(NIT, [110.0, 130.0, 90.0], 1, True)
@@ -166,8 +247,9 @@ class Ledger(unittest.TestCase):
             D.plan(2026, [13], "settle", ST, self.ledger, NAMES,
                    settled=lambda *a: [res(PO1, [128, 100], 0), res(PO2, [90, 120], 1)])
         D.deliver(self.ledger, NAMES, {}, **f.kw())
-        self.assertEqual(sorted(lg for lg, _, _ in f.texts), [A, C])
-        self.assertTrue(all("Oregon" in t and "Arizona State" not in t for _, t, _ in f.texts))
+        self.assertEqual(f.texts, [])
+        self.assertEqual(sorted(lg for lg, _, _ in f.photos), [A, C])
+        self.assertTrue(all(p == "PO2.png" and "Oregon" in c and "Arizona State" not in c for _, p, c in f.photos))
 
     def test_pending_is_never_resent(self):
         self.ledger.clear()
@@ -176,7 +258,17 @@ class Ledger(unittest.TestCase):
             r["TextStatus"] = "pending"
         f = Fakes()
         self.assertEqual(D.deliver(self.ledger, NAMES, {}, **f.kw()), 2)
-        self.assertEqual(f.texts, [])
+        self.assertEqual((f.texts, f.photos), ([], []))
+
+    def test_image_pending_with_caption_status_is_never_resent(self):
+        self.ledger.clear()
+        D.queue(self.ledger, 2026, 13, [res(PO1, [130, 100], 0)])
+        for r in self.ledger:
+            r.update(TextStatus="caption", ImageStatus="pending")
+        self.assertEqual(len(D.batches(self.ledger, {})), 2)  # still selectable ...
+        f = Fakes()
+        self.assertEqual(D.deliver(self.ledger, NAMES, {}, **f.kw()), 2)  # ... flagged, not resent
+        self.assertEqual((f.texts, f.photos), ([], []))
 
     def test_client_ids_stable(self):
         self.assertEqual(D.client_id("2026/13/b/100", "text"), D.client_id("2026/13/b/100", "text"))
@@ -190,10 +282,15 @@ class Ledger(unittest.TestCase):
 
 
 class Corrections(unittest.TestCase):
+    old_format = False
+
     def setUp(self):
         self.ledger = []
         D.queue(self.ledger, 2026, 13, [res(PO1, [101.0, 100.0], 0)])
         D.deliver(self.ledger, NAMES, {}, **Fakes().kw())
+        if self.old_format:  # pre-5.49.1 rows: text "sent" + image "sent"
+            for r in self.ledger:
+                r["TextStatus"] = "sent"
 
     def settle(self, points, winner):
         f = Fakes()
@@ -203,10 +300,16 @@ class Corrections(unittest.TestCase):
         return f
 
     def test_flip_sends_one_correction_per_league(self):
+        if not self.old_format:
+            self.assertTrue(all(r["TextStatus"] == "caption" for r in self.ledger))
         f = self.settle([99.5, 100.0], 1)
         self.assertEqual(sorted(lg for lg, _, _ in f.texts), [A, B])
         self.assertTrue(all("— correction:" in t and "Correction: First Round: #25 Montana 100.0 – 99.5 #8 Arizona State · Final"
                             " after Tuesday's stat corrections" in t for _, t, _ in f.texts))
+        texts = dict((lg, t) for lg, t, _ in f.texts)
+        self.assertIn("stat corrections @wrightc214", texts[A])
+        self.assertIn("stat corrections @lanceboneau", texts[B])
+        self.assertNotIn("@lanceboneau", texts[A])
         self.assertEqual(f.photos, [])
         self.assertEqual(sum(r["Kind"] == "correction" for r in self.ledger), 2)
         self.assertEqual(self.settle([99.5, 100.0], 1).texts, [])  # once
@@ -220,6 +323,10 @@ class Corrections(unittest.TestCase):
         self.assertEqual(out[0][3], 0)  # tied: #8 beats #25
 
 
+class CorrectionsOldFormat(Corrections):
+    old_format = True
+
+
 class Holds(unittest.TestCase):
     def test_held_week_queues_then_release_sends_once_in_order(self):
         ledger, f = [], Fakes()
@@ -230,7 +337,8 @@ class Holds(unittest.TestCase):
         self.assertEqual(D.deliver(ledger, NAMES, {"2026/13": {"held": True}}, **f.kw()), 0)
         self.assertEqual((f.texts, f.photos), ([], []))
         D.deliver(ledger, NAMES, {}, **f.kw())
-        pac = [t for lg, t, _ in f.texts if lg == A]
+        self.assertEqual(f.texts, [])
+        pac = [c for lg, _, c in f.photos if lg == A]
         self.assertEqual(len(pac), 2)
         self.assertIn("Arizona State", pac[0])
         self.assertIn("Oregon", pac[1])
@@ -244,6 +352,7 @@ class Config(unittest.TestCase):
         st = D.settings()
         self.assertEqual(st["events"], ("Playoff", "Bowl", "NIT"))
         self.assertEqual(st["start"], (2026, 13))
+        self.assertEqual(st["same_league_start"], (2026, 13))
         self.assertEqual(st["max_drop"], 11.01)
         self.assertTrue(st["link"].startswith("https://"))
 

@@ -3,7 +3,8 @@ sleeper_decided_posts.py -- post interleague postseason games to each conference
 they are decided (task 5.49, CW 2026-12-06).
 
 Which games: every postseason game whose round is in config postseason.decided_posts.events
-(Playoff, Bowl, NIT) and whose teams come from more than one league. CCG and the Dwight Fight are
+(Playoff, Bowl, NIT) and whose teams come from more than one league; from
+decided_posts.same_league_start on (5.49.1), same-league games too. CCG and the Dwight Fight are
 never in that list (Champions League can be added there later). Recipients: each league with a
 team in the game (the test league never).
 
@@ -18,16 +19,22 @@ Minutes, scores and starters-to-play come from live_model.py through game_notify
 
 Runs:
   (default)   after each NFL window (game-notify.yml): games decided since the last run, one batch
-              per league = one text post, then that league's game card images in the same order.
+              per league = one photo message per game (the card), captioned with the game line and the
+              @handles of this league's managers in it; the batch's last caption ends with the link
+              (task 5.49.1, CW 2026-12-07). A card that does not render goes as a text message with the
+              same caption instead (image "skipped", never retried).
   --settle    Tuesday weekly run (update-leagues.yml): settled (standard) results for completed
               weeks. Posts only games never posted (catch-up batch); a posted result that settled
-              scores FLIP gets one correction post per league. No flip, nothing sent.
+              scores FLIP gets one correction text post per league (with this league's @handles).
+              No flip, nothing sent.
   --deliver   only send what is queued (e.g. right after a hold is released).
   --dry-run   print the plan; nothing sent or written.  --test [--test-source "Pac-12"]: send one
               league's batch to the test league only; ledger untouched.
 
 Ledger data/SleeperDecidedPosts_Season.csv, one row per year/week/game/league/kind: queued ->
-pending (reserved and committed before the send) -> sent (confirmed). A pending row is never resent
+pending (reserved and committed before the send) -> sent (confirmed). A result carried in its card's
+caption has TextStatus "caption" (the image row is the post); a game counts as posted when its image OR
+its text was sent. Week 13 rows from before 5.49.1 (text "sent" + image) stay as they are. A pending row is never resent
 automatically (check the chat). A held week (data/SleeperPostseasonMatchupHolds.json) stays queued
 until the hold is released. Nothing before postseason.decided_posts.start is ever posted.
 """
@@ -50,7 +57,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LEDGER = ROOT / "data" / "SleeperDecidedPosts_Season.csv"
 HOLDS = ROOT / "data" / "SleeperPostseasonMatchupHolds.json"
 COLS = ["Year", "Week", "GameID", "LeagueID", "Kind", "Batch", "Seq", "Line", "Winner", "Final",
-        "TextStatus", "TextMessageID", "ImageStatus", "ImageMessageID", "At"]
+        "TextStatus", "TextMessageID", "ImageStatus", "ImageMessageID", "At", "RosterIDs"]
 TEST_LEAGUE = "1432137859359313920"
 LEAGUE_DELAY_SECONDS = 15
 DEFAULT_MAX_DROP = 11.01
@@ -62,9 +69,11 @@ def settings(cfg=None):
     cfg = cfg or lcfg.cfg()
     block = (cfg.get("postseason") or {}).get("decided_posts") or {}
     start = block.get("start") or {}
+    same = block.get("same_league_start") or {}
     return {
         "events": tuple(block.get("events") or ()),
         "start": (int(start["year"]), int(start["week"])) if start.get("year") and start.get("week") else None,
+        "same_league_start": (int(same["year"]), int(same["week"])) if same.get("year") and same.get("week") else None,
         "max_drop": float((cfg.get("live_bounds") or {}).get("max_drop", DEFAULT_MAX_DROP)),
         "tied_game": (cfg.get("postseason") or {}).get("tied_game", ""),
         "link": str(block.get("link") or ""),
@@ -78,21 +87,23 @@ def started(year, week, start):
 
 # ---------------- which games ----------------
 
-def eligible(sides, events):
-    """sides: Postseason_Season rows of one game. Interleague games of a configured event only."""
+def eligible(sides, events, same_league=False):
+    """sides: Postseason_Season rows of one game. Games of a configured event; same-league games only
+    when same_league (week at or after decided_posts.same_league_start)."""
     if len(sides) < 2 or any(s["Round"] != sides[0]["Round"] for s in sides):
         return False
-    return sides[0]["Round"] in events and len({s["LeagueID"] for s in sides}) > 1
+    return sides[0]["Round"] in events and (same_league or len({s["LeagueID"] for s in sides}) > 1)
 
 
-def season_games(rows, year, week, events, leagues):
+def season_games(rows, year, week, events, leagues, same_league_start=None):
     """{GameID: [rows]} for eligible games of one week, in file order."""
+    same_league = started(year, week, same_league_start)
     games = defaultdict(list)
     for r in rows:
         if str(r["Year"]) == str(year) and str(r["Week"]) == str(week) and r["GameID"]:
             games[r["GameID"]].append(r)
     return {gid: sides for gid, sides in games.items()
-            if eligible(sides, events) and all(s["LeagueID"] in leagues for s in sides)}
+            if eligible(sides, events, same_league) and all(s["LeagueID"] in leagues for s in sides)}
 
 
 # ---------------- decided rule ----------------
@@ -166,12 +177,28 @@ def heading(year, week, league_name, kind="result"):
     return f"{lcfg.brand()} Postseason · Week {week} · {league_name} — {what}:"
 
 
-def batch_text(year, week, league_name, rows, link=""):
-    """Sleeper chat is plain text: only a full https:// URL becomes tappable (test-league check,
+def no_handles(league_id, roster_id):
+    return ""
+
+
+def mentions(row, handle_for=no_handles):
+    """' @a @b' for this league's managers in the game (RosterIDs); orphaned teams have no handle."""
+    handles = [handle_for(row["LeagueID"], rid) for rid in (row.get("RosterIDs") or "").split()]
+    return "".join(f" @{h}" for h in handles if h)
+
+
+def caption(row, handle_for=no_handles, link=""):
+    """'<game line> @a @b', plus the link on its own line (last game of the batch only)."""
+    return row["Line"] + mentions(row, handle_for) + (f"\n{link}" if link else "")
+
+
+def batch_text(year, week, league_name, rows, link="", handle_for=no_handles):
+    """Correction post: heading, one line per game with this league's @handles, then the link.
+    Sleeper chat is plain text: only a full https:// URL becomes tappable (test-league check,
     CW 2026-12-06), so the post ends with one bare link instead of per-game hyperlinks."""
     rows = sorted(rows, key=lambda r: int(r["Seq"]))
-    return "\n".join([heading(year, week, league_name, rows[0]["Kind"]), *(r["Line"] for r in rows),
-                      *([link] if link else [])])
+    return "\n".join([heading(year, week, league_name, rows[0]["Kind"]),
+                      *(caption(r, handle_for) for r in rows), *([link] if link else [])])
 
 
 # ---------------- ledger ----------------
@@ -209,6 +236,11 @@ def git_save(path, message):
     raise SystemExit(f"Could not push {rel}; stop so nothing is sent twice.")
 
 
+def delivered(r):
+    """A game is posted if its image or its text went out ("caption" alone is not a send)."""
+    return r["TextStatus"] == "sent" or r["ImageStatus"] == "sent"
+
+
 def posted(ledger, year, week, gid, league, kind="result"):
     return any(r["Year"] == str(year) and r["Week"] == str(week) and r["GameID"] == gid
                and r["LeagueID"] == league and r["Kind"] == kind for r in ledger)
@@ -244,7 +276,9 @@ def queue(ledger, year, week, results, kind="result", only=None):
                           "Winner": f"{sides[winner]['LeagueID']}|{sides[winner]['RosterID']}",
                           "Final": "1" if final else "0", "TextStatus": "queued", "TextMessageID": "",
                           "ImageStatus": "queued" if kind == "result" else "none", "ImageMessageID": "",
-                          "At": now()})
+                          "At": now(),
+                          "RosterIDs": " ".join(str(s["RosterID"]).replace(".0", "") for s in sides
+                                                if s["LeagueID"] == league)})
     ledger.extend(added)
     return added
 
@@ -255,7 +289,8 @@ def batches(ledger, holds):
     for r in ledger:
         if held(r["Year"], r["Week"], holds):
             continue
-        if r["TextStatus"] in ("queued", "pending") or (r["TextStatus"] == "sent" and r["ImageStatus"] in ("queued", "pending")):
+        # "caption" rows stay selectable while their image is queued/pending.
+        if r["TextStatus"] in ("queued", "pending") or r["ImageStatus"] in ("queued", "pending"):
             groups[(r["Year"], r["Week"], r["Batch"], r["LeagueID"])].append(r)
     return sorted(groups.items(), key=lambda kv: (min(r["At"] for r in kv[1]), kv[0]))
 
@@ -264,9 +299,12 @@ def client_id(*parts):
     return str(uuid.uuid5(uuid.NAMESPACE_URL, "ncaa180.decided/" + "/".join(map(str, parts))))
 
 
-def deliver(ledger, league_names, holds, *, send_text, send_photo, image_for, save, pause=lambda: None, link=""):
-    """Send every queued batch: text (all of the batch's games), then each game's card image.
-    reserve (pending + save) -> send -> confirm (sent + save). Returns the number of problems."""
+def deliver(ledger, league_names, holds, *, send_text, send_photo, image_for, save, pause=lambda: None,
+            link="", handle_for=no_handles):
+    """Send every queued batch. Results: one photo per game (card + caption, link on the batch's last
+    caption); a card that does not render goes as a text message with the same caption (image skipped).
+    Corrections: one text post. reserve (pending + save) -> send -> confirm (sent + save).
+    Returns the number of problems."""
     problems, last = 0, None
     for (year, week, batch, league), rows in batches(ledger, holds):
         rows.sort(key=lambda r: int(r["Seq"]))
@@ -275,45 +313,79 @@ def deliver(ledger, league_names, holds, *, send_text, send_photo, image_for, sa
             print(f"{tag}: a send was not confirmed; check the league chat before retrying.")
             problems += 1
             continue
-        images = {}
-        for r in rows:
-            if r["ImageStatus"] == "queued":
-                try:
-                    images[r["GameID"]] = image_for(r)
-                except Exception as e:  # noqa: BLE001 -- the text still goes; the image retries next run
-                    print(f"::warning::{tag} {r['GameID']}: card image not rendered ({e}); retrying next run.")
         if last is not None and last != league:
             pause()
         last = league
-        if rows[0]["TextStatus"] == "queued":
-            text = batch_text(year, week, league_names.get(league, league), rows, link)
-            for r in rows:
-                r["TextStatus"] = "pending"
-            save(f"Reserve Sleeper decided-games post {tag}")
-            try:
-                mid = send_text(league, text, client_id(tag, "text"))
-            except (SystemExit, OSError, ValueError) as e:
-                print(f"{tag}: text not confirmed ({e}); check the league chat before retrying.")
-                problems += 1
-                continue
-            for r in rows:
-                r["TextStatus"], r["TextMessageID"] = "sent", mid
-            save(f"Confirm Sleeper decided-games post {tag}")
-            print(f"{tag}: sent\n{text}\n")
+        if rows[0]["Kind"] == "correction":
+            problems += _deliver_text_batch(rows, tag, league_names.get(league, league), link,
+                                            send_text=send_text, save=save, handle_for=handle_for)
+            continue
+        last_seq = max(int(r["Seq"]) for r in ledger if (r["Year"], r["Week"], r["Batch"], r["LeagueID"])
+                       == (year, week, batch, league))
         for r in rows:
-            if r["ImageStatus"] != "queued" or r["GameID"] not in images:
-                continue
-            r["ImageStatus"] = "pending"
-            save(f"Reserve Sleeper decided-games card {tag}/{r['GameID']}")
-            try:
-                mid = send_photo(league, images[r["GameID"]], r["Line"], client_id(tag, "image", r["GameID"]))
-            except (SystemExit, OSError, ValueError) as e:
-                print(f"{tag} {r['GameID']}: image not confirmed ({e}); check the league chat before retrying.")
-                problems += 1
-                continue
-            r["ImageStatus"], r["ImageMessageID"] = "sent", mid
-            save(f"Confirm Sleeper decided-games card {tag}/{r['GameID']}")
+            gid = r["GameID"]
+            if r["TextStatus"] == "sent":
+                # Pre-5.49.1 row: its text already went out (with the link); only the card is left.
+                cap = caption(r, handle_for)
+            else:
+                cap = caption(r, handle_for, link if int(r["Seq"]) == last_seq else "")
+            image = None
+            if r["ImageStatus"] == "queued":
+                try:
+                    image = image_for(r)
+                except Exception as e:  # noqa: BLE001 -- the game goes as text instead; never retried
+                    print(f"::warning::{tag} {gid}: card image not rendered ({e}); sending the caption as text.")
+            if image is not None:
+                r["ImageStatus"] = "pending"
+                if r["TextStatus"] == "queued":
+                    r["TextStatus"] = "caption"
+                save(f"Reserve Sleeper decided-games card {tag}/{gid}")
+                try:
+                    mid = send_photo(league, image, cap, client_id(tag, "image", gid))
+                except (SystemExit, OSError, ValueError) as e:
+                    print(f"{tag} {gid}: image not confirmed ({e}); check the league chat before retrying.")
+                    problems += 1
+                    continue
+                r["ImageStatus"], r["ImageMessageID"] = "sent", mid
+                save(f"Confirm Sleeper decided-games card {tag}/{gid}")
+                print(f"{tag} {gid}: card sent · {cap}")
+            elif r["TextStatus"] == "queued":
+                r["TextStatus"] = "pending"
+                r["ImageStatus"] = "skipped"
+                save(f"Reserve Sleeper decided-games text {tag}/{gid}")
+                try:
+                    mid = send_text(league, cap, client_id(tag, "text", gid))
+                except (SystemExit, OSError, ValueError) as e:
+                    print(f"{tag} {gid}: text not confirmed ({e}); check the league chat before retrying.")
+                    problems += 1
+                    continue
+                r["TextStatus"], r["TextMessageID"] = "sent", mid
+                save(f"Confirm Sleeper decided-games text {tag}/{gid}")
+                print(f"{tag} {gid}: text sent (no card) · {cap}")
+            elif r["ImageStatus"] == "queued":
+                # Pre-5.49.1 row whose text is out: no second text; drop the card.
+                r["ImageStatus"] = "skipped"
+                save(f"Skip Sleeper decided-games card {tag}/{gid}")
     return problems
+
+
+def _deliver_text_batch(rows, tag, league_name, link, *, send_text, save, handle_for):
+    if rows[0]["TextStatus"] != "queued":
+        return 0
+    text = batch_text(rows[0]["Year"], rows[0]["Week"], league_name, rows, link, handle_for)
+    for r in rows:
+        r["TextStatus"] = "pending"
+    save(f"Reserve Sleeper decided-games post {tag}")
+    try:
+        mid = send_text(rows[0]["LeagueID"], text, client_id(tag, "text"))
+    except (SystemExit, OSError, ValueError) as e:
+        print(f"{tag}: text not confirmed ({e}); check the league chat before retrying.")
+        return 1
+    for r in rows:
+        r["TextStatus"], r["TextMessageID"] = "sent", mid
+    save(f"Confirm Sleeper decided-games post {tag}")
+    print(f"{tag}: sent\n{text}\n")
+    return 0
 
 
 def load_holds(path=HOLDS):
@@ -366,12 +438,12 @@ def settled_results(year, week, games, st, points=None):
 
 
 def corrections(ledger, year, week, settled):
-    """Settled results whose winner differs from a posted (sent) result."""
+    """Settled results whose winner differs from a posted result (image or text sent)."""
     out = []
     for gid, sides, points, winner, final in settled:
         new = f"{sides[winner]['LeagueID']}|{sides[winner]['RosterID']}"
         flipped = [r for r in ledger if r["Year"] == str(year) and r["Week"] == str(week) and r["GameID"] == gid
-                   and r["Kind"] == "result" and r["TextStatus"] == "sent" and r["Winner"] != new]
+                   and r["Kind"] == "result" and delivered(r) and r["Winner"] != new]
         if flipped:
             out.append(((gid, sides, points, winner, final), {r["LeagueID"] for r in flipped}))
     return out
@@ -399,7 +471,7 @@ def plan(year, weeks, mode, st, ledger, names, *, live=live_results, settled=set
     for week in weeks:
         if not started(year, week, st["start"]):
             continue
-        games = season_games(rows, year, week, st["events"], names)
+        games = season_games(rows, year, week, st["events"], names, st.get("same_league_start"))
         if not games:
             continue
         if mode == "settle":
@@ -415,14 +487,24 @@ def plan(year, weeks, mode, st, ledger, names, *, live=live_results, settled=set
     return added
 
 
-def print_plan(rows, names, link=""):
+def captions(rows, link="", handle_for=no_handles):
+    """[(row, caption)] for one league's result batch, in order; the link only on the last."""
+    rows = sorted(rows, key=lambda r: int(r["Seq"]))
+    return [(r, caption(r, handle_for, link if i == len(rows) - 1 else "")) for i, r in enumerate(rows)]
+
+
+def print_plan(rows, names, link="", handle_for=no_handles):
     by = defaultdict(list)
     for r in rows:
         by[(r["Year"], r["Week"], r["Kind"], r["LeagueID"])].append(r)
     for (year, week, kind, league), rs in sorted(by.items(), key=lambda kv: names.get(kv[0][3], "")):
-        print(batch_text(year, week, names.get(league, league), rs, link))
-        imgs = [r["GameID"] for r in sorted(rs, key=lambda r: int(r["Seq"])) if r["ImageStatus"] != "none"]
-        print(f"  images ({len(imgs)}): {', '.join(imgs) or 'none'}\n")
+        if kind == "correction":
+            print(batch_text(year, week, names.get(league, league), rs, link, handle_for) + "\n")
+            continue
+        print(f"{names.get(league, league)} · week {week}:")
+        for r, cap in captions(rs, link, handle_for):
+            print(f"  [card {r['GameID']}] " + cap.replace("\n", "\n  "))
+        print()
     print(f"{len(by)} batch(es), {len(rows)} game post(s).")
 
 
@@ -466,8 +548,18 @@ def main():
     ledger = [] if a.test else read_ledger()
     mode = "settle" if a.settle else "live"
     added = plan(year, weeks, mode, st, ledger, names)
+    import sleeper_handles
+    lookup = sleeper_handles.lookup()
+
+    def handle_for(league_id, roster_id):
+        """A failed lookup costs the mention, never the post."""
+        try:
+            return lookup(league_id, roster_id)
+        except Exception as e:  # noqa: BLE001
+            print(f"::warning::no @handle for {league_id}/{roster_id} ({e}); posting without it.")
+            return ""
     if a.dry_run:
-        print_plan(added, names, st["link"])
+        print_plan(added, names, st["link"], handle_for)
         return
 
     token = os.environ.pop("SLEEPER_SESSION_TOKEN", "")
@@ -495,14 +587,18 @@ def main():
             return
         if not token:
             raise SystemExit("The SLEEPER_SESSION_TOKEN Actions secret is missing.")
-        text = batch_text(rows[0]["Year"], rows[0]["Week"], names[source], rows, st["link"])
+        print(f"Test batch (as {names[source]}) to the test league:")
         try:
-            mid = spm.send_post(f"test/{uuid.uuid4()}", TEST_LEAGUE, text, token)
-            print(f"Test text {mid} (as {names[source]}):\n{text}\n")
-            for r in rows:
-                path = image_for(r)
-                photo_send(year, TEST_LEAGUE, path, r["Line"], token=token, client_id=str(uuid.uuid4()))
-                print(f"Test photo: {r['GameID']} · {r['Line']}")
+            for r, cap in captions(rows, st["link"], handle_for):
+                try:
+                    path = image_for(r)
+                except Exception as e:  # noqa: BLE001 -- same fallback as a real run
+                    print(f"card not rendered ({e}); sending as text")
+                    mid = spm.send_post(f"test/{uuid.uuid4()}", TEST_LEAGUE, cap, token)
+                    print(f"Test text {mid}: {cap}")
+                    continue
+                photo_send(year, TEST_LEAGUE, path, cap, token=token, client_id=str(uuid.uuid4()))
+                print(f"Test photo: {r['GameID']} · {cap}")
         finally:
             renderer.close()
         return
@@ -526,7 +622,8 @@ def main():
             ledger, names, holds,
             send_text=lambda league, text, cid: _text(league, text, cid, token),
             send_photo=lambda league, path, caption, cid: photo_send(year, league, path, caption, token=token, client_id=cid),
-            image_for=image_for, save=save, pause=lambda: time.sleep(LEAGUE_DELAY_SECONDS), link=st["link"])
+            image_for=image_for, save=save, pause=lambda: time.sleep(LEAGUE_DELAY_SECONDS), link=st["link"],
+            handle_for=handle_for)
     finally:
         renderer.close()
     if problems:
