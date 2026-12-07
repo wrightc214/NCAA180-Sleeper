@@ -7,7 +7,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 from time import sleep
 import urllib.error
@@ -18,6 +17,7 @@ from zoneinfo import ZoneInfo
 import _postseason_common as postseason
 import league_config
 import sleeper_postseason_cards as cards
+import sleeper_handles
 from sleeper_post import send as send_photo
 import week_gate
 
@@ -281,25 +281,7 @@ def main():
     if (publish or args.test_source) and not token:
         raise SystemExit("The SLEEPER_SESSION_TOKEN Actions secret is missing.")
     records = json.loads(LEDGER.read_text(encoding="utf-8")) if LEDGER.exists() else {}
-    rosters = {}
-    accounts = {}
-
-    def handle_for(league_id, roster_id):
-        if league_id not in rosters:
-            rosters[league_id] = {
-                str(row["roster_id"]): str(row["owner_id"])
-                for row in fetch_json(f"{API}/league/{league_id}/rosters")
-            }
-        owner = rosters[league_id].get(roster_id, "")
-        if not owner.isdigit():
-            return ""
-        if owner not in accounts:
-            accounts[owner] = fetch_json(f"{API}/user/{owner}") or {}
-        account = accounts[owner]
-        if str(account.get("user_id")) != owner:
-            return ""
-        handle = account.get("username") or ""
-        return handle if re.fullmatch(r"[A-Za-z0-9_]+", handle) else ""
+    handle_for = sleeper_handles.lookup(lambda url: fetch_json(url))
 
     rows = postseason.read_season().to_dict("records")
     playoff = config["postseason"]["playoff"]
