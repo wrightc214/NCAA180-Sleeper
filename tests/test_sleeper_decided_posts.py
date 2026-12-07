@@ -127,6 +127,10 @@ class Batching(unittest.TestCase):
             "First Round: #8 Arizona State 130.4 – 112.9 #25 Montana · Decided",
             "First Round: #29 Alabama 120.0 – 99.0 #4 Oregon · Final"])
         self.assertEqual([p for lg, p, _ in f.photos if lg == A], ["PO1.png", "PO2.png"])
+        f2, ledger2 = Fakes(), []
+        D.queue(ledger2, 2026, 13, [res(PO1, [130.4, 112.9], 0)])
+        D.deliver(ledger2, NAMES, {}, link="https://ncaa180.short.gy/postseason", **f2.kw())
+        self.assertTrue(all(t.endswith("\nhttps://ncaa180.short.gy/postseason") for _, t, _ in f2.texts))
         # reserve + confirm saved around every send
         self.assertEqual(f.saves, 2 * (len(f.texts) + len(f.photos)))
 
@@ -241,6 +245,7 @@ class Config(unittest.TestCase):
         self.assertEqual(st["events"], ("Playoff", "Bowl", "NIT"))
         self.assertEqual(st["start"], (2026, 13))
         self.assertEqual(st["max_drop"], 11.01)
+        self.assertTrue(st["link"].startswith("https://"))
 
 
 if __name__ == "__main__":

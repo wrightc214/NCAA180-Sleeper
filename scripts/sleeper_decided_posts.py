@@ -67,6 +67,7 @@ def settings(cfg=None):
         "start": (int(start["year"]), int(start["week"])) if start.get("year") and start.get("week") else None,
         "max_drop": float((cfg.get("live_bounds") or {}).get("max_drop", DEFAULT_MAX_DROP)),
         "tied_game": (cfg.get("postseason") or {}).get("tied_game", ""),
+        "link": str(block.get("link") or ""),
     }
 
 
@@ -165,9 +166,12 @@ def heading(year, week, league_name, kind="result"):
     return f"{lcfg.brand()} Postseason · Week {week} · {league_name} — {what}:"
 
 
-def batch_text(year, week, league_name, rows):
+def batch_text(year, week, league_name, rows, link=""):
+    """Sleeper chat is plain text: only a full https:// URL becomes tappable (test-league check,
+    CW 2026-12-06), so the post ends with one bare link instead of per-game hyperlinks."""
     rows = sorted(rows, key=lambda r: int(r["Seq"]))
-    return "\n".join([heading(year, week, league_name, rows[0]["Kind"]), *(r["Line"] for r in rows)])
+    return "\n".join([heading(year, week, league_name, rows[0]["Kind"]), *(r["Line"] for r in rows),
+                      *([link] if link else [])])
 
 
 # ---------------- ledger ----------------
@@ -260,7 +264,7 @@ def client_id(*parts):
     return str(uuid.uuid5(uuid.NAMESPACE_URL, "ncaa180.decided/" + "/".join(map(str, parts))))
 
 
-def deliver(ledger, league_names, holds, *, send_text, send_photo, image_for, save, pause=lambda: None):
+def deliver(ledger, league_names, holds, *, send_text, send_photo, image_for, save, pause=lambda: None, link=""):
     """Send every queued batch: text (all of the batch's games), then each game's card image.
     reserve (pending + save) -> send -> confirm (sent + save). Returns the number of problems."""
     problems, last = 0, None
@@ -282,7 +286,7 @@ def deliver(ledger, league_names, holds, *, send_text, send_photo, image_for, sa
             pause()
         last = league
         if rows[0]["TextStatus"] == "queued":
-            text = batch_text(year, week, league_names.get(league, league), rows)
+            text = batch_text(year, week, league_names.get(league, league), rows, link)
             for r in rows:
                 r["TextStatus"] = "pending"
             save(f"Reserve Sleeper decided-games post {tag}")
@@ -411,12 +415,12 @@ def plan(year, weeks, mode, st, ledger, names, *, live=live_results, settled=set
     return added
 
 
-def print_plan(rows, names):
+def print_plan(rows, names, link=""):
     by = defaultdict(list)
     for r in rows:
         by[(r["Year"], r["Week"], r["Kind"], r["LeagueID"])].append(r)
     for (year, week, kind, league), rs in sorted(by.items(), key=lambda kv: names.get(kv[0][3], "")):
-        print(batch_text(year, week, names.get(league, league), rs))
+        print(batch_text(year, week, names.get(league, league), rs, link))
         imgs = [r["GameID"] for r in sorted(rs, key=lambda r: int(r["Seq"])) if r["ImageStatus"] != "none"]
         print(f"  images ({len(imgs)}): {', '.join(imgs) or 'none'}\n")
     print(f"{len(by)} batch(es), {len(rows)} game post(s).")
@@ -463,7 +467,7 @@ def main():
     mode = "settle" if a.settle else "live"
     added = plan(year, weeks, mode, st, ledger, names)
     if a.dry_run:
-        print_plan(added, names)
+        print_plan(added, names, st["link"])
         return
 
     token = os.environ.pop("SLEEPER_SESSION_TOKEN", "")
@@ -491,7 +495,7 @@ def main():
             return
         if not token:
             raise SystemExit("The SLEEPER_SESSION_TOKEN Actions secret is missing.")
-        text = batch_text(rows[0]["Year"], rows[0]["Week"], names[source], rows)
+        text = batch_text(rows[0]["Year"], rows[0]["Week"], names[source], rows, st["link"])
         try:
             mid = spm.send_post(f"test/{uuid.uuid4()}", TEST_LEAGUE, text, token)
             print(f"Test text {mid} (as {names[source]}):\n{text}\n")
@@ -522,7 +526,7 @@ def main():
             ledger, names, holds,
             send_text=lambda league, text, cid: _text(league, text, cid, token),
             send_photo=lambda league, path, caption, cid: photo_send(year, league, path, caption, token=token, client_id=cid),
-            image_for=image_for, save=save, pause=lambda: time.sleep(LEAGUE_DELAY_SECONDS))
+            image_for=image_for, save=save, pause=lambda: time.sleep(LEAGUE_DELAY_SECONDS), link=st["link"])
     finally:
         renderer.close()
     if problems:
