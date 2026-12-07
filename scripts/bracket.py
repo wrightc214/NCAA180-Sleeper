@@ -638,60 +638,25 @@ def html_(B, dim):
 
 # ---------------------------------------------------------------- game cards (task 5.39)
 # Bowls, NIT, CCG (and past seasons' Playoff lists) on the Postseason page, and the published / draft
-# images, all draw one game as a card built from row_html, so a bowl reads like a playoff game.
-# One deliberate difference from the bracket (CW, Dec 7): an eliminated row is not faded (35% opacity
-# fails 4.5:1 contrast); it keeps full strength, the team colour turns grey and the text falls back to
-# black/white when the pair is under 4.5:1. The same fallback applies to the 7 team pairs that are
-# under 4.5:1 to begin with (site_common.team_colors accepts pairs down to 3.0).
-CARD_GRAY = 1.0          # eliminated row: grayscale of the team colour (and the logo)
-MIN_CONTRAST = 4.5
-
-
-def _lum(h):
-    h = h.lstrip("#")
-    c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
-    c = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
-    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
-
-
-def contrast(a, b):
-    try:
-        la, lb = sorted((_lum(a), _lum(b)), reverse=True)
-    except (AttributeError, ValueError):
-        return 21.0  # not a #hex colour: leave it alone
-    return (la + 0.05) / (lb + 0.05)
-
-
-def readable(bg, fg):
-    """fg if it reads on bg at 4.5:1, else black or white, whichever reads better (CW's standing rule)."""
-    if contrast(bg, fg) >= MIN_CONTRAST:
-        return fg
-    return "#000000" if contrast(bg, "#000000") >= contrast(bg, "#ffffff") else "#ffffff"
-
-
-def card_colors(bg, fg, lose=False):
-    if lose:
-        bg, fg = gray_mix(bg, CARD_GRAY), gray_mix(fg, CARD_GRAY)
-    return bg, readable(bg, fg)
-
-
+# images, all draw one game as a card built from row_html, so a bowl reads like a playoff game: the
+# same team pair (site_common.team_colors) and the same loser dim as the bracket (CW, Dec 7: fade
+# everywhere, config postseason.display.bracket).
 def card_side(name, *, bg, fg, logo, conf="", score="", win=False, lose=False, seed="", key="", tag=None):
-    """One team row for game_card. bg/fg: the team pair (site_common.team_colors); logo: <img> chosen
-    for the team colour (logo_html(team, bg=bg)). tag: (label, provisional) or None."""
-    b, f = card_colors(bg, fg, lose)
-    return {"name": name, "seed": seed, "conf": conf, "bg": b, "fg": f, "logo": logo, "score": score,
+    """One team row for game_card. bg/fg: the team pair (site_common.team_colors), as in the bracket;
+    logo: <img> chosen for the team colour (logo_html(team, bg=bg)). tag: (label, provisional) or None."""
+    return {"name": name, "seed": seed, "conf": conf, "bg": bg, "fg": fg, "logo": logo, "score": score,
             "win": bool(win), "lose": bool(lose), "key": key, "tag": tag}
 
 
 def game_card(state, sides, *, title, sub="", logo="", week=None, href=None, gid="", settled=False,
-              sort_by_score=False, trophy="", status=None, cls=""):
+              sort_by_score=False, trophy="", status=None, cls="", dim=(0.35, 0.6)):
     """One postseason game as a card (the page, the published images and the draft review cards).
     state: 'upcoming' | 'live' | 'final'. sides: card_side dicts in display order. href: Scoreboard game
     view. gid / settled: hooks for the live layer (assets/postseason-live.js; settled games are left
     alone). sort_by_score: the live layer re-sorts the rows by score (NIT groups)."""
     names = " vs ".join(s["name"] for s in sides)
     c = f"bk-card bk-gc st-{state}" + (f" {cls}" if cls else "")
-    attrs = f'class="{c}" style="{dim_vars((1, CARD_GRAY))}"'
+    attrs = f'class="{c}" style="{dim_vars(dim)}"'
     if gid:
         attrs += f' data-gid="{e(gid)}"' + (" data-final=1" if settled else "")
     if sort_by_score:
@@ -708,7 +673,7 @@ def game_card(state, sides, *, title, sub="", logo="", week=None, href=None, gid
     live = '<span class="bk-live" aria-label="Live">LIVE</span>' if state == "live" else ""
     foot = f'<div class="bk-cf"><span class="bk-fs">{live}{e(st)}</span></div>'
     tr = f'<div class="bk-gtr">{trophy}</div>' if trophy else ""
-    return o + head + "".join(row_html(s, (1, CARD_GRAY)) for s in sides) + tr + foot + cl
+    return o + head + "".join(row_html(s, dim) for s in sides) + tr + foot + cl
 
 
 def game_list(cards, cls=""):
@@ -741,10 +706,6 @@ CSS_CARD = """
 .bk-gw{flex:none;font:600 11px var(--num);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
 .bk-gc .bk-nm b,.bk-gc .bk-nm small{white-space:normal;overflow-wrap:anywhere}
 .bk-gc .bk-sd:empty{display:none}
-.bk-gc .bk-row.lose,.bk-gc .bk-row.lv-fade{opacity:1;filter:none}
-.bk-gc .bk-row.lose img{filter:grayscale(var(--bk-gray,1))}
-.bk-gc .bk-row.lv-fade img{filter:grayscale(var(--lv-gray,0))}
-.bk-gc .bk-row.lose .bk-nm b{font-weight:600}
 .bk-tag{flex:none;font:700 9.5px/1 var(--num);letter-spacing:.06em;text-transform:uppercase;border:1.5px solid currentColor;border-radius:3px;padding:3px 4px 2px;white-space:nowrap}
 .bk-tag.prov{border-style:dashed}
 .bk-gc .lv-lead .bk-pt b::after{content:" \\25C2";font-size:10px}

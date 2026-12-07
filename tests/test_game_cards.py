@@ -147,18 +147,20 @@ def test_page_and_images_draw_with_the_same_card(monkeypatch):
     assert re.search(r'class="bk-row lose"[^>]*>.*?<b>Team 2</b>', img[0], re.S)
 
 
-# ------------------------------------------------------------------ contrast
-def test_every_team_pair_reads_at_4_5_in_cards_plain_and_dimmed():
+# ------------------------------------------------------------------ same look as the bracket
+def test_cards_use_the_bracket_pair_and_fade():
+    """CW, Dec 7: fade everywhere. A card row carries the team pair as-is (site_common.team_colors,
+    3.0 borderline pairs included) and the bracket's loser dim from config."""
     from poll_page import colors
-    for name, (bg, fg) in colors().items():
-        for lose in (False, True):
-            b, f = BK.card_colors(bg, fg, lose)
-            assert BK.contrast(b, f) >= 4.5, (name, lose, b, f)
-
-
-def test_card_css_has_no_fading():
-    css = BK.CSS_CARD
-    assert ".bk-gc .bk-row.lose,.bk-gc .bk-row.lv-fade{opacity:1;filter:none}" in css
+    col = colors()
+    h = pp.game_card(bowl("final"), col, SHORT, {}, title="Rose Bowl")
+    for name in ("Alabama", "Auburn"):
+        bg, fg = col[name]
+        assert f'style="background:{bg};color:{fg}"' in h
+    d = pp.ps.config()[1]["display"]["bracket"]
+    assert f'--bk-dim:{float(d["loser_opacity"])};--bk-gray:{float(d["loser_grayscale"])}' in h
+    assert re.search(r'class="bk-row lose"[^>]*data-xbg=', h)  # export colours, like the bracket
+    assert "opacity" not in BK.CSS_CARD and "filter" not in BK.CSS_CARD  # the fade comes from BK.CSS only
 
 
 # ------------------------------------------------------------------ Playoff unchanged
@@ -185,3 +187,21 @@ def test_playoff_bracket_output_byte_identical(state, monkeypatch):
 
 def test_bracket_css_unchanged():
     assert hashlib.sha256(BK.CSS.encode()).hexdigest() == CSS_SHA
+
+
+# ------------------------------------------------------------------ past NIT formats
+def test_past_nits_have_no_lucky_dogs_and_2020_top_two_both_win():
+    """Lucky dogs start with the realigned NIT (2026). 2020's Opening Groups advanced the top 2 of each
+    group: both are winners, the rest are dimmed."""
+    for y in range(2019, 2026):
+        nit = [g for g in pp.history_games(y) if g["event"] == "NIT"]
+        marks = pp.nit_stage_marks(nit, y)
+        tags = {m[0] for g in nit if len(g["teams"]) > 2 for m in marks[id(g)].values()}
+        assert tags <= {"Winner", None}, (y, tags)
+    g20 = [g for g in pp.history_games(2020) if g["event"] == "NIT" and g["name"] == "Opening Groups"]
+    m = pp.nit_stage_marks(g20, 2020)
+    for g in g20:
+        assert g["final"]
+        v = m[id(g)]
+        assert sum(1 for x in v.values() if x[0] == "Winner") == 2
+        assert sum(1 for x in v.values() if x[2]) == len(g["teams"]) - 2

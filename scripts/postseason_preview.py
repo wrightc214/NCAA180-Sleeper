@@ -157,7 +157,7 @@ def cards(year, P, *, draft=True, manifest=None):
             rows = g.to_dict("records")
             gst = state_of(rows)
             card = BK.game_card(gst, [side(r, gst) for r in rows], title=b["name"], sub=bp.where(b),
-                                logo=pp.bowl_src(b["name"]), week=b["week"])
+                                logo=pp.bowl_src(b["name"]), week=b["week"], dim=pp.loser_dim())
             games.setdefault(b["tier"], []).append((i, b, card))
         for tier, gs in games.items():
             week = gs[0][1]["week"]
@@ -191,7 +191,7 @@ def cards(year, P, *, draft=True, manifest=None):
                 rows = sorted(rows, key=lambda r: -(points(r) if points(r) is not None else -1e9))
             m = {k: v for (g_, k), v in marks.items() if g_ == gid} if marks else None
             card = BK.game_card(gst, [side(r, gst, m) for r in rows], title=f"{stage} · {label}" if is_group_stage else label,
-                                week=week, logo=pp.bowl_src(label) if not is_group_stage else "")
+                                week=week, logo=pp.bowl_src(label) if not is_group_stage else "", dim=pp.loser_dim())
             groups.append((label, card, [r["LeagueID"] for r in rows]))
 
         # Published cards retain the two-column layout and cap each image at six rows.

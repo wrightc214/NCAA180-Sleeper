@@ -381,7 +381,7 @@ def nit_marks(groups, dogs, advanced=None):
     dogs: lucky dogs for the stage (nit_lucky_dogs). advanced: team keys found in a later NIT round
     (None when the next round isn't drawn yet) -- once known, it decides who advanced.
     Returns {(gid, team_key): (tag or None, provisional, eliminated)}:
-      group final        -> its winner tagged 'Winner'
+      group final        -> its winner(s) tagged 'Winner'
       every group final  -> lucky dogs tagged 'Lucky dog'; everyone else not advancing eliminated
       otherwise          -> a final group's non-winner holding a lucky-dog spot now: 'LD' (provisional);
                             the rest of a final group eliminated (scores in other groups only go up)"""
@@ -390,8 +390,12 @@ def nit_marks(groups, dogs, advanced=None):
     for gid, final, teams in groups:
         pts = lambda t: -1e9 if t[1] is None else t[1]  # noqa: E731
         won = [t for t in teams if t[2]] if final else []
-        lead = won[0] if len(won) == 1 else (max(teams, key=pts) if teams else None)
-        leaders[gid] = lead[0] if lead else None
+        if len(won) > 1:  # several advance from one group (2020: top 2): every one is a winner
+            leaders[gid] = {t[0] for t in won}
+            rest += [(gid, final, t) for t in teams if t[0] not in leaders[gid]]
+            continue
+        lead = won[0] if won else (max(teams, key=pts) if teams else None)
+        leaders[gid] = {lead[0]} if lead else set()
         rest += [(gid, final, t) for t in teams if lead is None or t[0] != lead[0]]
     all_final = bool(groups) and all(f for _, f, _ in groups)
     if advanced:
@@ -403,7 +407,7 @@ def nit_marks(groups, dogs, advanced=None):
         for k, _, _ in teams:
             if not final:
                 out[(gid, k)] = (None, False, False)
-            elif k == leaders[gid]:
+            elif k in leaders[gid]:
                 out[(gid, k)] = ("Winner", False, False)
             elif k in holders:
                 done = all_final or bool(advanced)

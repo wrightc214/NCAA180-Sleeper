@@ -151,7 +151,7 @@ class PostseasonLiveBrowser(unittest.TestCase):
         for sec in ('bowls', 'nit', 'ccg'):
             over = page.evaluate(f"""[...document.querySelectorAll('#{sec} .bk-gc')].filter(c => c.scrollWidth > c.clientWidth + 1).length""")
             self.assertEqual(over, 0, sec)
-        # live NIT groups: rows sorted by score, faded rows keep full opacity (readable dim)
+        # live NIT groups: rows sorted by score; faded rows never past the bracket's eliminated look
         order = page.evaluate("""[...document.querySelectorAll('#nit .bk-gc[data-sort=score]:not([data-final])')].map(c =>
             [...c.querySelectorAll(':scope > .bk-row')].map(r => Number(r.querySelector('.bk-pt b').textContent)))""")
         self.assertTrue(order)
@@ -159,7 +159,7 @@ class PostseasonLiveBrowser(unittest.TestCase):
             if all(x == x for x in o):
                 self.assertEqual(o, sorted(o, reverse=True))
         ops = page.evaluate("[...document.querySelectorAll('.bk-gc .bk-row.lv-fade')].map(r => getComputedStyle(r).opacity)")
-        self.assertTrue(all(float(x) == 1 for x in ops), ops)
+        self.assertTrue(all(float(x) >= 0.35 - 1e-6 for x in ops), ops)
         self.assertEqual(errors, [])
         page.close()
 

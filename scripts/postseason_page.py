@@ -80,6 +80,7 @@ def history_games(year):
     nit_rounds = set(h[h["Event"] == "NIT"]["RoundName"])
     out = []
     for r in h.to_dict("records"):
+        won = {x.strip() for x in r["Winner"].split("|") if x.strip()}  # 2020 Opening Groups: top 2 advance
         names = [x.strip() for x in r["TeamA"].split("|") if x.strip()] + ([r["TeamB"].strip()] if r["TeamB"].strip() else [])
         scores = [num(x) for x in r["ScoreA"].split("|")] + ([num(r["ScoreB"])] if r["TeamB"].strip() else [])
         seeds = [r["SeedA"], r["SeedB"]] if r["TeamB"].strip() else [""] * len(names)
@@ -87,7 +88,7 @@ def history_games(year):
         for i, n in enumerate(names):
             sl = tn.slot(year, n) or (None, None)
             teams.append({"Team": n, "LeagueName": (sl[0] or "").strip(), "RosterID": sl[1], "Seed": seeds[i] if i < len(seeds) else "",
-                          "Points": scores[i] if i < len(scores) else None, "Win": r["Winner"].strip() == n})
+                          "Points": scores[i] if i < len(scores) else None, "Win": n in won})
         out.append({"year": int(year), "event": r["Event"], "round": int(r["Round"] or 0), "name": display_round(year, r["Event"], r["RoundName"], nit_rounds),
                     "week": int(r["Week"]) if str(r["Week"]).isdigit() else 0, "bowl": r["Bowl"] if r["Event"] in ("Bowl", "Playoff") else "",
                     "group": re.sub(r"^Group\s+", "", r["Bowl"]) if r["Event"] == "NIT" else "", "teams": teams,
@@ -148,6 +149,12 @@ def chip(t, col, short, seed=""):
             f'<small>{e(lg)}</small></div></div>')
 
 
+def loser_dim():
+    """(opacity, grayscale) for an eliminated team row: config postseason.display.bracket (the bracket's fade)."""
+    d = ps.config()[1]["display"].get("bracket", {})
+    return float(d.get("loser_opacity", 0.35)), float(d.get("loser_grayscale", 0.6))
+
+
 def game_state(g):
     """'final' | 'live' (points in, not settled) | 'upcoming' -- the bracket's rule (bracket.model)."""
     if g["final"]:
@@ -200,7 +207,8 @@ def game_card(g, col, short, records, *, title, sub="", logo_name="", trophy="",
     if not lg and g["event"] == "CCG":
         lg = league_logo(short.get(str(teams[0]["LeagueName"]).strip(), ""))
     return BK.game_card(state, sides, title=title, sub=sub, logo=lg, week=g["week"] or None, href=game_href(g),
-                        gid=g.get("id", ""), settled=bool(g["final"]), sort_by_score=group, trophy=trophy if g["final"] else "")
+                        gid=g.get("id", ""), settled=bool(g["final"]), sort_by_score=group, trophy=trophy if g["final"] else "",
+                        dim=loser_dim())
 
 
 def league_logo(name):
@@ -225,7 +233,10 @@ def nit_stage_marks(nit_games, year):
         if len(g["teams"]) > 2:
             stages.setdefault((g["week"], g["name"]), []).append(g)
     for (wk, name), gs in stages.items():
-        later = {t["Team"] for g in nit_games if g["week"] > wk for t in g["teams"]}
+        # Lucky dogs exist only in the realigned format (2026 on); earlier NITs advanced group winners only
+        # (2020's Opening Groups: the top 2 of each group, both marked as winners in the history file).
+        realigned = int(year) >= int(ps.config()[1]["nit"].get("realigned_from", 9999))
+        later = {t["Team"] for g in nit_games if g["week"] > wk for t in g["teams"]} if realigned else set()
         groups = [(id(g), g["final"], [(t["Team"], t["Points"], bool(t["Win"])) for t in g["teams"]]) for g in gs]
         dogs = ps.nit_lucky_dogs(year, name, len(gs), sum(len(g["teams"]) for g in gs))
         m = ps.nit_marks(groups, dogs, later or None)
@@ -351,7 +362,7 @@ def bracket_html(po, col, year, short, current=None, T=None, all_games=None):
         d = TR.cfg()["display"]
         B["champion"]["trophy_html"] = TR.trophy_html(nt[0], width=d["champion"], lazy=False)
         B["champion"]["trophy_html_big"] = TR.trophy_html(nt[0], width=d["export"], lazy=False)
-    dim = (float(dcfg.get("loser_opacity", 0.35)), float(dcfg.get("loser_grayscale", 0.6)))
+    dim = loser_dim()
     return BK.html_(B, dim)
 
 
