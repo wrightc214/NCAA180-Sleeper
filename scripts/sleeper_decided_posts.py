@@ -3,7 +3,8 @@ sleeper_decided_posts.py -- post interleague postseason games to each conference
 they are decided (task 5.49, CW 2026-12-06).
 
 Which games: every postseason game whose round is in config postseason.decided_posts.events
-(Playoff, Bowl, NIT) and whose teams come from more than one league. CCG and the Dwight Fight are
+(Playoff, Bowl, NIT) and whose teams come from more than one league; from
+decided_posts.same_league_start on (5.49.1), same-league games too. CCG and the Dwight Fight are
 never in that list (Champions League can be added there later). Recipients: each league with a
 team in the game (the test league never).
 
@@ -68,9 +69,11 @@ def settings(cfg=None):
     cfg = cfg or lcfg.cfg()
     block = (cfg.get("postseason") or {}).get("decided_posts") or {}
     start = block.get("start") or {}
+    same = block.get("same_league_start") or {}
     return {
         "events": tuple(block.get("events") or ()),
         "start": (int(start["year"]), int(start["week"])) if start.get("year") and start.get("week") else None,
+        "same_league_start": (int(same["year"]), int(same["week"])) if same.get("year") and same.get("week") else None,
         "max_drop": float((cfg.get("live_bounds") or {}).get("max_drop", DEFAULT_MAX_DROP)),
         "tied_game": (cfg.get("postseason") or {}).get("tied_game", ""),
         "link": str(block.get("link") or ""),
@@ -84,21 +87,23 @@ def started(year, week, start):
 
 # ---------------- which games ----------------
 
-def eligible(sides, events):
-    """sides: Postseason_Season rows of one game. Interleague games of a configured event only."""
+def eligible(sides, events, same_league=False):
+    """sides: Postseason_Season rows of one game. Games of a configured event; same-league games only
+    when same_league (week at or after decided_posts.same_league_start)."""
     if len(sides) < 2 or any(s["Round"] != sides[0]["Round"] for s in sides):
         return False
-    return sides[0]["Round"] in events and len({s["LeagueID"] for s in sides}) > 1
+    return sides[0]["Round"] in events and (same_league or len({s["LeagueID"] for s in sides}) > 1)
 
 
-def season_games(rows, year, week, events, leagues):
+def season_games(rows, year, week, events, leagues, same_league_start=None):
     """{GameID: [rows]} for eligible games of one week, in file order."""
+    same_league = started(year, week, same_league_start)
     games = defaultdict(list)
     for r in rows:
         if str(r["Year"]) == str(year) and str(r["Week"]) == str(week) and r["GameID"]:
             games[r["GameID"]].append(r)
     return {gid: sides for gid, sides in games.items()
-            if eligible(sides, events) and all(s["LeagueID"] in leagues for s in sides)}
+            if eligible(sides, events, same_league) and all(s["LeagueID"] in leagues for s in sides)}
 
 
 # ---------------- decided rule ----------------
@@ -466,7 +471,7 @@ def plan(year, weeks, mode, st, ledger, names, *, live=live_results, settled=set
     for week in weeks:
         if not started(year, week, st["start"]):
             continue
-        games = season_games(rows, year, week, st["events"], names)
+        games = season_games(rows, year, week, st["events"], names, st.get("same_league_start"))
         if not games:
             continue
         if mode == "settle":

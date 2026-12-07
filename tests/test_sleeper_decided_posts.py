@@ -95,6 +95,26 @@ class Selection(unittest.TestCase):
         games = D.season_games(ROWS, 2026, 13, ST["events"], NAMES)
         self.assertEqual(sorted(games), ["NIT-A", "PO1", "PO2"])  # no CCG, Dwight Fight, intra-league bowl
 
+    def test_same_league_games_from_their_start_week(self):
+        rows = [dict(r, Week="14") for r in ROWS]
+        self.assertEqual(sorted(D.season_games(rows, 2026, 14, ST["events"], NAMES, (2026, 14))),
+                         ["BW1", "NIT-A", "PO1", "PO2"])  # + intra-league bowl; never CCG or Dwight Fight
+        self.assertEqual(sorted(D.season_games(ROWS, 2026, 13, ST["events"], NAMES, (2026, 14))),
+                         ["NIT-A", "PO1", "PO2"])  # week 13: interleague only
+        self.assertEqual(sorted(D.season_games(rows, 2026, 14, ST["events"], NAMES, None)),
+                         ["NIT-A", "PO1", "PO2"])  # no same_league_start: off
+
+    def test_tuesday_catch_up_never_backfills_same_league_before_start(self):
+        ledger, st = [], dict(ST, same_league_start=(2026, 14))
+        with mock.patch.object(D, "postseason_rows", return_value=INTRA):
+            added = D.plan(2026, [13], "settle", st, ledger, NAMES, settled=lambda y, w, games, s: [
+                res(sides, [120, 100], 0) for sides in games.values()])
+        self.assertEqual(added, [])
+        with mock.patch.object(D, "postseason_rows", return_value=[dict(r, Week="14") for r in INTRA]):
+            added = D.plan(2026, [14], "live", st, ledger, NAMES, live=lambda y, w, games, s: [
+                res(sides, [120, 100], 0) for sides in games.values()])
+        self.assertEqual([(r["GameID"], r["LeagueID"], r["RosterIDs"]) for r in added], [("BW1", A, "9 10")])
+
     def test_dwight_never_even_if_listed_by_mistake_needs_config(self):
         games = D.season_games(ROWS, 2026, 13, ("Playoff",), NAMES)
         self.assertEqual(sorted(games), ["PO1", "PO2"])
@@ -332,6 +352,7 @@ class Config(unittest.TestCase):
         st = D.settings()
         self.assertEqual(st["events"], ("Playoff", "Bowl", "NIT"))
         self.assertEqual(st["start"], (2026, 13))
+        self.assertEqual(st["same_league_start"], (2026, 14))
         self.assertEqual(st["max_drop"], 11.01)
         self.assertTrue(st["link"].startswith("https://"))
 
