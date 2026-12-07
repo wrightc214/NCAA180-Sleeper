@@ -505,6 +505,19 @@ jobs:
           SLEEPER_SESSION_TOKEN: ${{ secrets.SLEEPER_SESSION_TOKEN }}
         run: python -u scripts/sleeper_guillotine_survivors.py
 
+      # Task 5.49: decided interleague postseason games. Never reposts a game already in
+      # data/SleeperDecidedPosts_Season.csv; sends only games never posted (catch-up batch per league)
+      # and one correction per league where settled scores flip a posted result.
+      - name: Send decided-games catch-up and corrections to Sleeper
+        if: always() && !cancelled() && (github.event_name == 'schedule' || github.event.inputs.as_scheduled == 'true') && github.ref == 'refs/heads/main' && steps.publish_csvs.outcome == 'success'
+        timeout-minutes: 30
+        env:
+          SLEEPER_SESSION_TOKEN: ${{ secrets.SLEEPER_SESSION_TOKEN }}
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps --only-shell chromium
+          python -u scripts/sleeper_decided_posts.py --settle
+
       # Weekly Discord post: automatic on the scheduled weekly run, or manual with `post`.
       # Problems -> held, commissioner alerted privately instead.
       - name: Post to Discord

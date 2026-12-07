@@ -7,6 +7,8 @@ name: Game notifications
 #   Thu night  -> Fri 04:45 UTC      Sun early -> Sun 21:30 UTC     Sun late -> Mon 00:45 UTC
 #   Sun night  -> Mon 04:45 UTC      Mon night -> Tue 04:45 UTC
 # Saturday games (late season) get no run of their own; the Sunday runs pick them up.
+# Task 5.49: after the pushes, interleague postseason games decided since the last run are posted to
+# each league's Sleeper chat (scripts/sleeper_decided_posts.py; one batch per league per run).
 
 on:
   schedule:
@@ -25,6 +27,13 @@ on:
       week:
         description: "NFL week (blank = current week)"
         default: ""
+      decided_only:
+        description: "Skip the phone pushes; only the Sleeper decided-games step (test = test league only)"
+        type: boolean
+        default: false
+      test_source:
+        description: "Sleeper decided-games test: conference short name to replay (blank = the one with most games)"
+        default: ""
 
 concurrency:
   group: game-notify
@@ -33,7 +42,7 @@ concurrency:
 jobs:
   notify:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 185
     permissions:
       contents: write
     steps:
@@ -43,6 +52,7 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements.txt
       - name: Send game notifications
+        if: ${{ github.event.inputs.decided_only != 'true' }}
         env:
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           PUSH_ADMIN_TOKEN: ${{ secrets.PUSH_ADMIN_TOKEN }}
@@ -54,6 +64,42 @@ jobs:
             dry-run) ARGS="$ARGS --dry-run" ;;
           esac
           python scripts/game_notify.py $ARGS
+      - name: Install Playwright (decided-game cards)
+        id: pw
+        if: ${{ !cancelled() && github.event.inputs.mode != 'dry-run' }}
+        run: |
+          pip install playwright
+          echo "version=$(python -c 'import importlib.metadata as m; print(m.version("playwright"))')" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browser
+        if: ${{ !cancelled() && steps.pw.outcome == 'success' }}
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-shell-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - name: Install Chromium
+        if: ${{ !cancelled() && steps.pw.outcome == 'success' }}
+        run: |
+          python -m playwright install-deps chromium
+          python -m playwright install --only-shell chromium
+      # Task 5.49. Real posts only from main (scheduled, or dispatched with mode=normal); mode=test sends one
+      # league's batch to the test league only and writes nothing; dry-run prints the plan.
+      - name: Post decided interleague games to Sleeper
+        if: ${{ !cancelled() && (github.event.inputs.mode != 'normal' || github.ref == 'refs/heads/main') && (github.event_name != 'schedule' || github.ref == 'refs/heads/main') }}
+        timeout-minutes: 30
+        env:
+          SLEEPER_SESSION_TOKEN: ${{ github.event.inputs.mode != 'dry-run' && secrets.SLEEPER_SESSION_TOKEN || '' }}
+          WEEK: ${{ github.event.inputs.week }}
+          MODE: ${{ github.event.inputs.mode }}
+          TEST_SOURCE: ${{ github.event.inputs.test_source }}
+        run: |
+          args=()
+          if [ -n "$WEEK" ]; then args+=(--week "$WEEK"); fi
+          case "$MODE" in
+            test) args+=(--test); if [ -n "$TEST_SOURCE" ]; then args+=(--test-source "$TEST_SOURCE"); fi ;;
+            dry-run) args+=(--dry-run) ;;
+          esac
+          set -o pipefail
+          python -u scripts/sleeper_decided_posts.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Save the ledger (stops repeats)
         if: always()
         run: |
