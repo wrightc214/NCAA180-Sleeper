@@ -68,6 +68,17 @@ jobs:
           fi
           set -o pipefail
           python -u scripts/sleeper_postseason_matchups.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+      # Task 5.49: releasing a held week also sends that week's queued decided-games posts, in order, once each.
+      - name: Send queued decided-games posts for the released week
+        if: ${{ !cancelled() && inputs.release_code != '' }}
+        timeout-minutes: 30
+        env:
+          SLEEPER_SESSION_TOKEN: ${{ secrets.SLEEPER_SESSION_TOKEN }}
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps --only-shell chromium
+          set -o pipefail
+          python -u scripts/sleeper_decided_posts.py --deliver | tee -a "$GITHUB_STEP_SUMMARY"
 
   test-league:
     if: github.event_name == 'workflow_dispatch' && inputs.test_source != '' && inputs.hold_code == '' && inputs.release_code == ''

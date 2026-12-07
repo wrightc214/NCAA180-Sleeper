@@ -5,7 +5,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 # Production Sleeper delivery ledgers: tests must use tmp_path, never these files.
-LEDGERS = (ROOT / "data/SleeperTrophyPosts.json", ROOT / "data/SleeperGuillotinePosts.json")
+LEDGERS = (ROOT / "data/SleeperTrophyPosts.json", ROOT / "data/SleeperGuillotinePosts.json",
+           ROOT / "data/SleeperDecidedPosts_Season.csv")
 
 
 def _snapshot():

@@ -152,6 +152,13 @@
     "standard_scoring_from": 2026,
     "tied_game": "higher_seed",
     "_tied_game_note": "A postseason game tied on points goes to the higher seed (Sleeper's rule); for games without seeds (CCG), the better-ranked team.",
+    "decided_posts": {
+      "_note": "Task 5.49 (CW, 2026-12-06): interleague postseason games are posted to each league's Sleeper chat as they are decided (scripts/sleeper_decided_posts.py). events = rounds included (add \"Champions League\" here when it starts; CCG and the Dwight Fight are never posted this way). start = first season/week ever posted, including Tuesday catch-up; remove the block to turn the posts off.",
+      "events": ["Playoff", "Bowl", "NIT"],
+      "start": {"year": 2026, "week": 13},
+      "link": "https://ncaa180.short.gy/postseason",
+      "_link_note": "One link at the end of each post. Must be a full https:// URL: Sleeper chat only makes those tappable and shows markdown/HTML links as raw text (test league, CW 2026-12-06). Blank = no link."
+    },
     "ccg": {
       "divisions_per_league": 2
     },
