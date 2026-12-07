@@ -352,7 +352,7 @@ class Config(unittest.TestCase):
         st = D.settings()
         self.assertEqual(st["events"], ("Playoff", "Bowl", "NIT"))
         self.assertEqual(st["start"], (2026, 13))
-        self.assertEqual(st["same_league_start"], (2026, 14))
+        self.assertEqual(st["same_league_start"], (2026, 13))
         self.assertEqual(st["max_drop"], 11.01)
         self.assertTrue(st["link"].startswith("https://"))
 
