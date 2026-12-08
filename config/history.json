@@ -10,7 +10,6 @@
     "data/Matchups_Historic.csv"
   ],
   "standings": [
-    "data/backfill/Standings_2019_2020.csv",
     "data/Standings_Historic.csv"
   ],
   "league_ids": [
