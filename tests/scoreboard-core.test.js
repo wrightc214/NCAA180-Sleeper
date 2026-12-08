@@ -43,3 +43,14 @@ test('real completed-week raw stats reproduce all 12 Big Sky team scores in fixt
   assert.equal(total,r.points,`roster ${r.roster_id}`);
  }
 });
+
+// Dec 7, Group P: a finished leader (no minutes left) must be the favourite, not ~0%.
+{
+  const C = require('../reports/assets/scoreboard-core.js');
+  const fin = {projected: 141.24, variance: 0};
+  const live = [{projected: 122.3, variance: 100}, {projected: 94.9, variance: 60}, {projected: 77.2, variance: 40}];
+  const pct = C.chanceTop([fin, ...live]);
+  if (!(pct[0] > 90)) throw new Error(`finished leader should be the favourite, got ${pct[0]}`);
+  if (!(Math.abs(pct.reduce((a, b) => a + b, 0) - 100) < 1e-6)) throw new Error('chanceTop must sum to 100');
+  console.log('chanceTop finished-leader ok', pct.map(v => v.toFixed(1)).join(' / '));
+}

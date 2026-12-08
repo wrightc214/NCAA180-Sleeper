@@ -116,7 +116,7 @@
       // (a team behind in its group can still be a lucky dog while games are live).
       const out=raceTag.size?s.final&&!tag:(s.final?s.models[i].actual<top:ch[i]!=null&&ch[i]<0.1&&s.started);
       return row(match[i],s.models[i],s.proj[i],ch[i]??null,s,s.final&&!out,{rec:x.Rec,tag:raceTag.get(`${match[i].leagueId}|${match[i].roster_id}`)}).replace('class="score-row r3',`class="score-row r3${out?' out':''}`);}).join('');
-    return `<a class="mini-match grp" href="${esc(href)}" aria-label="${esc(gLabel(post))}"><div class="ptitle">${esc(gLabel(post))}</div><div class="hdr3"><span></span><span class="match-status${s.active?' is-live':''}">${esc(status)}</span><span>Score</span><span>${s.live?'Live proj':'Proj'}</span><span>${s.final?'Pre %':s.live?'Live adv':'Adv %'}</span></div>${rows}</a>`;
+    return `<a class="mini-match grp" href="${esc(href)}" aria-label="${esc(gLabel(post))}"><div class="ptitle">${esc(gLabel(post))}</div><div class="hdr3"><span></span><span class="match-status${s.active?' is-live':''}">${esc(status)}</span><span>Score</span><span>${s.live?'Live proj':'Proj'}</span><span>${s.final?'Pre %':s.live?'Live win grp':'Win grp %'}</span></div>${rows}</a>`;
   }
   // Save image (task 5.48; site rule CW 2026-11-07 in assets/snapshot.js): every collapsible section and every
   // game card gets a button. Cards carry data-snap=<key>; the key maps back to the game so an image's label

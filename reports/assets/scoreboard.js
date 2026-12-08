@@ -79,7 +79,7 @@
     live=active.length>0;
     const unique=[...new Map(active.map(p=>[p.game.id,p.game])).values()];
     crunch=unique.some(g=>isNight(g)&&g.period>=4);
-    if(active.length) return `<span class="pill"><i class="dot"></i>LIVE</span><div>${unique.length===1?escape(clockLabel(unique[0])):`${active.length} players playing`}</div>`;
+    if(active.length) return `<span class="pill"><i class="dot"></i>LIVE</span><div>${unique.length===1&&models.length<=2?escape(clockLabel(unique[0])):`${active.length} player${active.length===1?'':'s'} playing`}</div>`;  // NIT groups: no single NFL clock (CW, Dec 7)
     const next=starters.filter(p=>p.phase==='pre').map(p=>p.game).sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff))[0];
     if(next) return `NEXT KICKOFF<div>${escape(new Date(next.kickoff).toLocaleString('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',minute:'2-digit'}))} ET</div>`;
     if(starters.some(p=>p.phase==='unknown')) return 'STATUS UNAVAILABLE';
@@ -177,7 +177,7 @@
     const lineup=i=>models[i].starters.map(p=>`<div class="gp">${cell(p,false,true,started)}</div>`).join('');
     const th=i=>{const r=chosen[i],t=team(r.roster_id,r.leagueId),x=postSide(r)||{};
       return `<span class="pt" style="background:${escape(t.background)};color:${escape(t.text)}">${teamLink(escape(t.name),r)}</span><small>${escape(r.ownerName||'')}${x.Rec?` · ${escape(x.Rec)}`:''}</small>`;};
-    const lbl=isFinal?'Advances':started?'Live adv %':'Pregame adv %';
+    const lbl=isFinal?'Advances':started?'Live win group %':'Pregame win group %';  // chance to win the group (lucky dogs also advance)
     let html=`<div class="eyebrow">${escape(gLabel(postGame))} · ${season} · ${escape(wkName(week))}</div>`;
     html+=`<div class="gtop"><div class="mid">${badges().map(b=>`<img class="gbadge" src="${b.src}" alt="${escape(b.alt)}" title="${escape(b.alt)}">`).join('')}<div class="mid-status">${center}</div></div>`;
     html+=`<div class="glist"><div class="gh"><span>Team</span><span>Score</span><span>Proj</span><span>${lbl}</span></div>`+order.map(i=>{const m=models[i];
