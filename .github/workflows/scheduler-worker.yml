@@ -1,0 +1,56 @@
+name: Scheduler Worker
+
+# Deploys worker-scheduler/ (task 5.30b.1): a Cloudflare cron Worker that starts our workflows on time
+# through workflow_dispatch. GitHub's own crons stay as a backup. Runs by hand, or when
+# worker-scheduler/ changes on main (so a schedule edit or DRY_RUN flip deploys itself).
+# Needs (repo Settings -> Secrets and variables -> Actions):
+#   secrets  CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID   (shared with push-worker.yml)
+#            SCHEDULER_GH_TOKEN   fine-grained PAT, this repo only, Actions: Read and write -> Worker secret GH_TOKEN
+#            DISCORD_WEBHOOK_LM_PRIVATE_DATA                -> Worker secret (dead-token alert)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["worker-scheduler/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scheduler-worker-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Schedule tests
+        run: node --test tests/scheduler-worker.test.js
+      - name: Check secrets
+        env:
+          GH_TOKEN: ${{ secrets.SCHEDULER_GH_TOKEN }}
+          DISCORD_WEBHOOK_LM_PRIVATE_DATA: ${{ secrets.DISCORD_WEBHOOK_LM_PRIVATE_DATA }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "::error::Repo secret SCHEDULER_GH_TOKEN is not set (see the 5.30b.1 PR for setup)"; exit 1; fi
+          if [ -z "$DISCORD_WEBHOOK_LM_PRIVATE_DATA" ]; then echo "::error::Repo secret DISCORD_WEBHOOK_LM_PRIVATE_DATA is not set"; exit 1; fi
+          grep -E '^DRY_RUN' worker-scheduler/wrangler.toml
+      - name: Deploy
+        uses: cloudflare/wrangler-action@v3
+        env:
+          GH_TOKEN: ${{ secrets.SCHEDULER_GH_TOKEN }}
+          DISCORD_WEBHOOK_LM_PRIVATE_DATA: ${{ secrets.DISCORD_WEBHOOK_LM_PRIVATE_DATA }}
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker-scheduler
+          secrets: |
+            GH_TOKEN
+            DISCORD_WEBHOOK_LM_PRIVATE_DATA
+          command: deploy
