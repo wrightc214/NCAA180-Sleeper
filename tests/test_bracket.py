@@ -103,9 +103,11 @@ class Final2025(unittest.TestCase):
         self.assertRegex(self.h, r'data-key="e8"[^>]*data-note=""')  # Elite 8 is set
 
     def test_export_losers_carry_precomputed_grey(self):
-        m = re.search(r'class="bk-row lose" style="background:(#\w+);color:(#\w+)" data-xbg="(#\w+)" data-xfg="(#\w+)"', self.h)
+        m = re.search(r'class="bk-row lose" style="background:(#\w+);color:(#\w+);--rb:(#\w+);--rf:(#\w+)" '
+                      r'data-xbg="(#\w+)" data-xfg="(#\w+)"', self.h)
         self.assertTrue(m)
-        self.assertEqual(m.group(3), BK.gray_mix(m.group(1), 0.6))
+        self.assertEqual(m.group(3), BK.gray_mix(m.group(1), 0.6))  # greyed pair, faded by CSS (task 5.39)
+        self.assertEqual((m.group(5), m.group(6)), (m.group(3), m.group(4)))
 
     def test_elite8_beyond_has_no_quad_labels(self):
         t = re.search(r'data-key="e8".*?</template>', self.h, re.S).group(0)

@@ -315,7 +315,8 @@ def bracket_model(ev, current, col=None, role=None, now_label=None):
 
 def dim():
     d = lcfg.cfg()["postseason"]["display"].get("bracket", {})
-    return float(d.get("loser_opacity", 0.35)), float(d.get("loser_grayscale", 0.6))
+    return (float(d.get("loser_opacity", 0.35)), float(d.get("loser_grayscale", 0.6)),
+            float(d.get("loser_logo_opacity", 0.6)), float(d.get("loser_logo_grayscale", 0.3)))
 
 
 # ------------------------------------------------------------------ page

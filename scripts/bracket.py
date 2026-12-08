@@ -272,16 +272,29 @@ def model(R, *, year, title, eyebrow, round_names, weeks, side, href=None, bowls
 
 # ---------------------------------------------------------------- shared pieces
 def row_html(s, dim=None, cls=""):
-    """One team row (or a neutral TBD row). dim = (opacity, grayscale) for the export colours."""
+    """One team row (or a neutral TBD row). dim = (opacity, grayscale[, logo opacity, logo grayscale])."""
     if s is None:
         return f'<div class="bk-row tbd {cls}"><span class="bk-sd"></span><span class="bk-nm"><b>TBD</b></span><span class="bk-pt"></span></div>'
     c = "bk-row" + (" win" if s["win"] else "") + (" lose" if s["lose"] else "") + (f" {cls}" if cls else "")
-    x = f' data-xbg="{gray_mix(s["bg"], dim[1])}" data-xfg="{gray_mix(s["fg"], dim[1])}"' if (s["lose"] and dim) else ""
+    x = v = ""
+    if s["lose"]:  # greyed team pair: CSS fades it toward the surface; the logo dims on its own (CW, Dec 7)
+        g = dim[1] if dim else 0.6
+        xb, xf = gray_mix(s["bg"], g), gray_mix(s["fg"], g)
+        v = f";--rb:{xb};--rf:{xf}"
+        x = f' data-xbg="{xb}" data-xfg="{xf}"' if dim else ""
     k = f' data-side="{e(s["key"])}"' if s.get("key") else ""  # LeagueID|RosterID for the live layer (5.40)
-    return (f'<div class="{c}" style="background:{s["bg"]};color:{s["fg"]}"{x}{k}>'
+    return (f'<div class="{c}" style="background:{s["bg"]};color:{s["fg"]}{v}"{x}{k}>'
             f'<span class="bk-sd">{e(str(s.get("seed") or ""))}</span>{s["logo"]}'
             f'<span class="bk-nm"><b>{e(s["name"])}</b><small{_cls(s.get("sub_cls"))}>{e(s.get("conf") or "")}</small></span>'
-            f'<span class="bk-pt"><b>{e(s["score"])}</b><small></small></span></div>')
+            f'{_tag(s.get("tag"))}<span class="bk-pt"><b>{e(s["score"])}</b><small></small></span></div>')
+
+
+def _tag(t):
+    """Optional row tag (game cards, task 5.39): (label, provisional). The Playoff never sets one."""
+    if not t:
+        return ""
+    label, prov = t
+    return f'<span class="bk-tag{" prov" if prov else ""}">{e(label)}</span>'
 
 
 def _cls(c):
@@ -341,7 +354,8 @@ def img(src, extra=""):
 
 
 def dim_vars(dim):
-    return f"--bk-dim:{dim[0]};--bk-gray:{dim[1]}"
+    v = f"--bk-dim:{dim[0]};--bk-gray:{dim[1]}"
+    return v + (f";--bk-lop:{dim[2]};--bk-lgray:{dim[3]}" if len(dim) > 3 else "")
 
 
 # ---------------------------------------------------------------- desktop
@@ -628,9 +642,90 @@ def html_(B, dim):
             f'{export_templates(B, dim)}</div><script src="assets/bracket.js"></script>')
 
 
+# ---------------------------------------------------------------- game cards (task 5.39)
+# Bowls, NIT, CCG (and past seasons' Playoff lists) on the Postseason page, and the published / draft
+# images, all draw one game as a card built from row_html, so a bowl reads like a playoff game: the
+# same team pair (site_common.team_colors) and the same loser dim as the bracket (CW, Dec 7: fade
+# everywhere, config postseason.display.bracket).
+def card_side(name, *, bg, fg, logo, conf="", score="", win=False, lose=False, seed="", key="", tag=None):
+    """One team row for game_card. bg/fg: the team pair (site_common.team_colors), as in the bracket;
+    logo: <img> chosen for the team colour (logo_html(team, bg=bg)). tag: (label, provisional) or None."""
+    return {"name": name, "seed": seed, "conf": conf, "bg": bg, "fg": fg, "logo": logo, "score": score,
+            "win": bool(win), "lose": bool(lose), "key": key, "tag": tag}
+
+
+def game_card(state, sides, *, title, sub="", logo="", week=None, href=None, gid="", settled=False,
+              sort_by_score=False, trophy="", status=None, cls="", dim=(0.35, 0.6)):
+    """One postseason game as a card (the page, the published images and the draft review cards).
+    state: 'upcoming' | 'live' | 'final'. sides: card_side dicts in display order. href: Scoreboard game
+    view. gid / settled: hooks for the live layer (assets/postseason-live.js; settled games are left
+    alone). sort_by_score: the live layer re-sorts the rows by score (NIT groups)."""
+    names = " vs ".join(s["name"] for s in sides)
+    c = f"bk-card bk-gc st-{state}" + (f" {cls}" if cls else "")
+    attrs = f'class="{c}" style="{dim_vars(dim)}"'
+    if gid:
+        attrs += f' data-gid="{e(gid)}"' + (" data-final=1" if settled else "")
+    if sort_by_score:
+        attrs += ' data-sort="score"'
+    if href:
+        o, cl = f'<a {attrs} href="{e(href)}" aria-label="{e(f"{title}: {names} — open in Scoreboard")}">', "</a>"
+    else:
+        o, cl = f"<div {attrs}>", "</div>"
+    lg = img(logo, ' class="bk-gl-logo"') if logo else ""
+    sb = f"<small>{e(sub)}</small>" if sub else ""
+    wk = f'<span class="bk-gw">Week {e(str(week))}</span>' if week else ""
+    head = f'<div class="bk-gh">{lg}<span class="bk-gt"><b>{e(title)}</b>{sb}</span>{wk}</div>'
+    st = status if status is not None else {"final": "Final", "live": "", "upcoming": "Upcoming"}.get(state, "")
+    live = '<span class="bk-live" aria-label="Live">LIVE</span>' if state == "live" else ""
+    foot = f'<div class="bk-cf"><span class="bk-fs">{live}{e(st)}</span></div>'
+    tr = f'<div class="bk-gtr">{trophy}</div>' if trophy else ""
+    return o + head + "".join(row_html(s, dim) for s in sides) + tr + foot + cl
+
+
+def game_list(cards, cls=""):
+    """Cards in a grid: one column on a phone, two (or more) on desktop."""
+    return f'<div class="bk-gl{" " + cls if cls else ""}">{"".join(cards)}</div>'
+
+
+# Per-group Save image (bowl tiers, NIT stages): a .bk-set[data-snap-name] inside a section gets its own
+# button; the label (live / pregame / final) comes from the live layer, like the section button.
+SET_SNAP_JS = """<script>(()=>{const S=window.NCAASnap;if(!S)return;
+for(const s of document.querySelectorAll('.bk-set[data-snap-name]')){const h=s.querySelector(':scope>h3');if(!h)continue;
+const t=s.dataset.snapName,b=S.button(t);b.classList.add('bk-setbtn');h.append(b);
+b.addEventListener('click',async e=>{e.stopPropagation();b.disabled=true;b.classList.add('busy');
+try{const cl=s.cloneNode(true);cl.querySelectorAll('.snap-btn').forEach(x=>x.remove());
+const LS=window.NCAALiveStamp&&window.NCAALiveStamp(s);
+await S.save({html:cl.outerHTML,name:`${t} ${s.dataset.snapTag||''}`.trim(),footer:s.dataset.snapFoot,title:t,stamp:LS||null,split:true,width:400});}
+catch(err){b.title='Image could not be made: '+(err.message||err);console.error(err);window.alert(b.title);}
+finally{b.disabled=false;b.classList.remove('busy');}});}})();</script>"""
+
+
+CSS_CARD = """
+.bk-gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;margin:0 0 8px}
+.bk-gl.bk-gl2{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
+.bk-gc{position:relative;min-width:0}
+.bk-gh{display:flex;align-items:center;gap:8px;min-height:30px;padding:0 2px 2px}
+.bk-gh img{height:30px;width:auto;max-width:48px;object-fit:contain;flex:none}
+.bk-gt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.bk-gt b{font:700 13px/1.2 var(--num);letter-spacing:.04em;text-transform:uppercase;overflow-wrap:anywhere}
+.bk-gt small{font-size:11px;color:var(--mute)}
+.bk-gw{flex:none;font:600 11px var(--num);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+.bk-gc .bk-nm b,.bk-gc .bk-nm small{white-space:normal;overflow-wrap:anywhere}
+.bk-gc .bk-sd:empty{display:none}
+.bk-tag{flex:none;font:700 9.5px/1 var(--num);letter-spacing:.06em;text-transform:uppercase;border:1.5px solid currentColor;border-radius:3px;padding:3px 4px 2px;white-space:nowrap}
+.bk-tag.prov{border-style:dashed}
+.bk-gc .lv-lead .bk-pt b::after{content:" \\25C2";font-size:10px}
+.bk-gtr{display:flex;justify-content:center;padding:4px 0 0}
+.bk-gtr .trophy{width:min(var(--tw),70%)}
+.bk-set{position:relative}
+.bk-set>h3{display:flex;align-items:center;gap:8px}
+.bk-set>h3 .bk-setbtn{position:static;margin-left:auto}
+"""
+
+
 # ---------------------------------------------------------------- styles
 CSS = """
-.bk{--bk-ink:var(--ink);position:relative}
+.bk{--bk-ink:var(--ink);--bk-surf:var(--panel);position:relative}
 .bk .bk-eb{font:600 13px var(--num);letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
 .bk .bk-h1{font:900 44px/1 var(--disp);text-transform:uppercase;letter-spacing:.01em;color:var(--ink)}
 .bk .bk-st{color:var(--mute);font-size:13px}
@@ -651,7 +746,10 @@ CSS = """
 a.bk-g:hover,a.bk-card:hover,a.bk-xb:hover{outline:2px solid var(--ink);outline-offset:2px}
 a.bk-g:focus-visible,a.bk-card:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .bk-row{display:flex;align-items:center;gap:8px;min-height:42px;box-sizing:border-box;padding:3px 10px 3px 8px;border-radius:6px}
-.bk-row.lose{opacity:var(--bk-dim,.35);filter:grayscale(var(--bk-gray,.6))}
+/* a dimmed row: the greyed team pair (--rb/--rf) faded toward the surface it sits on, the logo dimmed on
+   its own (loser_logo_* in config) -- the same look as fading the whole row, minus the logo (CW, Dec 7) */
+.bk-row.lose{background:color-mix(in srgb,var(--rb) calc(var(--bk-dim,.35)*100%),var(--bk-surf,var(--panel)))!important;color:color-mix(in srgb,var(--rf) calc(var(--bk-dim,.35)*100%),var(--bk-surf,var(--panel)))!important}
+.bk-row.lose img{opacity:var(--bk-lop,.6);filter:grayscale(var(--bk-lgray,.3))}
 .bk-row.tbd{background:transparent;border:1px dashed var(--line);color:var(--mute)}
 .bk-row.tbd b{font-weight:600}
 .bk-sd{width:18px;flex:none;text-align:right;font:600 13px var(--num)}
@@ -664,7 +762,8 @@ a.bk-g:focus-visible,a.bk-card:focus-visible{outline:3px solid var(--accent);out
 .bk-pt b,.bk-pt small{display:block;font:inherit}
 .bk-pt small{font:600 9px var(--sans,sans-serif);letter-spacing:.03em;opacity:.85;color:inherit;margin-top:1px;white-space:nowrap}
 .bk-pt.lv-pre b{opacity:.7;font-style:italic;font-weight:500}
-.bk-row.lv-fade{opacity:var(--lv-op,1);filter:grayscale(var(--lv-gray,0))}
+.bk-row.lv-fade{background:color-mix(in srgb,var(--rb) calc(var(--lv-op,1)*100%),var(--bk-surf,var(--panel)))!important;color:color-mix(in srgb,var(--rf) calc(var(--lv-op,1)*100%),var(--bk-surf,var(--panel)))!important}
+.bk-row.lv-fade img{opacity:var(--lv-lop,1);filter:grayscale(var(--lv-lgray,0))}
 .bk-live{display:inline-block;font:700 10px/1 var(--num);letter-spacing:.08em;color:#fff;background:#b42318;border-radius:3px;padding:3px 5px 2px}
 .bk-live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#fff;margin:0 4px 1px 0;vertical-align:middle}
 .bk-g>.bk-live{position:absolute;right:-6px;top:-9px}
@@ -698,7 +797,7 @@ a.bk-g:focus-visible,a.bk-card:focus-visible{outline:3px solid var(--accent);out
 .bk-track{position:relative;transition:transform .35s ease}
 .bk-col{position:absolute;top:0;transition:opacity .35s ease}
 .bk-col>*{position:absolute;left:0;transition:top .35s ease}
-.bk-card,.bk-x1 .bk-card{display:flex;flex-direction:column;gap:4px;padding:8px;box-sizing:border-box;border-radius:10px;background:var(--bg);border:1px solid var(--line);text-decoration:none;color:inherit}
+.bk-card,.bk-x1 .bk-card{--bk-surf:var(--bg);display:flex;flex-direction:column;gap:4px;padding:8px;box-sizing:border-box;border-radius:10px;background:var(--bg);border:1px solid var(--line);text-decoration:none;color:inherit}
 .bk-phone .bk-nm b,.bk-x1 .bk-nm b{white-space:normal}
 .bk-phone .bk-card{padding:6px}.bk-phone .bk-row{gap:5px;padding:3px 8px 3px 6px}
 .bk-phone .bk-nm b{overflow-wrap:anywhere}

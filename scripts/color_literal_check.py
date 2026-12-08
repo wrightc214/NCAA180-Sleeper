@@ -53,6 +53,7 @@ ALLOW = [
     ("scripts/bracket.py", r"\.bk-live\{[^{}]*$", "bracket LIVE badge"),
 
     # -- PNG renderers: Discord/post images have no viewer and stay hard-coded Standard.
+    ("reports/assets/bracket.js", r"const mix = \(a, b, t\) => '$", "forImage(): blends a team colour toward the surface for html2canvas (no good/bad meaning)"),
     ("reports/assets/snapshot.js", r"getImageData\([^\n]*return `$", "canvas pixel read-back (copies whatever colour the page drew)"),
     ("scripts/poll_bot_cards.py", r'return f"$', "shade(): Standard green->red for the Discord PNG cards only (shoot())"),
 ]

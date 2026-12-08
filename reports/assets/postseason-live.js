@@ -73,6 +73,8 @@
 
   const disp = cfg.postseason?.display || {}, bcfg = disp.bracket || {};
   const DIM = {bk: [Number(bcfg.loser_opacity ?? 0.35), Number(bcfg.loser_grayscale ?? 0.6)], row: [0.55, 0]};
+  // the loser's logo dims on its own (CW, Dec 7): at full fade it reaches these, in step with the row
+  const LOGO = [Number(bcfg.loser_logo_opacity ?? 0.6), Number(bcfg.loser_logo_grayscale ?? 0.3)];
   const REFRESH = Number(disp.live_refresh_ms || 60000);
   const key = (lid, rid) => `${lid}|${rid}`;
 
@@ -106,7 +108,7 @@
     const bk = row.classList.contains('bk-row'), [D, G] = DIM[bk ? 'bk' : 'row'];
     if (strength === null || strength >= 0.999) {
       row.classList.remove('lv-fade');
-      row.style.removeProperty('--lv-op'); row.style.removeProperty('--lv-gray');
+      for (const v of ['--lv-op', '--lv-gray', '--lv-lop', '--lv-lgray']) row.style.removeProperty(v);
       delete row.dataset.lvg;
       if (bk && row.dataset.lvBg) { row.style.background = row.dataset.lvBg; row.style.color = row.dataset.lvFg; delete row.dataset.xbg; delete row.dataset.xfg; }
       return;
@@ -121,7 +123,13 @@
         row.dataset.lvFg = hex((st.match(/(?:^|;)\s*color:\s*([^;]+)/) || [])[1]) || '';
       }
       row.dataset.lvg = gray.toFixed(3);
-      if (row.dataset.lvBg) { row.dataset.xbg = grayMix(row.dataset.lvBg, gray); row.dataset.xfg = grayMix(row.dataset.lvFg, gray); }
+      if (row.dataset.lvBg) {
+        row.dataset.xbg = grayMix(row.dataset.lvBg, gray); row.dataset.xfg = grayMix(row.dataset.lvFg, gray);
+        row.style.setProperty('--rb', row.dataset.xbg); row.style.setProperty('--rf', row.dataset.xfg);
+      }
+      const t = D < 1 ? (1 - op) / (1 - D) : 0;  // share of the full fade
+      row.style.setProperty('--lv-lop', (1 - t * (1 - LOGO[0])).toFixed(3));
+      row.style.setProperty('--lv-lgray', (t * LOGO[1]).toFixed(3));
     }
   }
   function paintGame(g, view) {
@@ -144,6 +152,13 @@
         if (!s) continue;
         paintRow(row, s.top, s.bottom, view.state === 'pre', s.strength);
         row.classList.toggle('lv-lead', !!s.lead);
+      }
+      // NIT group cards: rows by score once the games start (pregame keeps the draw order)
+      if (el.dataset.sort === 'score' && view.state !== 'pre') {
+        const rows = [...el.querySelectorAll(':scope > [data-side]')];
+        const val = r => Number(view.sides[r.dataset.side]?.top ?? -Infinity);
+        const head = rows[0]?.previousElementSibling;
+        if (head) head.after(...rows.slice().sort((a, b) => val(b) - val(a)));
       }
     }
   }
