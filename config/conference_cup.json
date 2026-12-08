@@ -17,11 +17,11 @@
     "scale": 12,
     "multiplier": 15,
     "baseline": 0.50,
-    "first_season": 2021
+    "first_season": 2019
   },
   "annual_divisor": 12,
   "first_season": 2019,
-  "postseason_only_through": 2020,
+  "postseason_only_through": 2018,
   "prestige": {
     "_doc": "Anchors are [percentile, grade-mapping score]. Equal coefficients use the midpoint of the anchor scores. Grade thresholds apply in descending order, with F as the fallback.",
     "half_life": 3,

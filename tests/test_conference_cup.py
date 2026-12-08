@@ -66,6 +66,8 @@ def test_regular_winners_uses_season_league_ids_and_deduplicates_both_sides():
 def test_delayed_all_play_keeps_regular_interleague_points(monkeypatch):
     monkeypatch.chdir(ROOT)
     config = cup.settings()
+    config["postseason_only_through"] = 2020
+    config["all_play"]["first_season"] = 2021
     membership = cup.index_membership()
     extra_matchups = []
     for year in (2019, 2020, 2021):
@@ -154,8 +156,8 @@ def test_backfill_matches_reference_and_repeats(monkeypatch):
     output = cup.calculate(config)
     assert json.dumps(output) == json.dumps(cup.calculate(config))
     reference = {
-        2019: ("Big East", 2.666667),
-        2020: ("Wild", 2.083333),
+        2019: ("Big East", 3.027462),
+        2020: ("ACC", 2.098011),
         2021: ("Ohio Valley", 3.234167),
         2022: ("Pac-12", 2.616667),
         2023: ("Ohio Valley", 2.711667),
@@ -165,7 +167,7 @@ def test_backfill_matches_reference_and_repeats(monkeypatch):
     for year, (winner, coefficient) in reference.items():
         season = output["annual"][year]
         assert not season["provisional"]
-        assert season["ap_weeks"] == (0 if year < 2021 else 11)
+        assert season["ap_weeks"] == 11
         assert sum(row["ap_points"] for row in season["rows"]) == pytest.approx(0, abs=1e-12)
         leader = season["rows"][0]
         assert leader["conference"] == winner
@@ -173,6 +175,9 @@ def test_backfill_matches_reference_and_repeats(monkeypatch):
     assert [(row["conference"], row["grade"]) for row in output["prestige"][2025][:3]] == [
         ("Pac-12", "A+"), ("Wild", "A−"), ("Ohio Valley", "B+"),
     ]
+    grades_2025 = {row["conference"]: row["grade"] for row in output["prestige"][2025]}
+    assert grades_2025["Big Ten"] == "B"
+    assert grades_2025["Mountain West"] == "C+"
     # When an archive is missing, its year still appears with provisional Cup results.
     original = cup.archive_games
     monkeypatch.setattr(cup, "archive_games", lambda year: [] if year == 2021 else original(year))

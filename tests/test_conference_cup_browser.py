@@ -27,7 +27,7 @@ class ConferenceCupBrowser(unittest.TestCase):
         self.assertIn("All-play points", page.inner_text("#cup-detail"))
         current = page.input_value("#cup-season")
         page.select_option("#cup-season", "2019")
-        self.assertIn("Postseason results only", page.inner_text("#cup-status"))
+        self.assertIn("11 of 11 all-play weeks scored.", page.inner_text("#cup-status"))
         self.assertEqual(page.locator("#cup-current tbody tr").count(), 11)
         page.get_by_role("button", name="Show 2020 Cup standings").click()
         self.assertEqual(page.input_value("#cup-season"), "2020")
@@ -42,6 +42,7 @@ class ConferenceCupBrowser(unittest.TestCase):
         path = "/reports/data/conference-cup.json"
         payload = json.loads((helpers.ROOT / path.lstrip("/")).read_text(encoding="utf-8"))
         payload["rules"]["all_play"]["first_season"] = 2022
+        payload["rules"]["postseason_only_through"] = 2020
         helpers.Quiet.overrides[path] = payload
         self.addCleanup(helpers.Quiet.overrides.pop, path)
 
