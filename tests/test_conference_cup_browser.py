@@ -22,7 +22,7 @@ class ConferenceCupBrowser(unittest.TestCase):
     def test_cup_navigation_breakdown_and_mobile(self):
         page = self.open("reports/conference-cup.html", width=390, dev=True)
         self.assertTrue(page.locator("#cup-current tbody tr").count())
-        self.assertTrue(page.get_by_role("link", name="Conference Prestige", exact=True).is_visible())
+        self.assertTrue(page.locator('nav[data-row="conference"] a[href$="conference-prestige.html"]').is_visible())
         self.assertIn("All-play points", page.inner_text("#cup-detail"))
         current = page.input_value("#cup-season")
         page.select_option("#cup-season", "2019")
