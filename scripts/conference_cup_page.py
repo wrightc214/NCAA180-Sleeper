@@ -6,7 +6,7 @@ from pathlib import Path
 
 import conference_cup as cup
 import league_config as lcfg
-from site_common import menu_html, page_head
+from site_common import SECTIONS_JS, menu_html, page_head
 
 OUT = Path("reports")
 PAGES = {
@@ -16,10 +16,8 @@ PAGES = {
 
 CUP = """
 <section aria-labelledby="cup-rankings">
-  <div class="cup-section-head">
-    <h2 id="cup-rankings">Annual standings</h2>
-    <label>Season <select id="cup-season"></select></label>
-  </div>
+  <h2 id="cup-rankings">Annual standings</h2>
+  <label>Season <select id="cup-season"></select></label>
   <p id="cup-status" role="status"></p>
   <div class="cup-scroll" role="region" aria-label="Annual standings table" tabindex="0">
     <table id="cup-current">
@@ -83,6 +81,7 @@ def html(view):
 </section>
 </div>
 <script defer src="assets/conference-cup.js"></script>
+{SECTIONS_JS}
 </body></html>
 """
 
