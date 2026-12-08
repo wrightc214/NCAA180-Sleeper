@@ -111,6 +111,7 @@ def main():
         "all_play": cfg["all_play"],
         "annual_divisor": cfg["annual_divisor"],
         "first_season": cfg["first_season"],
+        "postseason_only_through": cfg["postseason_only_through"],
         "regular_weeks": lcfg.last_regular_week(),
         "half_life": cfg["prestige"]["half_life"],
         "anchor_percentiles": [item[0] for item in cfg["prestige"]["anchors"]],

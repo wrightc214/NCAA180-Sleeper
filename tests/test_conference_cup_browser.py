@@ -1,4 +1,5 @@
 """Conference Cup and prestige browser acceptance and PR screenshots."""
+import json
 import os
 from pathlib import Path
 
@@ -36,6 +37,18 @@ class ConferenceCupBrowser(unittest.TestCase):
             page.set_viewport_size({"width": width, "height": 900})
             self.assertEqual(page.evaluate("document.documentElement.scrollWidth"), width)
         self.photograph(page, "conference-cup-mobile")
+
+    def test_delayed_all_play_status(self):
+        path = "/reports/data/conference-cup.json"
+        payload = json.loads((helpers.ROOT / path.lstrip("/")).read_text(encoding="utf-8"))
+        payload["rules"]["all_play"]["first_season"] = 2022
+        helpers.Quiet.overrides[path] = payload
+        self.addCleanup(helpers.Quiet.overrides.pop, path)
+
+        page = self.open("reports/conference-cup.html?season=2021", dev=True)
+        self.assertEqual(page.inner_text("#cup-status"), "All-play scoring is disabled for this season.")
+        page.select_option("#cup-season", "2020")
+        self.assertEqual(page.inner_text("#cup-status"), "Postseason results only.")
 
     def test_prestige_history_and_grades(self):
         page = self.open("reports/conference-prestige.html", dev=True)

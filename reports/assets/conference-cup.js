@@ -82,8 +82,11 @@
       const {rows, provisional, ap_weeks: weeks} = season;
       status.replaceChildren();
       if (provisional) status.append(element("span", "Provisional", "cup-provisional"));
-      if (Number(seasons.value) < data.rules.all_play.first_season) {
-        status.append("Postseason results only. Standardized all-play coverage starts in " + data.rules.all_play.first_season + ".");
+      const year = Number(seasons.value);
+      if (year <= data.rules.postseason_only_through) {
+        status.append("Postseason results only.");
+      } else if (year < data.rules.all_play.first_season) {
+        status.append("All-play scoring is disabled for this season.");
       } else {
         status.append(weeks + " of " + data.rules.regular_weeks + " all-play weeks scored.");
       }

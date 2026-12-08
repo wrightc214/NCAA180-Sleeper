@@ -63,6 +63,42 @@ def test_regular_winners_uses_season_league_ids_and_deduplicates_both_sides():
     assert list(cup.regular_winners(2031, 11, 0, {"10": "Old A", "20": "Old B"}, fixtures)) == []
 
 
+def test_delayed_all_play_keeps_regular_interleague_points(monkeypatch):
+    monkeypatch.chdir(ROOT)
+    config = cup.settings()
+    membership = cup.index_membership()
+    extra_matchups = []
+    for year in (2019, 2020, 2021):
+        league, opponent = sorted(membership[year])[:2]
+        extra_matchups.append(dict(Year=str(year), Week="1", LeagueID=league, RosterID="1",
+                                   OpponentLeagueID=opponent, OpponentRosterID="1", Outcome="Win"))
+
+    original = cup.read_rows
+
+    def with_interleague_results(path):
+        yield from original(path)
+        if path.name == "Matchups_Historic.csv":
+            yield from extra_matchups
+
+    monkeypatch.setattr(cup, "read_rows", with_interleague_results)
+    baseline = cup.calculate(config)["annual"]
+    config["all_play"]["first_season"] = 2022
+    delayed = cup.calculate(config)["annual"]
+
+    winner = membership[2021][extra_matchups[2]["LeagueID"]]
+    row = next(row for row in delayed[2021]["rows"] if row["conference"] == winner)
+    original_row = next(row for row in baseline[2021]["rows"] if row["conference"] == winner)
+    assert row["points"]["regular_win"] == original_row["points"]["regular_win"] == config["points"]["regular_win"]
+    assert original_row["all_play"] is not None
+    assert row["ap_points"] == 0
+    assert row["all_play"] is None
+    assert not delayed[2021]["provisional"]
+    for year in (2019, 2020):
+        assert delayed[year] == baseline[year]
+        assert delayed[year]["ap_weeks"] == 0
+        assert all(row["points"]["regular_win"] == row["ap_points"] == 0 for row in delayed[year]["rows"])
+
+
 def test_all_play_ties_signed_points_and_missing_week():
     a, b, c, d = ("1", "1"), ("1", "2"), ("2", "1"), ("2", "2")
     scores = {a: 10, b: 11, c: 11, d: 12}

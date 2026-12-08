@@ -387,19 +387,21 @@ def calculate(cfg, finished_week=None):
         games = games or archived
         wildcards = provisional_wildcards(year, games, scores) if active else None
         totals, events, unresolved = scoring_events(games, membership, point_values, wildcards)
-        if year >= ap["first_season"]:
+        postseason_only = year <= cfg["postseason_only_through"]
+        use_all_play = not postseason_only and year >= ap["first_season"]
+        if use_all_play:
             through_week = min(regular_week, finished) if active else regular_week
             percentages, ap_weeks = all_play([scores.get((year, week), {}) for week in range(1, through_week + 1)],
                                              membership, rosters.get(year, set()))
         else:
             percentages, ap_weeks = {}, 0
-        if year >= ap["first_season"]:
+        if not postseason_only:
             for conference in regular_winners(year, regular_week, finished if active else regular_week, membership, matches):
                 totals[conference]["regular_win"] += point_values["regular_win"]
         titles = {game.event for game in events if game.final and game.winner and game.title}
         provisional = (bool(unresolved) or titles != {"Playoff", "NIT"} or
                        any(not game.final for game in events) or
-                       (year >= ap["first_season"] and ap_weeks < regular_week) or
+                       (use_all_play and ap_weeks < regular_week) or
                        (active and finished < end_week))
         rows = []
         for name, points in totals.items():
