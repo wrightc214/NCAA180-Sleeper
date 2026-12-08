@@ -238,10 +238,14 @@ def top_players(sc, pos_map, W):
     st = sc[(sc["wk"] == W) & sc["st"]].copy()
     st["pos"] = st["player_id"].map(pos_map)
     best = st.sort_values("pts", ascending=False).drop_duplicates("player_id")
+    best = best.assign(_r=best["pts"].round(2))
     for p in POSITIONS:
-        b = best[best["pos"] == p].head(1)
-        if len(b):
-            r = b.iloc[0]
+        b = best[best["pos"] == p]
+        if not len(b):
+            continue
+        # Equal top scores all get a row (CW, 2026-12-08), in a fixed order.
+        b = b[b["_r"] == b["_r"].max()].assign(_n=lambda x: x["label"].astype(str).str.casefold())
+        for r in (row for _, row in b.sort_values(["_n", "player_id"]).iterrows()):
             lab = str(r["label"]) if isinstance(r["label"], str) else str(r["player_id"])
             out.append({"Pos": p, "Name": lab.split(",")[0],
                         "NFL": lab.split("(")[-1].rstrip(")") if "(" in lab else "",

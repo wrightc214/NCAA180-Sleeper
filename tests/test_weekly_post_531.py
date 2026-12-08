@@ -235,12 +235,10 @@ def test_regular_season_week_unchanged(season):
     m, (sc, mx, pos, gp) = season
     d = wr.week_data(m, sc, mx, pos, 11, gp)
     committed = (ROOT / "reports/data/week-11.json").read_bytes()
-    # The existing top-starter sort does not break equal-score ties. NumPy versions
-    # can return Jake Elliott instead of Drew Stevens, both at 18 points.
-    for i, player in enumerate(d["players"]):
-        if player == {"Pos": "K", "Name": "Jake Elliott", "NFL": "PHI", "Pts": 18.0, "Started": 3}:
-            d["players"][i] = {"Pos": "K", "Name": "Drew Stevens", "NFL": "WAS", "Pts": 18.0, "Started": 4}
     assert json.dumps(d, indent=1).encode("utf-8") == committed
+    # Tied top scorers both get a row, in a fixed order (CW, 2026-12-08).
+    kickers = [(p["Name"], p["Pts"]) for p in d["players"] if p["Pos"] == "K"]
+    assert kickers == [("Drew Stevens", 18.0), ("Jake Elliott", 18.0)]
 
 
 def test_postseason_weeks_need_awards_and_respect_finished_week(season, monkeypatch):

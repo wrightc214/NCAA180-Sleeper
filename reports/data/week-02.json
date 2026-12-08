@@ -601,6 +601,20 @@
   },
   {
    "Pos": "K",
+   "Name": "Brandon Aubrey",
+   "NFL": "DAL",
+   "Pts": 16.0,
+   "Started": 15
+  },
+  {
+   "Pos": "K",
+   "Name": "Chase McLaughlin",
+   "NFL": "TB",
+   "Pts": 16.0,
+   "Started": 8
+  },
+  {
+   "Pos": "K",
    "Name": "Harrison Butker",
    "NFL": "KC",
    "Pts": 16.0,
