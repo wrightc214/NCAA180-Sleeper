@@ -1,0 +1,20 @@
+# NCAA 180 scheduler (task 5.30b.1). Deployed by .github/workflows/scheduler-worker.yml (not by hand).
+# Starts the GitHub workflows on time; what runs when is in src/schedule-config.js (Eastern time).
+# Secrets (pushed by the deploy workflow): GH_TOKEN, DISCORD_WEBHOOK_LM_PRIVATE_DATA.
+name = "ncaa180-scheduler"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+# No HTTP surface: cron only.
+workers_dev = false
+
+[observability]
+enabled = true
+
+[triggers]
+# The ONE cron trigger (free plan: 5 per account). The code decides what is due at each tick.
+crons = ["*/5 * * * *"]
+
+[vars]
+# "1" = log what would be dispatched, call nothing. Set to "0" HERE (not in the dashboard: the next
+# deploy would put "1" back) once one evening of Cron Events looks right.
+DRY_RUN = "1"

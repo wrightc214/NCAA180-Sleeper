@@ -47,6 +47,10 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 5.30b.1: branch tip at start, not the trigger-time commit. A run queued behind a simultaneous
+          # Worker/cron run must see what that run committed (ledger, week_gate file).
+          ref: ${{ github.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
