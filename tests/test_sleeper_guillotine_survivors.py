@@ -8,7 +8,7 @@ from sleeper_guillotine_survivors import survivor_posts
 
 
 def test_survivor_posts_tag_local_managers_and_skip_recorded_deliveries():
-    base = {"Year": "2026", "Week": "12", "FieldSize": "4", "FrozenAt": "timestamp"}
+    base = {"Year": "2026", "Week": "12", "FieldSize": "4", "FrozenAt": "timestamp", "CutLine": "126.6"}
     rows = [
         dict(base, LeagueID="100", RosterID="1", Team="Arizona State", Status="Advanced"),
         dict(base, LeagueID="100", RosterID="2", Team="Utah", Status="Advanced"),
@@ -25,7 +25,7 @@ def test_survivor_posts_tag_local_managers_and_skip_recorded_deliveries():
     key, league, text = posts[0]
     assert league == "100"
     assert "Arizona State & @wrightc214\nUtah\n" in text
-    assert "Week 13" in text
+    assert text.endswith("Cut line: 126.60 pts. You survived the cut. See you in Week 13!")
     assert list(survivor_posts(*args, {key: {"status": "pending"}}, handle)) == []
     assert list(survivor_posts(*args, {key: {"status": "sent"}}, handle)) == []
     assert list(survivor_posts(rows[:-1], *args[1:], {}, handle)) == []

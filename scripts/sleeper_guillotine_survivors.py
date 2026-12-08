@@ -29,6 +29,10 @@ def survivor_posts(rows, year, week, allowed_leagues, recorded, username_for):
             or any(row["FieldSize"] != str(len(cut)) or not row["FrozenAt"]
                    or row["Status"] not in {"Advanced", "Eliminated"} for row in cut)):
         return
+    try:
+        cut_line = f"Cut line: {float(cut[0]['CutLine']):.2f} pts. "
+    except (KeyError, TypeError, ValueError):
+        cut_line = ""
     survivors = {}
     for row in cut:
         if row["Status"] == "Advanced":
@@ -41,7 +45,7 @@ def survivor_posts(rows, year, week, allowed_leagues, recorded, username_for):
         for team in sorted(teams, key=lambda row: row["Team"].casefold()):
             handle = username_for(league_id, team["RosterID"])
             lines.append(f"{team['Team']} & @{handle}" if handle else team["Team"])
-        lines.append(f"You survived the cut. See you in Week {week + 1}!")
+        lines.append(f"{cut_line}You survived the cut. See you in Week {week + 1}!")
         yield key, league_id, "\n".join(lines)
 
 
