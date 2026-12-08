@@ -57,3 +57,30 @@ def test_secrets_and_credentials_follow_as_scheduled():
         line = next(l for l in TEXT.splitlines() if l.strip().startswith(key + ":") and "event_name == 'schedule'" in l)
         assert re.search(r"github\.event_name == 'schedule' \|\| inputs\.as_scheduled \|\|", line), line
     assert "AS_SCHEDULED: ${{ inputs.as_scheduled == true }}" in TEXT
+
+
+def _checkout_blocks(path):
+    """Each actions/checkout step's text, up to the next step (text-based: PyYAML isn't in requirements)."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    blocks = []
+    for i, l in enumerate(lines):
+        if re.match(r"\s*- uses: actions/checkout@", l):
+            indent = len(l) - len(l.lstrip())
+            j = i + 1
+            while j < len(lines) and not (lines[j].strip() and len(lines[j]) - len(lines[j].lstrip()) <= indent):
+                j += 1
+            blocks.append("\n".join(lines[i:j]))
+    return blocks
+
+
+def test_stateful_workflows_check_out_branch_tip():
+    # A run queued behind a simultaneous Worker/cron run must not start from the trigger-time commit
+    # (it would resend game notifications / rerun the weekly job). One checkout in game-notify, two in update-leagues.
+    root = WF.parent
+    for name, count in (("game-notify.yml", 1), ("update-leagues.yml", 2)):
+        blocks = _checkout_blocks(root / name)
+        assert len(blocks) == count, (name, len(blocks))
+        for b in blocks:
+            assert "ref: ${{ github.ref }}" in b, (name, b)
+    # sleeper-postseason-matchups already pins main.
+    assert "ref: main" in _checkout_blocks(WF)[0]

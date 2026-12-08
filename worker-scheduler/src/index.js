@@ -1,7 +1,8 @@
 // NCAA 180 scheduler Worker (task 5.30b.1).
 // GitHub drops and delays scheduled runs; a Cloudflare cron fires reliably. Every 5 minutes this Worker
 // works out which jobs are due (src/schedule-config.js, Eastern time) and starts those workflows through
-// GitHub's workflow_dispatch API. The GitHub crons stay as a backup; every workflow is safe to run twice.
+// GitHub's workflow_dispatch API. The GitHub crons stay as a backup. When both fire together the second run
+// queues; game-notify / update-leagues check out the branch tip so it sees the first run's ledger and week_gate.
 //
 // Deployed by .github/workflows/scheduler-worker.yml (not by hand).
 // Secrets: GH_TOKEN (fine-grained, Actions read/write on this repo only),

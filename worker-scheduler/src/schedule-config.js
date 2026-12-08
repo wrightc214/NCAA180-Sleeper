@@ -7,7 +7,9 @@
 //   { job, days: [...], from: "HH:MM", to: "HH:MM", every: minutes }  a window (both ends included).
 // Use `date: "YYYY-MM-DD"` instead of `days` for one-off dates (Saturday games, Christmas, holidays).
 // A window must not cross midnight: split it into two rules.
-// The GitHub crons stay as a backup; every workflow is safe to run twice.
+// The GitHub crons stay as a backup. Both often fire at the same moment (EST); the second run queues
+// behind the first, and the stateful workflows check out the branch tip (ref: github.ref) so it sees
+// the first run's commits (ledgers, week_gate) and no-ops.
 // After a change merges, .github/workflows/scheduler-worker.yml redeploys automatically.
 
 export const TIME_ZONE = "America/New_York";
