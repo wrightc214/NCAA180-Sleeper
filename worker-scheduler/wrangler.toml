@@ -17,4 +17,4 @@ crons = ["*/5 * * * *"]
 [vars]
 # "1" = log what would be dispatched, call nothing. Set to "0" HERE (not in the dashboard: the next
 # deploy would put "1" back) once one evening of Cron Events looks right.
-DRY_RUN = "1"
+DRY_RUN = "0"
