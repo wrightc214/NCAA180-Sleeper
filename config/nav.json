@@ -27,6 +27,11 @@
     {"id": "app", "label": "Notification settings", "href": "app.html", "icon": "bell"}
   ],
   "rows": {
+    "conference": {"label": "", "items": [
+      {"label": "Conference pages", "href": "conference.html", "state": "hidden-dev"},
+      {"label": "Conference Cup", "href": "conference-cup.html", "state": "hidden-dev"},
+      {"label": "Conference Prestige", "href": "conference-prestige.html", "state": "hidden-dev"}
+    ]},
     "poll": {"label": "", "items": [
       {"label": "Latest poll", "href": "poll.html", "match": "^poll(-top25-wk\\d+)?\\.html$"},
       {"label": "How the poll works", "href": "poll-how.html"},

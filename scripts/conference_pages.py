@@ -800,7 +800,7 @@ def write_page(path=PAGE):
     css = CSS + TR.CSS
     body = f"""
 <div class="wrap">
-{menu_html("conference")}
+{menu_html("conference", ("conference",))}
 <div class="cf-tools" aria-label="Conference page controls">
   <label for="cf-conference">Conference <select id="cf-conference" aria-label="Conference"></select></label>
   <label for="cf-season">Season <select id="cf-season" aria-label="Season"></select></label>

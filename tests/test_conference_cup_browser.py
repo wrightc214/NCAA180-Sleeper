@@ -1,0 +1,51 @@
+"""Conference Cup and prestige browser acceptance and PR screenshots."""
+import os
+from pathlib import Path
+
+import test_conference_pages_browser as helpers
+import unittest
+
+
+@unittest.skipUnless(os.environ.get("RUN_SCOREBOARD_BROWSER_TESTS") == "1", "opt-in Playwright")
+class ConferenceCupBrowser(unittest.TestCase):
+    setUpClass = classmethod(helpers.ConferencePageBrowser.setUpClass.__func__)
+    tearDownClass = classmethod(helpers.ConferencePageBrowser.tearDownClass.__func__)
+    open = helpers.ConferencePageBrowser.open
+
+    def photograph(self, page, name):
+        destination = os.environ.get("CONFERENCE_CUP_SCREENSHOTS")
+        if destination:
+            target = Path(destination)
+            target.mkdir(parents=True, exist_ok=True)
+            page.screenshot(path=target / f"{name}.png", full_page=True)
+
+    def test_cup_navigation_breakdown_and_mobile(self):
+        page = self.open("reports/conference-cup.html", width=390, dev=True)
+        self.assertTrue(page.locator("#cup-current tbody tr").count())
+        self.assertTrue(page.get_by_role("link", name="Conference Prestige", exact=True).is_visible())
+        self.assertIn("All-play points", page.inner_text("#cup-detail"))
+        current = page.input_value("#cup-season")
+        page.select_option("#cup-season", "2019")
+        self.assertIn("Postseason results only", page.inner_text("#cup-status"))
+        self.assertEqual(page.locator("#cup-current tbody tr").count(), 11)
+        page.get_by_role("button", name="Show 2020 Cup standings").click()
+        self.assertEqual(page.input_value("#cup-season"), "2020")
+        page.select_option("#cup-season", current)
+        page.emulate_media(color_scheme="dark")
+        for width in (320, 390):
+            page.set_viewport_size({"width": width, "height": 900})
+            self.assertEqual(page.evaluate("document.documentElement.scrollWidth"), width)
+        self.photograph(page, "conference-cup-mobile")
+
+    def test_prestige_history_and_grades(self):
+        page = self.open("reports/conference-prestige.html", dev=True)
+        self.assertTrue(page.locator("#prestige-current tbody tr .cup-grade").count())
+        self.assertEqual(page.locator("th").filter(has_text="Normalized score").count(), 0)
+        page.select_option("#prestige-choice", "Southland")
+        self.assertEqual(page.locator("#prestige-history tbody .cup-grade").count(), 1)
+        self.assertIn("2020", page.locator("#prestige-history tbody tr").filter(has_text="2020").inner_text())
+        page.select_option("#prestige-choice", "Pac-12")
+        for width in (320, 1280):
+            page.set_viewport_size({"width": width, "height": 900})
+            self.assertEqual(page.evaluate("document.documentElement.scrollWidth"), width)
+        self.photograph(page, "conference-prestige-desktop")
