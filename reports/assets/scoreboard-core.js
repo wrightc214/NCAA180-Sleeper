@@ -95,7 +95,9 @@
     const ms=models.map(m=>({mu:m.projected,sd:Math.sqrt(Math.max(m.variance,1e-6))}));
     const lo=Math.min(...ms.map(m=>m.mu-6*m.sd)),hi=Math.max(...ms.map(m=>m.mu+6*m.sd)),dx=(hi-lo)/steps;
     const cdf=(x,m)=>0.5*(1+erf((x-m.mu)/(m.sd*Math.SQRT2))),pdf=(x,m)=>Math.exp(-0.5*((x-m.mu)/m.sd)**2)/(m.sd*Math.sqrt(2*Math.PI));
-    const out=ms.map((m,i)=>{let t=0;for(let k=0;k<steps;k++){const x=lo+(k+.5)*dx;let p=pdf(x,m);ms.forEach((n,j)=>{if(j!==i)p*=cdf(x,n);});t+=p*dx;}return t;});
+    // Integrate with CDF increments, not pdf*dx: a team that has finished (sd ~ 0) is a spike narrower
+    // than a grid step, so pdf sampling missed it and gave the group leader ~0% (Group P, Dec 7).
+    const out=ms.map((m,i)=>{let t=0;for(let k=0;k<steps;k++){const a=lo+k*dx,b=a+dx,x=a+dx/2;let p=cdf(b,m)-cdf(a,m);ms.forEach((n,j)=>{if(j!==i)p*=cdf(x,n);});t+=p;}return t;});
     const sum=out.reduce((a,b)=>a+b,0)||1;return out.map(v=>100*v/sum);
   }
   function playerModel(id, metadata, raw, projection, game, official, cfg, past=false) {
