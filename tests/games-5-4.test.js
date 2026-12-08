@@ -98,6 +98,6 @@ test('final NIT group headers show Pre % (pregame advancement odds)',()=>{
   const b=source.indexOf('  function snapWrap(g,a)',a);
   assert.ok(a>=0&&b>a);
   const group=source.slice(a,b);
-  assert.match(group,/s\.final\?'Pre %':s\.live\?'Live adv':'Adv %'/);
+  assert.match(group,/s\.final\?'Pre %':s\.live\?'Live win grp':'Win grp %'/);
   assert.match(group,/return row\(match\[i\]/); // same row renderer and final color rules
 });
