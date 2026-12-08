@@ -95,6 +95,15 @@ jobs:
         run: RUN_SCOREBOARD_BROWSER_TESTS=1 python3 -m pytest -q tests/test_weekly_report_browser.py
       - name: Conference page browser tests
         run: RUN_SCOREBOARD_BROWSER_TESTS=1 python3 -m pytest -q tests/test_conference_pages_browser.py
+      - name: Conference Cup build and browser acceptance
+        run: |
+          python scripts/conference_cup_page.py
+          git diff --exit-code -- reports/conference-cup.html reports/conference-prestige.html reports/data/conference-cup.json
+          RUN_SCOREBOARD_BROWSER_TESTS=1 CONFERENCE_CUP_SCREENSHOTS=work/conference-cup-previews python -m pytest -q tests/test_conference_cup_browser.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: conference-cup-previews
+          path: work/conference-cup-previews/
       - name: CCG race preview browser acceptance
         run: RUN_SCOREBOARD_BROWSER_TESTS=1 python3 -m pytest -q tests/test_ccg_race_browser.py
       - name: Browser smoke checks (desktop light, mobile dark)

@@ -1,0 +1,36 @@
+{
+  "_doc": "Run python scripts/conference_cup_page.py after editing. The weekly update and manual postseason runs also rebuild the views. Seasons through postseason_only_through use postseason results only.",
+  "points": {
+    "_doc": "Head-to-head points require different conferences. NIT group wins, advancement, and titles are separate achievements. Titles replace advancement, and a wildcard replaces ordinary NIT advancement.",
+    "regular_win": 1,
+    "postseason_win": 2,
+    "playoff_advance": 1,
+    "national_title": 3,
+    "bowl_victory": 1,
+    "nit_advance": 1,
+    "nit_group_win": 1,
+    "nit_wildcard": 1,
+    "nit_title": 1
+  },
+  "all_play": {
+    "_doc": "Points = scale × multiplier × (win percentage − baseline). Skip all-play before first_season. Use the regular-season weeks from league.json.",
+    "scale": 12,
+    "multiplier": 15,
+    "baseline": 0.50,
+    "first_season": 2019
+  },
+  "annual_divisor": 12,
+  "first_season": 2019,
+  "postseason_only_through": 2018,
+  "prestige": {
+    "_doc": "Anchors are [percentile, grade-mapping score]. Equal coefficients use the midpoint of the anchor scores. Grade thresholds apply in descending order, with F as the fallback.",
+    "half_life": 3,
+    "anchors": [[0.10, 70], [0.90, 90]],
+    "grades": {
+      "A+": 97, "A": 93, "A−": 90,
+      "B+": 87, "B": 83, "B−": 80,
+      "C+": 77, "C": 73, "C−": 70,
+      "D+": 67, "D": 63, "D−": 60
+    }
+  }
+}
