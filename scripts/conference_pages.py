@@ -24,7 +24,6 @@ from site_common import menu_html, page_head, team_colors  # noqa: E402
 from team_pages import identity as team_identity, norm_league, rid, slug  # noqa: E402
 
 STANDING_FILES = (
-    "data/backfill/Standings_2019_2020.csv",
     "data/Standings_Historic.csv",
     "data/Standings_Season.csv",
 )
