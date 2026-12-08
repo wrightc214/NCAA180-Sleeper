@@ -3,8 +3,8 @@
   "start_week": 14,
   "last_week": 17,
   "bracket_size": 16,
-  "locked": false,
-  "status": "initial",
+  "locked": true,
+  "status": "locked",
   "members": [
     "597246797479469056",
     "460518714907815936",
@@ -512,5 +512,6 @@
     ]
   ],
   "warnings": [],
-  "champion": null
+  "champion": null,
+  "locked_at": "2026-12-08T09:39:20.500514+00:00"
 }

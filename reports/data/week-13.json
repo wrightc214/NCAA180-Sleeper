@@ -1,0 +1,332 @@
+{
+ "week": 13,
+ "phase": "post",
+ "round": "First Round",
+ "avg": 107.31,
+ "median": 107.49,
+ "games": 25,
+ "top_scores": [
+  {
+   "Team": "Dartmouth",
+   "Lg": "Ivy",
+   "Owner": "jtheadrick98",
+   "P": 187.38,
+   "Opp": "Youngstown State",
+   "PA": 143.04,
+   "Margin": 44.34,
+   "Game": "Rose Quad \u00b7 First Round",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Memphis",
+   "Lg": "Sun Belt",
+   "Owner": "yoboihawks",
+   "P": 180.12,
+   "Opp": "William & Mary",
+   "PA": 107.94,
+   "Margin": 72.18,
+   "Game": "Sugar Quad \u00b7 First Round",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Washington State",
+   "Lg": "Pac-12",
+   "Owner": "chzhead412",
+   "P": 176.8,
+   "Opp": "UT Martin",
+   "PA": 126.62,
+   "Margin": 50.18,
+   "Game": "Rose Quad \u00b7 First Round",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Hawaii",
+   "Lg": "Mountain West",
+   "Owner": "RicochetRay",
+   "P": 175.98,
+   "Opp": "UNLV",
+   "PA": 142.2,
+   "Margin": 33.78,
+   "Game": "Fiesta Quad \u00b7 First Round",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Citadel",
+   "Lg": "Wild",
+   "Owner": "lmkl",
+   "P": 158.08,
+   "Opp": "",
+   "PA": null,
+   "Margin": null,
+   "Game": "NIT Opening Groups",
+   "Outcome": ""
+  },
+  {
+   "Team": "Texas State",
+   "Lg": "CUSA",
+   "Owner": "masshole4eva",
+   "P": 155.9,
+   "Opp": "South Dakota",
+   "PA": 122.32,
+   "Margin": 33.58,
+   "Game": "Copper Bowl",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Syracuse",
+   "Lg": "Big East",
+   "Owner": "CodeKhaos",
+   "P": 154.82,
+   "Opp": "Missouri",
+   "PA": 130.34,
+   "Margin": 24.48,
+   "Game": "Fiesta Quad \u00b7 First Round",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Penn State",
+   "Lg": "Big Ten",
+   "Owner": "Justahippo",
+   "P": 153.9,
+   "Opp": "",
+   "PA": null,
+   "Margin": null,
+   "Game": "NIT Opening Groups",
+   "Outcome": ""
+  },
+  {
+   "Team": "Alcorn State",
+   "Lg": "HBCU",
+   "Owner": "wblack2012",
+   "P": 150.86,
+   "Opp": "",
+   "PA": null,
+   "Margin": null,
+   "Game": "NIT Opening Groups",
+   "Outcome": ""
+  },
+  {
+   "Team": "Monmouth",
+   "Lg": "Ohio Valley",
+   "Owner": "edgeofdefeat",
+   "P": 149.66,
+   "Opp": "Brown",
+   "PA": 131.42,
+   "Margin": 18.24,
+   "Game": "Sugar Quad \u00b7 First Round",
+   "Outcome": "Win"
+  }
+ ],
+ "leagues": [
+  {
+   "Lg": "Pac-12",
+   "Avg": 119.65
+  },
+  {
+   "Lg": "ACC",
+   "Avg": 115.64
+  },
+  {
+   "Lg": "Ivy",
+   "Avg": 115.02
+  },
+  {
+   "Lg": "Sun Belt",
+   "Avg": 113.1
+  },
+  {
+   "Lg": "Mountain West",
+   "Avg": 111.37
+  },
+  {
+   "Lg": "Big East",
+   "Avg": 111.01
+  },
+  {
+   "Lg": "Ohio Valley",
+   "Avg": 109.86
+  },
+  {
+   "Lg": "Big 12",
+   "Avg": 108.9
+  },
+  {
+   "Lg": "CUSA",
+   "Avg": 106.6
+  },
+  {
+   "Lg": "Big Sky",
+   "Avg": 105.92
+  },
+  {
+   "Lg": "Pioneer",
+   "Avg": 103.67
+  },
+  {
+   "Lg": "Wild",
+   "Avg": 103.67
+  },
+  {
+   "Lg": "HBCU",
+   "Avg": 99.98
+  },
+  {
+   "Lg": "Big Ten",
+   "Avg": 94.32
+  },
+  {
+   "Lg": "SEC",
+   "Avg": 80.37
+  }
+ ],
+ "awards": {
+  "high": {
+   "Team": "Dartmouth",
+   "Lg": "Ivy",
+   "Owner": "jtheadrick98",
+   "P": 187.38,
+   "Opp": "Youngstown State",
+   "PA": 143.04,
+   "Margin": 44.34,
+   "Game": "Rose Quad \u00b7 First Round",
+   "Outcome": "Win"
+  },
+  "low": {
+   "Team": "Alabama",
+   "Lg": "SEC",
+   "Owner": "devbovino",
+   "P": 23.5,
+   "Opp": "",
+   "PA": null,
+   "Margin": null,
+   "Game": "NIT Opening Groups",
+   "Outcome": ""
+  },
+  "blowout": {
+   "Team": "Colorado",
+   "Lg": "Pac-12",
+   "Owner": "keppin",
+   "P": 142.16,
+   "Opp": "Southern Miss",
+   "PA": 60.12,
+   "Margin": 82.04,
+   "Game": "Peach Quad \u00b7 First Round",
+   "Outcome": "Win"
+  },
+  "closest": {
+   "Team": "FSU",
+   "Lg": "ACC",
+   "Owner": "Yarby",
+   "P": 97.28,
+   "Opp": "Delaware State",
+   "PA": 96.14,
+   "Margin": 1.14,
+   "Game": "Pelican Bowl",
+   "Outcome": "Win"
+  },
+  "lucky": {
+   "Team": "Florida Atlantic",
+   "Lg": "CUSA",
+   "Owner": "Botro",
+   "P": 88.02,
+   "Opp": "Austin Peay",
+   "PA": 71.82,
+   "Margin": 16.2,
+   "Game": "Gotham Bowl",
+   "Outcome": "Win"
+  },
+  "badbeat": {
+   "Team": "Youngstown State",
+   "Lg": "Big Sky",
+   "Owner": "mssullivan2022",
+   "P": 143.04,
+   "Opp": "Dartmouth",
+   "PA": 187.38,
+   "Margin": -44.34,
+   "Game": "Rose Quad \u00b7 First Round",
+   "Outcome": "Loss"
+  },
+  "bench": {
+   "Team": "Alabama",
+   "Lg": "SEC",
+   "Owner": "devbovino",
+   "P": 23.5,
+   "Opp": "",
+   "PA": null,
+   "Margin": null,
+   "Game": "NIT Opening Groups",
+   "Outcome": "",
+   "Bench": 260.3
+  },
+  "ybs": {
+   "Team": "Alabama",
+   "Lg": "SEC",
+   "Owner": "devbovino",
+   "P": 23.5,
+   "Opp": "",
+   "PA": null,
+   "Margin": null,
+   "Game": "NIT Opening Groups",
+   "Outcome": "",
+   "Max": 205.2,
+   "Left": 181.7
+  },
+  "exceed": {
+   "Team": "Wofford",
+   "Lg": "Pioneer",
+   "Owner": "doseofthestars",
+   "P": 132.4,
+   "Opp": "",
+   "PA": null,
+   "Margin": null,
+   "Game": "NIT Opening Groups",
+   "Outcome": "",
+   "Proj": 82.4,
+   "Over": 50.0
+  }
+ },
+ "players": [
+  {
+   "Pos": "QB",
+   "Name": "Brock Purdy",
+   "NFL": "SF",
+   "Pts": 28.32,
+   "Started": 9
+  },
+  {
+   "Pos": "RB",
+   "Name": "Zach Charbonnet",
+   "NFL": "SEA",
+   "Pts": 25.5,
+   "Started": 7
+  },
+  {
+   "Pos": "WR",
+   "Name": "Justin Jefferson",
+   "NFL": "MIN",
+   "Pts": 40.9,
+   "Started": 15
+  },
+  {
+   "Pos": "TE",
+   "Name": "Isaiah Likely",
+   "NFL": "NYG",
+   "Pts": 18.7,
+   "Started": 14
+  },
+  {
+   "Pos": "K",
+   "Name": "Trey Smack",
+   "NFL": "GB",
+   "Pts": 18.0,
+   "Started": 7
+  },
+  {
+   "Pos": "DEF",
+   "Name": "Chicago Bears",
+   "NFL": "CHI",
+   "Pts": 16.0,
+   "Started": 3
+  }
+ ]
+}

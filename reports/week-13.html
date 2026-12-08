@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NCAA 180 2026 Week 13 Awards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@500;600&display=swap">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../assets/app/apple-touch-icon.png">
+<meta name="theme-color" content="#14213a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Dynasty Data">
+<script src="assets/app.js" defer></script>
+<style>
+/* Layout: stadium-scoreboard header, then a two-column stat sheet (poll left, week detail right) that stacks on phones */
+:root{--bg:#eef1f5;--panel:#ffffff;--ink:#14213a;--mute:#5d6a80;--line:#d5dbe5;--accent:#c8102e;--gold:#b8860b;--up:var(--good,#1a7f37);--dn:var(--bad,#b42318);
+--disp:"Big Shoulders Display",Impact,"Arial Narrow",sans-serif;--body:"Barlow",system-ui,sans-serif;--num:"Barlow Condensed","Arial Narrow",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1526;--panel:#16213a;--ink:#e8edf6;--mute:#9aa7bd;--line:#2a3756;--accent:#ff5468;--gold:#e0b44a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1526;--panel:#16213a;--ink:#e8edf6;--mute:#9aa7bd;--line:#2a3756;--accent:#ff5468;--gold:#e0b44a;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.4}
+.wrap{max-width:1100px;margin:0 auto;padding-inline:16px;padding-block:24px 40px;display:grid;gap:20px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;border-bottom:4px solid var(--accent);padding-bottom:12px}
+.eyebrow{font:600 13px/1 var(--num);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+h1{font:900 clamp(40px,8vw,72px)/.9 var(--disp);margin:6px 0 0;letter-spacing:.01em;text-transform:uppercase;text-wrap:balance}
+h1 em{font-style:normal;color:var(--accent)}
+.kpis{display:flex;gap:22px;flex-wrap:wrap}
+.kpi b{display:block;font:600 30px/1 var(--num);font-variant-numeric:tabular-nums}
+.kpi span{font:600 11px/1.2 var(--num);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+h2{font:700 24px/1 var(--disp);text-transform:uppercase;letter-spacing:.03em;margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h2 small{font:500 12px var(--num);letter-spacing:.1em;color:var(--mute)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;min-width:0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.col{display:grid;gap:20px;min-width:0}
+@media (max-width:820px){.grid{grid-template-columns:1fr}}
+.n{font-family:var(--num);font-variant-numeric:tabular-nums}
+.chip{display:inline-block;width:10px;height:22px;border-radius:2px;flex:none;margin-right:8px;vertical-align:middle;box-shadow:inset 0 0 0 1px rgba(127,127,127,.35)}
+small{color:var(--mute);font-weight:400}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{white-space:nowrap;font:600 11px var(--num);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);text-align:left;padding:4px 6px;border-bottom:2px solid var(--ink)}
+th.r,td.n{text-align:right}
+td{padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.tm{display:flex;align-items:center;gap:0}
+@media (max-width:640px){table{font-size:13px}td.tm{flex-wrap:wrap;white-space:normal}td.tm b{flex:1;min-width:0}td.tm small{flex-basis:100%;margin-left:18px!important;font-size:11px!important}td,th{padding:5px 3px}td.mv{width:26px;font-size:12px}th{letter-spacing:.06em}}
+td.tm b{font-weight:700}td.tm small{margin-left:8px;font-size:12px}
+td.mv{text-align:center;width:34px;font:600 13px var(--num)}
+.up{color:var(--good,#1a7f37)}.dn{color:var(--bad,#b42318)}.eq{color:var(--mute)}
+tr:nth-child(-n+4) td:first-child{color:var(--accent);font-weight:600}
+.awards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.aw{background:var(--panel);padding:10px 12px;display:flex;flex-direction:column;gap:3px;text-align:center;align-items:center}
+.aw:last-child:nth-child(odd){grid-column:1/-1}
+@media (min-width:1000px){.awards{grid-template-columns:repeat(var(--cols),minmax(0,1fr))}.aw:last-child:nth-child(odd){grid-column:auto}}
+.al{font:600 11px var(--num);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.av{font-size:28px;font-weight:600;line-height:1}.av small{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-top:3px}
+.at{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;font-size:14px}.at small{margin-left:6px}
+.ao{font-size:12px;color:var(--mute)}
+.an{font-size:12px;color:var(--mute)}
+ol,ul{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.list .rk{width:20px;color:var(--mute)}
+.nm{flex:1;min-width:0;display:grid}.nm small{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v{font-size:20px;font-weight:600}
+.pos{font:600 12px var(--num);letter-spacing:.08em;width:38px;text-align:center;padding:3px 0;border:1px solid var(--ink);border-radius:3px}
+.lgs li{display:grid;grid-template-columns:104px 1fr 44px;align-items:center;gap:8px;padding:3px 0;font-size:14px}
+.bar{height:12px;background:var(--bg);border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
+.lgs .n{text-align:right}
+.note{font-size:12px;color:var(--mute);margin:8px 0 0}
+footer{font-size:12px;color:var(--mute)}
+.logo{width:56px;height:56px;object-fit:contain;flex:none;display:block;margin:4px 0 2px}
+.ls{margin-top:auto;padding-top:14px;height:98px;display:flex;align-items:flex-end;justify-content:center}
+.ls img{max-height:84px;max-width:100%;object-fit:contain}
+.weeks{display:flex;flex-wrap:wrap;gap:6px;font:600 13px var(--num)}.weeks a{color:var(--mute);text-decoration:none;padding:2px 8px;border:1px solid var(--line);border-radius:3px}.weeks a[aria-current]{color:var(--panel);background:var(--ink);border-color:var(--ink)}
+.weeks.sub{font-size:12px;margin-top:8px;align-items:center}.weeks.sub span{color:var(--mute);margin-right:2px}.weeks.sub a{padding:1px 7px}
+.totop{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:50;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--ink);color:var(--bg);font:700 18px/1 var(--num);text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25);opacity:.85}
+.totop:hover,.totop:focus-visible{opacity:1}
+.totop[hidden]{display:none}
+@media print{.totop{display:none}}
+/* team logos on dark backgrounds (CW, 2026-11-12): dark alt, else the glow file (site_common.logo_info) */@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .tl-d{display:none!important}}:root[data-theme="light"] .tl-d{display:none!important}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tl-hd{display:none!important}}:root[data-theme="dark"] .tl-hd{display:none!important}
+</style>
+</head><body>
+<div class="wrap">
+<nav class="weeks" aria-label="Pages" data-current="awards"></nav><nav class="weeks sub" aria-label="Seasons" data-row="awards-seasons"></nav><nav class="weeks sub" aria-label="Weeks" data-row="awards-weeks-2026"></nav><script src="assets/menu.js"></script><noscript><a href="index.html">Home</a></noscript>
+<header>
+  <div><div class="eyebrow">15 conferences · 180 teams · 2026 postseason · First Round</div><h1>NCAA 180 <em>Week 13</em></h1></div>
+  <div class="kpis">
+    <div class="kpi"><b>107.31</b><span>Avg score</span></div>
+    <div class="kpi"><b>107.49</b><span>Median</span></div>
+    <div class="kpi"><b>25</b><span>NCAA 180 games</span></div>
+  </div>
+</header>
+<section><h2>Week 13 awards <small>NCAA 180 game participants</small></h2><div class="awards" style="--cols:3"><div class="aw"><div class="al">High score</div><div class="av n">187.38<small>pts</small></div><div class="at"><b>Dartmouth</b></div><div class="ao">jtheadrick98 · Ivy</div><div class="an">Rose Quad · First Round: beat Youngstown State, 143.04</div><div class="ls"><img class="tl-hd" src="../assets/logos/teams/Dartmouth.png" alt="Dartmouth logo"><img class="tl-d" src="../assets/logos/teams/glow-dark/Dartmouth.png" alt=""></div></div><div class="aw"><div class="al">Biggest blowout</div><div class="av n">+82.04<small>margin</small></div><div class="at"><b><span style="color:var(--mute);font-size:.85em">#18</span> Colorado</b></div><div class="ao">keppin · Pac-12</div><div class="an">Peach Quad · First Round · 142.16–60.12 over Southern Miss</div><div class="ls"><img class="tl-hd" src="../assets/logos/teams/Colorado.png" alt="Colorado logo"><img class="tl-d" src="../assets/logos/teams/glow-dark/Colorado.png" alt=""></div></div><div class="aw"><div class="al">Closest game</div><div class="av n">1.14<small>margin</small></div><div class="at"><b>FSU</b></div><div class="ao">Yarby · ACC</div><div class="an">Pelican Bowl · 97.28–96.14 over Delaware State</div><div class="ls"><img class="tl-hd" src="../assets/logos/teams/FSU.png" alt="FSU logo"><img class="tl-d" src="../assets/logos/teams/glow-dark/FSU.png" alt=""></div></div><div class="aw"><div class="al">Bad beat</div><div class="av n">143.04<small>pts in a loss</small></div><div class="at"><b><span style="color:var(--mute);font-size:.85em">#10</span> Youngstown State</b></div><div class="ao">mssullivan2022 · Big Sky</div><div class="an">Rose Quad · First Round · lost to Dartmouth, 187.38</div><div class="ls"><img class="tl-hd" src="../assets/logos/teams/Youngstown%20State.png" alt="Youngstown State logo"><img class="tl-d" src="../assets/logos/teams/glow-dark/Youngstown%20State.png" alt=""></div></div><div class="aw"><div class="al">Lucky win</div><div class="av n">88.02<small>pts in a win</small></div><div class="at"><b>Florida Atlantic</b></div><div class="ao">Botro · CUSA</div><div class="an">Gotham Bowl · beat Austin Peay, 71.82</div><div class="ls"><img class="tl-hd" src="../assets/logos/teams/Florida%20Atlantic.png" alt="Florida Atlantic logo"><img class="tl-d" src="../assets/logos/teams/glow-dark/Florida%20Atlantic.png" alt=""></div></div><div class="aw"><div class="al">Low score</div><div class="av n">23.50<small>pts</small></div><div class="at"><b>Alabama</b></div><div class="ao">devbovino · SEC</div><div class="an">NIT Opening Groups</div><div class="ls"><img class="tl-hd" src="../assets/logos/teams/Alabama.png" alt="Alabama logo"><img class="tl-d" src="../assets/logos/teams/glow-dark/Alabama.png" alt=""></div></div><div class="aw"><div class="al">Bench tragedy</div><div class="av n">260.30<small>bench pts</small></div><div class="at"><b>Alabama</b></div><div class="ao">devbovino · SEC</div><div class="an">Started 23.50. NIT Opening Groups</div><div class="ls"><img class="tl-hd" src="../assets/logos/teams/Alabama.png" alt="Alabama logo"><img class="tl-d" src="../assets/logos/teams/glow-dark/Alabama.png" alt=""></div></div><div class="aw"><div class="al">Exceeding expectations</div><div class="av n">+50.00<small>pts over projection</small></div><div class="at"><b>Wofford</b></div><div class="ao">doseofthestars · Pioneer</div><div class="an">Scored 132.40, projected 82.40 at kickoff</div><div class="ls"><img class="tl-hd" src="../assets/logos/teams/Wofford.png" alt="Wofford logo"><img class="tl-d" src="../assets/logos/teams/glow-dark/Wofford.png" alt=""></div></div><div class="aw"><div class="al">You beat yourself</div><div class="av n">181.70<small>pts left</small></div><div class="at"><b>Alabama</b></div><div class="ao">devbovino · SEC</div><div class="an">Scored 23.50, best lineup 205.20. NIT Opening Groups</div><div class="ls"><img class="tl-hd" src="../assets/logos/teams/Alabama.png" alt="Alabama logo"><img class="tl-d" src="../assets/logos/teams/glow-dark/Alabama.png" alt=""></div></div></div></section>
+<div class="grid" style="grid-template-columns:minmax(0,1fr)">
+  
+  <div class="col">
+    <section><h2>Top scores <small>Week 13</small></h2><ol class="list"><li><span class="n rk">1</span><span class="chip" style="background:#00693E;color:#FFFFFF" aria-hidden="true"></span><span class="nm"><b>Dartmouth</b><small>jtheadrick98 · Ivy · Rose Quad · First Round: beat Youngstown State, 143.04</small></span><span class="n v">187.38</span></li><li><span class="n rk">2</span><span class="chip" style="background:#003087;color:#898D8D" aria-hidden="true"></span><span class="nm"><b>Memphis</b><small>yoboihawks · Sun Belt · Sugar Quad · First Round: beat William &amp; Mary, 107.94</small></span><span class="n v">180.12</span></li><li><span class="n rk">3</span><span class="chip" style="background:#A60F2D;color:#4D4D4D" aria-hidden="true"></span><span class="nm"><b><span style="color:var(--mute);font-size:.85em">#2</span> Washington State</b><small>chzhead412 · Pac-12 · Rose Quad · First Round: beat UT Martin, 126.62</small></span><span class="n v">176.80</span></li><li><span class="n rk">4</span><span class="chip" style="background:#024731;color:#FFFFFF" aria-hidden="true"></span><span class="nm"><b><span style="color:var(--mute);font-size:.85em">#13</span> Hawaii</b><small>RicochetRay · Mountain West · Fiesta Quad · First Round: beat UNLV, 142.20</small></span><span class="n v">175.98</span></li><li><span class="n rk">5</span><span class="chip" style="background:#002856;color:#7BADD3" aria-hidden="true"></span><span class="nm"><b>Citadel</b><small>lmkl · Wild · NIT Opening Groups</small></span><span class="n v">158.08</span></li><li><span class="n rk">6</span><span class="chip" style="background:#501214;color:#AC9155" aria-hidden="true"></span><span class="nm"><b>Texas State</b><small>masshole4eva · CUSA · Copper Bowl: beat South Dakota, 122.32</small></span><span class="n v">155.90</span></li><li><span class="n rk">7</span><span class="chip" style="background:#F76900;color:#000E54" aria-hidden="true"></span><span class="nm"><b><span style="color:var(--mute);font-size:.85em">#5</span> Syracuse</b><small>CodeKhaos · Big East · Fiesta Quad · First Round: beat Missouri, 130.34</small></span><span class="n v">154.82</span></li><li><span class="n rk">8</span><span class="chip" style="background:#041E42;color:#1E407C" aria-hidden="true"></span><span class="nm"><b>Penn State</b><small>Justahippo · Big Ten · NIT Opening Groups</small></span><span class="n v">153.90</span></li><li><span class="n rk">9</span><span class="chip" style="background:#512D6D;color:#CC8A00" aria-hidden="true"></span><span class="nm"><b>Alcorn State</b><small>wblack2012 · HBCU · NIT Opening Groups</small></span><span class="n v">150.86</span></li><li><span class="n rk">10</span><span class="chip" style="background:#002855;color:#FFFFFF" aria-hidden="true"></span><span class="nm"><b>Monmouth</b><small>edgeofdefeat · Ohio Valley · Sugar Quad · First Round: beat Brown, 131.42</small></span><span class="n v">149.66</span></li></ol></section>
+    <section><h2>Conference average <small>Pts per team</small></h2><ul class="lgs"><li><span class="ln">Pac-12</span><span class="bar"><i style="width:100.0%;background:#092346"></i></span><span class="n">119.7</span></li><li><span class="ln">ACC</span><span class="bar"><i style="width:90.9%;background:#013CA6"></i></span><span class="n">115.6</span></li><li><span class="ln">Ivy</span><span class="bar"><i style="width:89.5%;background:#026937"></i></span><span class="n">115.0</span></li><li><span class="ln">Sun Belt</span><span class="bar"><i style="width:85.2%;background:#0A2240"></i></span><span class="n">113.1</span></li><li><span class="ln">Mountain West</span><span class="bar"><i style="width:81.3%;background:#4f2d7f"></i></span><span class="n">111.4</span></li><li><span class="ln">Big East</span><span class="bar"><i style="width:80.5%;background:#003E7E"></i></span><span class="n">111.0</span></li><li><span class="ln">Ohio Valley</span><span class="bar"><i style="width:77.9%;background:#9D2440"></i></span><span class="n">109.9</span></li><li><span class="ln">Big 12</span><span class="bar"><i style="width:75.7%;background:#C41230"></i></span><span class="n">108.9</span></li><li><span class="ln">CUSA</span><span class="bar"><i style="width:70.5%;background:#003865"></i></span><span class="n">106.6</span></li><li><span class="ln">Big Sky</span><span class="bar"><i style="width:69.0%;background:#005daa"></i></span><span class="n">105.9</span></li><li><span class="ln">Pioneer</span><span class="bar"><i style="width:63.9%;background:#95694F"></i></span><span class="n">103.7</span></li><li><span class="ln">Wild</span><span class="bar"><i style="width:63.9%;background:#2A454B"></i></span><span class="n">103.7</span></li><li><span class="ln">HBCU</span><span class="bar"><i style="width:55.6%;background:#5D141E"></i></span><span class="n">100.0</span></li><li><span class="ln">Big Ten</span><span class="bar"><i style="width:42.8%;background:#0088ce"></i></span><span class="n">94.3</span></li><li><span class="ln">SEC</span><span class="bar"><i style="width:11.3%;background:#002D72"></i></span><span class="n">80.4</span></li></ul><p class="note">Bars start at 75 points.</p></section>
+    <section><h2>Top starters <small>By position</small></h2><ul class="list"><li><span class="pos">QB</span><span class="nm"><b>Brock Purdy</b><small>SF · started in 9 of 15 leagues</small></span><span class="n v">28.32</span></li><li><span class="pos">RB</span><span class="nm"><b>Zach Charbonnet</b><small>SEA · started in 7 of 15 leagues</small></span><span class="n v">25.50</span></li><li><span class="pos">WR</span><span class="nm"><b>Justin Jefferson</b><small>MIN · started in 15 of 15 leagues</small></span><span class="n v">40.90</span></li><li><span class="pos">TE</span><span class="nm"><b>Isaiah Likely</b><small>NYG · started in 14 of 15 leagues</small></span><span class="n v">18.70</span></li><li><span class="pos">K</span><span class="nm"><b>Trey Smack</b><small>GB · started in 7 of 15 leagues</small></span><span class="n v">18.00</span></li><li><span class="pos">DEF</span><span class="nm"><b>Chicago Bears</b><small>CHI · started in 3 of 15 leagues</small></span><span class="n v">16.00</span></li></ul></section>
+  </div>
+</div>
+<footer>Source: Sleeper, via the NCAA180-Sleeper pipeline. Week 13 · Postseason Week 1 · First Round. Updated 2026-12-08 09:38 UTC.</footer>
+</div>
+<a href="#" class="totop" aria-label="Back to top" hidden>&#8593;</a><script>(function(){var b=document.currentScript.previousElementSibling;function f(){b.hidden=window.scrollY<window.innerHeight*0.9;}window.addEventListener("scroll",f,{passive:true});window.addEventListener("load",f);b.addEventListener("click",function(ev){ev.preventDefault();var r=window.matchMedia("(prefers-reduced-motion: reduce)").matches;window.scrollTo({top:0,behavior:r?"auto":"smooth"});});})();</script><script src="assets/snapshot.js"></script><script src="assets/sections.js"></script></body></html>

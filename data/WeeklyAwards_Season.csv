@@ -76,3 +76,10 @@ Year,Week,Award,Team,League,Opponent,Value,ValueLabel
 2026,12,HighestScore,Beastchewy15,NCAA BIG SKY,mssullivan2022,230.84,points
 2026,12,LowestScore,memphismaniac,NCAA HISTORICALLY BLACK,PhantomXX,106.34,points
 2026,12,LuckyWin,LanceBoneau,NCAA WILD,olddominion2020,133.36,points (won anyway)
+2026,13,BadBeat,mssullivan2022,NCAA BIG SKY,jtheadrick98,143.04,points (lost anyway)
+2026,13,BenchTragedy,devbovino,NCAA SEC,,260.3,bench points left on the bench
+2026,13,BiggestBlowout,keppin,NCAA PAC 12,denvermanning,82.04,point margin
+2026,13,ClosestGame,Yarby,NCAA ACC,lcummings,1.14,point margin
+2026,13,HighestScore,jtheadrick98,NCAA IVY,mssullivan2022,187.38,points
+2026,13,LowestScore,devbovino,NCAA SEC,,23.5,points
+2026,13,LuckyWin,Botro,NCAA USA,DictatorBerry,88.02,points (won anyway)
