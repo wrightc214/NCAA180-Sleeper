@@ -1,0 +1,26 @@
+{
+  "season": 2026,
+  "week": 13,
+  "teams": {
+    "Iowa": {"league": "101", "conference": "NCAA BIG 10", "roster": 1, "projection": 120.5, "points": 93.25},
+    "Army": {"league": "102", "conference": "NCAA BIG EAST & CO.", "roster": 1, "projection": 109.0, "points": 19.50},
+    "Georgia": {"league": "101", "conference": "NCAA BIG 10", "roster": 2, "projection": 114.0, "points": 74.10},
+    "Troy": {"league": "102", "conference": "NCAA BIG EAST & CO.", "roster": 2, "projection": 118.0, "points": 83.25},
+    "Marshall": {"league": "101", "conference": "NCAA BIG 10", "roster": 3, "projection": 105.0, "points": 28.35},
+    "Jackson State": {"league": "102", "conference": "NCAA BIG EAST & CO.", "roster": 3, "projection": 107.0, "points": 69.10},
+    "Indiana": {"league": "101", "conference": "NCAA BIG 10", "roster": 4, "projection": 112.0, "points": 96.85},
+    "Oregon": {"league": "102", "conference": "NCAA BIG EAST & CO.", "roster": 4, "projection": 106.0, "points": 72.00},
+    "Utah": {"league": "101", "conference": "NCAA BIG 10", "roster": 5, "projection": 108.0, "points": 85.20},
+    "Florida": {"league": "102", "conference": "NCAA BIG EAST & CO.", "roster": 5, "projection": 111.0, "points": 89.00},
+    "Clemson": {"league": "101", "conference": "NCAA BIG 10", "roster": 6, "projection": 110.0, "points": 81.40},
+    "Michigan": {"league": "101", "conference": "NCAA BIG 10", "roster": 7, "projection": 109.0, "points": 45.00}
+  },
+  "games": [
+    {"id": "fixture-ccg", "event": "CCG", "week": 12, "teams": ["Iowa", "Michigan"], "winner": "Iowa"},
+    {"id": "fixture-playoff-a", "event": "Playoff", "week": 13, "stage": "First Round", "round": 1, "seeds": [1, 4], "teams": ["Iowa", "Army"]},
+    {"id": "fixture-playoff-b", "event": "Playoff", "week": 13, "stage": "First Round", "round": 1, "seeds": [2, 3], "teams": ["Georgia", "Troy"]},
+    {"id": "fixture-nit-A", "event": "NIT", "week": 13, "stage": "Opening Groups", "teams": ["Marshall", "Jackson State", "Indiana"]},
+    {"id": "fixture-bowl", "event": "Bowl", "week": 13, "bowl": "Citrus Bowl", "teams": ["Oregon", "Utah"]},
+    {"id": "fixture-bowl-later", "event": "Bowl", "week": 14, "bowl": "Gator Bowl", "teams": ["Florida", "Clemson"]}
+  ]
+}

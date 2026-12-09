@@ -1,17 +1,51 @@
 """Task 5.40: Postseason page live layer on the real page with mocked Sleeper/ESPN, plus the
 Conference Championships save (no silent failure). Opt-in like the other browser checks.
 Local runs without Playwright's Chromium: PW_CHROMIUM=/path/to/chrome."""
-import copy
+from collections import defaultdict
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
 import re
+import sys
 import threading
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def fixture_pages(fixture):
+    """Both pages use the production renderer with in-memory postseason rows."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import postseason_page as renderer
+
+    season = fixture["season"]
+    pages = {}
+    with (patch.object(renderer.ps, "current_season", return_value=season),
+          patch.object(renderer, "trophy_index", return_value={}),
+          patch.object(renderer, "bracket_record_map", return_value={})):
+        for year, past in ((season, False), (season - 1, True)):
+            rows = []
+            for game in fixture["games"]:
+                winner = game.get("winner") or (game["teams"][0] if past else None)
+                for name, seed in zip(game["teams"], game.get("seeds", [""] * len(game["teams"]))):
+                    team = fixture["teams"][name]
+                    rows.append({
+                        "Year": year, "Week": game["week"], "GameID": game["id"],
+                        "Round": game["event"], "Stage": game.get("stage", ""),
+                        "BowlName": game.get("bowl", ""), "PlayoffRound": game.get("round", ""),
+                        "Team": name, "LeagueID": team["league"], "LeagueName": team["conference"],
+                        "RosterID": str(team["roster"]), "Seed": str(seed), "RegularSeasonWins": 8,
+                        "Points": team["points"] if winner else "",
+                        "Outcome": ("Win" if name == winner else "Loss") if winner else "Pending",
+                        "Status": "Final" if winner else "Pending",
+                    })
+            games = renderer.season_games(year, rows=rows)
+            pages[year] = renderer.build_season(year, [season - 1, season], games=games)
+    return pages
+
 
 
 @unittest.skipUnless(os.environ.get('RUN_SCOREBOARD_BROWSER_TESTS') == '1', 'opt-in browser checks')
@@ -19,6 +53,10 @@ class PostseasonLiveBrowser(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         from playwright.sync_api import sync_playwright
+
+        fixture = json.loads((ROOT / "tests/fixtures/postseason-live.json").read_text())
+        cls.season, cls.week = fixture["season"], fixture["week"]
+        cls.pages = fixture_pages(fixture)
 
         class Quiet(SimpleHTTPRequestHandler):
             def log_message(self, *a): pass
@@ -28,52 +66,90 @@ class PostseasonLiveBrowser(unittest.TestCase):
         exe = os.environ.get('PW_CHROMIUM')
         cls.browser = cls.pw.chromium.launch(args=['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
                                              **({'executable_path': exe} if exe else {}))
-        cls.fixture = json.loads((ROOT / 'tests/fixtures/scoreboard-week06.json').read_text())
-        base6 = json.loads((ROOT / 'data/scoreboard/2026/week-06.json').read_text())
-        index = json.loads((ROOT / 'data/scoreboard/index.json').read_text())
-        wk13 = json.loads((ROOT / 'data/scoreboard/2026/week-13.json').read_text())
-        # the real week-13 games, with the fixture's projections/players so the model has data
-        cls.base = {**wk13, 'projections': base6['projections'], 'player_info': base6['player_info']}
-        cls.idx = {**index, 'week': 13, 'weeks': sorted(set(index['weeks']) | {13})}
-        cls.teams = {p['team'] for p in base6['player_info'].values() if p['team']}
+        cls.scoring = {"rush_yd": 0.1}
+        cls.metadata, cls.stats, projections = {}, {}, {}
+        cls.rosters = defaultdict(list)
+        teams = fixture["teams"]
+        for i, team in enumerate(teams.values(), 1):
+            player = str(i)
+            cls.metadata[player] = {"team": "KC", "position": "RB"}
+            cls.stats[player] = {"rush_yd": team["points"] * 10}
+            projections[player] = {"rush_yd": team["projection"] * 10}
+            cls.rosters[team["league"]].append({
+                "roster_id": team["roster"], "starters": [player], "points": team["points"],
+                "players_points": {player: team["points"]},
+            })
+
+        games = []
+        for game in fixture["games"]:
+            if game["week"] != cls.week:
+                continue
+            sides = [{"LeagueID": teams[name]["league"], "RosterID": str(teams[name]["roster"]),
+                      "Team": name, "Proj": teams[name]["projection"], "WinPct": 100 / len(game["teams"])}
+                     for name in game["teams"]]
+            games.append({"id": game["id"], "round": game["event"], "sides": sides})
+        cls.base = {"season": cls.season, "week": cls.week, "event": "postseason",
+                    "games": games, "scoring": cls.scoring, "projections": projections}
 
     @classmethod
     def tearDownClass(cls):
-        cls.browser.close(); cls.pw.stop(); cls.server.shutdown()
+        cls.browser.close()
+        cls.pw.stop()
+        cls.server.shutdown()
+        cls.server.server_close()
 
-    def open(self, width, state):
-        page = self.browser.new_page(viewport={'width': width, 'height': 1200}, service_workers='block', accept_downloads=True)
+    def open(self, width, state=None):
+        page = self.browser.new_page(viewport={"width": width, "height": 1200},
+                                     service_workers="block", accept_downloads=True)
+        self.addCleanup(page.close)
         page.add_init_script("try{sessionStorage.setItem('ncaa180.push.snooze','1')}catch(e){}")
         errors = []
-        page.on('pageerror', lambda e: errors.append(str(e)))
-        fx = self.fixture
+        page.on("pageerror", lambda e: errors.append(str(e)))
 
         def api(route):
-            u = route.request.url
-            if '/matchups/' in u:
-                data = copy.deepcopy(fx['rosters'])
-                if state == 'pre':
-                    for r in data: r['players_points'] = {k: 0 for k in r.get('players_points', {})}; r['points'] = 0
-            elif '/stats/' in u: data = {} if state == 'pre' else fx['stats']
-            else: data = {'scoring_settings': fx['scoring']}
-            route.fulfill(content_type='application/json', body=json.dumps(data))
+            url = route.request.url
+            if "/matchups/" in url:
+                league = url.split("/league/")[1].split("/")[0]
+                rows = self.rosters[league]
+                data = ([dict(row, points=0, players_points={}) for row in rows]
+                        if state == "pre" else rows)
+            elif "/stats/" in url:
+                data = {} if state == "pre" else self.stats
+            else:
+                data = {"scoring_settings": self.scoring}
+            route.fulfill(json=data)
 
         def espn(route):
-            st = {'pre': {'period': 0, 'displayClock': '0:00', 'type': {'state': 'pre', 'completed': False}},
-                  'live': {'period': 2, 'displayClock': '7:30', 'type': {'state': 'in', 'completed': False}},
-                  'done': {'period': 4, 'displayClock': '0:00', 'type': {'state': 'post', 'completed': True}}}[state]
-            data = {'season': {'year': 2026}, 'week': {'number': 13}, 'events': [{'id': 'x', 'date': '2026-12-06T18:00:00Z', 'status': st,
-                    'competitions': [{'competitors': [{'team': {'abbreviation': t}} for t in self.teams]}]}]}
-            route.fulfill(content_type='application/json', body=json.dumps(data))
-        page.route('https://api.sleeper.app/**', api)
-        page.route('https://site.api.espn.com/**', espn)
-        page.route('https://fonts.googleapis.com/**', lambda r: r.abort())
-        page.route('https://fonts.gstatic.com/**', lambda r: r.abort())
-        page.route('**/scoreboard/index.json', lambda r: r.fulfill(content_type='application/json', body=json.dumps(self.idx)))
-        page.route('**/week-13.json', lambda r: r.fulfill(content_type='application/json', body=json.dumps(self.base)))
-        page.goto(f'http://127.0.0.1:{self.server.server_port}/reports/postseason.html')
-        page.wait_for_function("/updated|as of/.test(document.querySelector('.lv-status')?.textContent||'')", timeout=30000)
+            score_state, period, clock = {"pre": ("pre", 0, "0:00"),
+                                          "live": ("in", 2, "7:30"),
+                                          "done": ("post", 4, "0:00")}[state]
+            route.fulfill(json={
+                "season": {"year": self.season}, "week": {"number": self.week},
+                "events": [{"id": "fixture", "date": "2026-12-06T18:00:00Z",
+                            "status": {"period": period, "displayClock": clock,
+                                       "type": {"state": score_state, "completed": score_state == "post"}},
+                            "competitions": [{"competitors": [{"team": {"abbreviation": "KC"}}]}]}],
+            })
+
+        page.route("https://api.sleeper.app/**", api)
+        page.route("https://site.api.espn.com/**", espn)
+        page.route("https://fonts.googleapis.com/**", lambda r: r.abort())
+        page.route("https://fonts.gstatic.com/**", lambda r: r.abort())
+        page.route("**/scoreboard/index.json", lambda r: r.fulfill(
+            json={"season": self.season, "week": self.week, "weeks": [self.week]}))
+        page.route(f"**/scoreboard/{self.season}/week-{self.week:02d}.json", lambda r: r.fulfill(json=self.base))
+        page.route(f"**/scoreboard/{self.season}/players.json", lambda r: r.fulfill(json=self.metadata))
+        year = self.season if state else self.season - 1
+        page.route("**/reports/postseason.html", lambda r: r.fulfill(
+            content_type="text/html; charset=utf-8", body=self.pages[year]))
+        page.goto(f"http://127.0.0.1:{self.server.server_port}/reports/postseason.html")
+        if state:
+            page.wait_for_function("/updated|as of/.test(document.querySelector('.lv-status')?.textContent||'')", timeout=30000)
         return page, errors
+
+    def playoff_rows(self, page, width, game):
+        layout = ".bk-g" if width >= 700 else ".bk-card"
+        return self.rows(page, f'#bracket {layout}[data-gid="{game}"] .bk-row[data-side]')
 
     def rows(self, page, sel):
         return page.eval_on_selector_all(sel, """els => els.map(r => ({side: r.dataset.side,
@@ -92,13 +168,10 @@ class PostseasonLiveBrowser(unittest.TestCase):
         for width in (1300, 400):
             with self.subTest(width=width):
                 page, errors = self.open(width, 'pre')
-                rows = self.rows(page, '.bk-g[data-gid] .bk-row[data-side], #bowls .bk-gc[data-gid]:not([data-final]) .bk-row[data-side]')
-                live13 = [r for r in rows if r['bottom'] == 'PROJ']
-                # Every unplayed game shows projections; the count follows the current
-                # postseason week in the committed data, so don't pin it to week 13.
-                self.assertGreaterEqual(len(live13), 2)
-                self.assertTrue(all(re.fullmatch(r'\d+\.\d', r['top']) for r in live13), live13[:3])
-                self.assertFalse(any(r['fade'] for r in rows))
+                rows = self.playoff_rows(page, width, "fixture-playoff-a")
+                self.assertEqual([(r["side"], r["top"], r["bottom"]) for r in rows],
+                                 [("101|1", "120.5", "PROJ"), ("102|1", "109.0", "PROJ")])
+                self.assertFalse(any(r["fade"] for r in rows))
                 self.assertIn('projections until kickoff', page.locator('.lv-status').inner_text())
                 self.assertEqual(errors, [])
                 page.close()
@@ -107,22 +180,18 @@ class PostseasonLiveBrowser(unittest.TestCase):
         for width in (1300, 400):
             with self.subTest(width=width):
                 page, errors = self.open(width, 'live')
-                rows = self.rows(page, '.bk-row[data-side]')
-                live = [r for r in rows if (r['bottom'] or '').startswith('PROJ ')]
-                self.assertGreaterEqual(len(live), 32)
-                self.assertTrue(all(re.fullmatch(r'-?\d+\.\d\d', r['top']) for r in live), live[:3])
-                self.assertGreaterEqual(page.locator('.bk-g.st-live, .bk-card.st-live').count(), 16)
-                # one full-colour side per two-team game, the other faded no further than the eliminated look
-                # (the row fades by colour mixing; its logo by its own opacity, never below loser_logo_opacity)
-                for r in rows:
-                    self.assertGreaterEqual(r['op'], 0.35 - 1e-6)
-                    self.assertGreaterEqual(r['lop'], 0.6 - 1e-6)
-                faded = [r for r in rows if r['fade']]
-                self.assertTrue(any(r['lop'] < 1 for r in faded))
-                self.assertTrue(any(r['fade'] for r in rows))
-                nit = self.rows(page, '#nit .bk-gc[data-gid]:not([data-final]) .bk-row[data-side]')
-                self.assertTrue(nit and all((r['bottom'] or '').startswith('PROJ ') for r in nit if r['top']))
-                self.assertGreaterEqual(page.locator('#nit .bk-row.lv-lead').count(), 1)
+                rows = self.playoff_rows(page, width, "fixture-playoff-a")
+                self.assertEqual([(r["side"], r["top"]) for r in rows],
+                                 [("101|1", "93.25"), ("102|1", "19.50")])
+                self.assertTrue(all(r["bottom"].startswith("PROJ ") for r in rows))
+                self.assertFalse(rows[0]["fade"])
+                self.assertEqual(rows[0]["lop"], 1)
+                self.assertTrue(rows[1]["fade"])
+                self.assertLess(rows[1]["lop"], 1)
+                self.assertGreaterEqual(rows[1]["op"], 0.35 - 1e-6)
+                self.assertGreaterEqual(rows[1]["lop"], 0.6 - 1e-6)
+                second = {r["side"]: r["top"] for r in self.playoff_rows(page, width, "fixture-playoff-b")}
+                self.assertEqual(second, {"101|2": "74.10", "102|2": "83.25"})
                 self.assertIn('Live scores', page.locator('.lv-status').inner_text())
                 self.assertEqual(errors, [])
                 page.close()
@@ -158,15 +227,14 @@ class PostseasonLiveBrowser(unittest.TestCase):
         for sec in ('bowls', 'nit', 'ccg'):
             over = page.evaluate(f"""[...document.querySelectorAll('#{sec} .bk-gc')].filter(c => c.scrollWidth > c.clientWidth + 1).length""")
             self.assertEqual(over, 0, sec)
-        # live NIT groups: rows sorted by score; faded rows never past the bracket's eliminated look
-        order = page.evaluate("""[...document.querySelectorAll('#nit .bk-gc[data-sort=score]:not([data-final])')].map(c =>
-            [...c.querySelectorAll(':scope > .bk-row')].map(r => Number(r.querySelector('.bk-pt b').textContent)))""")
-        self.assertTrue(order)
-        for o in order:
-            if all(x == x for x in o):
-                self.assertEqual(o, sorted(o, reverse=True))
-        ops = page.evaluate("[...document.querySelectorAll('.bk-gc .bk-row.lv-fade')].map(r => getComputedStyle(r).getPropertyValue('--lv-op'))")
-        self.assertTrue(all(float(x) >= 0.35 - 1e-6 for x in ops), ops)
+        group = '#nit .bk-gc[data-gid="fixture-nit-A"]'
+        rows = self.rows(page, f"{group} > .bk-row")
+        self.assertEqual([(r["side"], r["top"]) for r in rows],
+                         [("101|4", "96.85"), ("102|3", "69.10"), ("101|3", "28.35")])
+        self.assertTrue(all(r["bottom"].startswith("PROJ ") for r in rows))
+        self.assertEqual(page.locator(f"{group} .lv-lead").get_attribute("data-side"), "101|4")
+        self.assertTrue(rows[-1]["fade"])
+        self.assertGreaterEqual(rows[-1]["op"], 0.35 - 1e-6)
         self.assertEqual(errors, [])
         page.close()
 
@@ -182,13 +250,12 @@ class PostseasonLiveBrowser(unittest.TestCase):
         page.close()
 
     def test_past_season_cards_fit_390(self):
-        page = self.browser.new_page(viewport={'width': 390, 'height': 1000})
-        page.route('https://fonts.googleapis.com/**', lambda r: r.abort())
-        page.route('https://fonts.gstatic.com/**', lambda r: r.abort())
-        page.goto(f'http://127.0.0.1:{self.server.server_port}/reports/postseason-2025.html')
-        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 390)
-        self.assertGreaterEqual(page.locator('#bowls .bk-gc .bk-row.lose').count(), 30)
-        page.close()
+        page, errors = self.open(390)
+        self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 390)
+        self.assertEqual(page.locator("#bowls .bk-row.lose").count(), 2)
+        self.assertEqual(page.locator(".wrap[data-live-season]").count(), 0)
+        self.assertEqual(errors, [])
+
 
 
 if __name__ == '__main__':

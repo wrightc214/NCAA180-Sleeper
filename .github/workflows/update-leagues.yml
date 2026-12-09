@@ -70,6 +70,8 @@ jobs:
     needs: gate
     if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
+    outputs:
+      published_sha: ${{ steps.publish_metadata.outputs.sha || steps.publish_csvs.outputs.sha }}
     env:
       FINISHED_WEEK: ${{ needs.gate.outputs.finished_week }}
 
@@ -482,6 +484,7 @@ jobs:
         run: |
           git config --local user.name "github-actions[bot]"
           git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          before=$(git rev-parse HEAD)
           git add data/*.csv
           git add data/TrophyCeremonyPosts_Season.json 2>/dev/null || true
           git add data/trade-fit 2>/dev/null || true
@@ -500,6 +503,10 @@ jobs:
           git add reports/ || true
           git commit -m "Auto-update CSVs" || echo "No changes to commit"
           git push
+          sha=$(git rev-parse HEAD)
+          if [ "$sha" != "$before" ]; then
+              echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Send final CCG trophy notifications to Sleeper
         id: sleeper_ccg_trophies
@@ -629,16 +636,22 @@ jobs:
         run: python scripts/update_lastmodified.py
 
       - name: Commit and push CSV modifieds
+        id: publish_metadata
         if: always() && steps.pub.outputs.ok == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --local user.name "github-actions[bot]"
           git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          before=$(git rev-parse HEAD)
           git add data/*.csv
           git add data/OrphanCard_Current.json 2>/dev/null || true
           git commit -m "Auto-update CSVs" || echo "No changes to commit"
           git push
+          sha=$(git rev-parse HEAD)
+          if [ "$sha" != "$before" ]; then
+              echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Fail run if any script failed
         if: always()
@@ -648,3 +661,45 @@ jobs:
               echo "::error::Failed scripts:$FAILED"
               exit 1
           fi
+
+  validate-published-postseason:
+    needs: [gate, build]
+    # A failed notification or later build step doesn't undo a successful push.
+    if: >-
+      always() && !cancelled() && github.ref == 'refs/heads/main' &&
+      (github.event.inputs.script_to_run || 'all') == 'all' &&
+      needs.build.outputs.published_sha != ''
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.build.outputs.published_sha }}
+          persist-credentials: false
+      - name: Check the published commit
+        env:
+          PUBLISHED_SHA: ${{ needs.build.outputs.published_sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$PUBLISHED_SHA"
+          echo "Validating published commit $PUBLISHED_SHA"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check published postseason HTML and JSON
+        id: smoke
+        env:
+          FINISHED_WEEK: ${{ needs.gate.outputs.finished_week }}
+        run: |
+          args=()
+          if [ -n "$FINISHED_WEEK" ]; then args+=(--finished-week "$FINISHED_WEEK"); fi
+          python tests/check_published_postseason.py "${args[@]}"
+      - name: Run deterministic postseason browser tests
+        if: always() && !cancelled() && (steps.smoke.outcome == 'success' || steps.smoke.outcome == 'failure')
+        env:
+          RUN_SCOREBOARD_BROWSER_TESTS: '1'
+        run: |
+          python -m pip install -r requirements.txt pytest playwright
+          python -m playwright install --with-deps --only-shell chromium
+          python -m pytest -q tests/test_postseason_live_browser.py
