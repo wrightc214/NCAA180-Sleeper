@@ -18,9 +18,10 @@ scripts yet. Never put credentials here: this file is public.
 `python scripts/scoreboard_data.py` runs after the Tuesday baseline and Matchups
 builder. It reads Sleeper season/week and full player metadata, including unsigned
 and multi-position players. It exports the active-season index/player map and
-immutable per-week projections + pregame odds. Existing frozen week files are never
-overwritten. A missing baseline/completeness failure stops the builder and records
-failure in the weekly job, preventing the processed-week marker.
+per-week inputs with frozen projections and pregame odds. Published postseason games
+appear as their odds become available. A later round can add games to the same week
+while preserving its existing projections and odds. The build flags missing frozen
+odds for published games after exporting the available games.
 
 `--offline` builds from repository sources for tests. It has older injury/team
 metadata, so use the default online build before release. Each week file also keeps

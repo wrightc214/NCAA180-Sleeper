@@ -38,7 +38,6 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import poll_common as pc  # noqa: E402
-import postseason_weeks  # noqa: E402
 from max_points import ELIGIBLE, POS_ALIAS, best_lineup  # noqa: E402
 import league_config as lcfg  # noqa: E402 (shared settings: config/league.json)
 
@@ -196,11 +195,15 @@ def chance_top(projs, sd=None, steps=2000):
 
 
 def write_post(season, wk, post, rows, teams, stamp):
-    """One row per team per game into PostseasonProjections_Historic.csv (frozen once per week,
-    like the regular-season odds). WinPct = chance to win the game / finish top of the NIT group."""
+    """Freeze each published game's odds once, as soon as every team has a snapshot."""
+    history = pd.read_csv(OUT_POST, dtype=str, keep_default_na=False) if os.path.exists(OUT_POST) else None
+    frozen = set() if history is None else set(history.loc[
+        (history["Year"] == str(season)) & (history["Week"] == str(wk)), "GameID"])
     rec = standings(season, int(pc.config().get("last_regular_week", 11)) + 1)  # regular-season record
     out, missing = [], []
     for gid, g in post.items():
+        if gid in frozen:
+            continue
         keys = [(r["LeagueID"], str(r["RosterID"]).replace(".0", "")) for r in g]
         miss = [k for k in keys if k not in rows]
         if miss:
@@ -216,16 +219,17 @@ def write_post(season, wk, post, rows, teams, stamp):
         print(f"Week {wk}: {len(missing)} postseason team(s) missing from the lineup snapshot: {missing[:5]}")
     g = pd.DataFrame(out)
     if g.empty:
-        return False
-    if os.path.exists(OUT_POST):
-        h = pd.read_csv(OUT_POST, dtype=str)
-        if ((h["Year"] == str(season)) & (h["Week"] == str(wk))).any():
-            print(f"{OUT_POST}: {season} week {wk} already recorded; left unchanged")
-            return True
-        g.to_csv(OUT_POST, mode="a", header=False, index=False, columns=list(h.columns))
+        return bool(frozen)
+    # Preserve the historical file byte for byte and publish the append as one replacement.
+    temp = OUT_POST + ".tmp"
+    if history is None:
+        g.to_csv(temp, index=False)
     else:
-        g.to_csv(OUT_POST, index=False)
-    print(f"{OUT_POST}: {season} week {wk}: {g['GameID'].nunique()} games, {len(g)} teams")
+        with open(OUT_POST, "rb") as source, open(temp, "wb") as target:
+            target.write(source.read())
+        g.to_csv(temp, mode="a", header=False, index=False, columns=list(history.columns))
+    os.replace(temp, OUT_POST)
+    print(f"{OUT_POST}: {season} week {wk}: added {g['GameID'].nunique()} games, {len(g)} teams")
     return True
 
 
@@ -242,12 +246,6 @@ def build(week=None):
         post = post_games(season, wk)
         if not post:
             print(f"Week {wk}: no published postseason games yet; nothing frozen.")
-            return False
-        # Freeze only a complete week (5.40): every round scheduled for it published. A week frozen
-        # with playoff games only would stay that way (frozen weeks are never rewritten).
-        wait = postseason_weeks.missing(season, wk)
-        if wait:
-            print(f"Week {wk}: waiting for {', '.join(sorted(wait))} pairings to publish; nothing frozen yet.")
             return False
     elif wk > int(pc.config().get("last_regular_week", 11)):
         ccg = ccg_pairs(season, wk)

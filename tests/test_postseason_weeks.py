@@ -1,5 +1,4 @@
-"""Task 5.40: a postseason week freezes only when every round scheduled for it is published, and the
-scoreboard build alarms when a fully published week has no frozen games."""
+"""Postseason round schedules and alarms for published games missing frozen odds."""
 import csv
 import json
 import os
@@ -7,7 +6,6 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -56,38 +54,12 @@ class ExpectedRounds(unittest.TestCase):
         self.assertEqual(pw.missing(2026, 13, CFG, f), {"Playoff", "Bowl", "NIT"})
 
 
-class FreezeWaits(unittest.TestCase):
-    def test_matchups_page_freezes_nothing_until_complete(self):
-        import matchups_page as mp
-        out = os.path.join(tempfile.mkdtemp(), "post.csv")
-        with mock.patch.object(mp, "OUT_POST", out), \
-                mock.patch.object(mp, "baseline_snapshot", return_value=(13, "p.csv", "l.csv")), \
-                mock.patch.object(mp.pc, "seasons", return_value=[2026]), \
-                mock.patch.object(mp, "post_games", return_value={"P1": [{}]}), \
-                mock.patch.object(mp.postseason_weeks, "missing", return_value={"NIT"}):
-            self.assertFalse(mp.build())
-        self.assertFalse(os.path.exists(out))
-
-
 class ScoreboardAlarm(unittest.TestCase):
-    """Fully published + no frozen games -> alarm; partly published is normal waiting."""
-
-    def test_stuck_only_when_complete(self):
-        import scoreboard_data as sd
-        f = season_file([(2026, "Playoff", 13), (2026, "Bowl", 13)])
-        with mock.patch.object(pw, "SEASON_FILE", f):
-            self.assertFalse(sd.stuck(2026, 13, CFG))  # NIT not out yet: waiting, no alarm
-            self.assertFalse(sd.stuck(2026, 15, CFG))  # nothing published for week 15
-        f = season_file([(2026, "Playoff", 13), (2026, "Bowl", 13), (2026, "NIT", 13)])
-        with mock.patch.object(pw, "SEASON_FILE", f):
-            self.assertTrue(sd.stuck(2026, 13, CFG))
-
     def test_alarm_raises_only_with_stuck_weeks(self):
         import scoreboard_data as sd
-        sd.alarm([])
-        with self.assertRaises(SystemExit) as cm:
-            sd.alarm([13])
-        self.assertIn("[13]", str(cm.exception))
+        sd.alarm({})
+        with self.assertRaisesRegex(SystemExit, "week 14: N1"):
+            sd.alarm({14: ["N1"]})
 
     def test_build_writes_index_before_alarm(self):
         src = (ROOT / "scripts" / "scoreboard_data.py").read_text()

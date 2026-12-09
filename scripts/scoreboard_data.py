@@ -3,7 +3,8 @@
 Run after the weekly baseline snapshot: python scripts/scoreboard_data.py
 Default uses Sleeper's season/week and full player metadata. --offline uses the latest
 saved baseline and repository position reference for repeatable builds/tests.
-Frozen per-week files are created once. Live lineup/score/clock requests happen in-browser.
+Week baselines keep their original projections and odds as more postseason games are added.
+Live lineup/score/clock requests happen in-browser.
 """
 import argparse
 import csv
@@ -14,8 +15,6 @@ import html
 import json
 import os
 from pathlib import Path
-
-import postseason_weeks
 
 from site_common import logo_info, page_head, menu_html, team_colors
 from league_config import league_display, normalized, standard_settings  # noqa: F401 (normalized re-exported for tests)
@@ -31,7 +30,7 @@ def rows(path):
 LABELS = ("Rank", "OppRank", "Rec", "OppRec", "EveryWeekLeader", "EveryWeek")
 
 
-def restamp_labels(target, year, wk):
+def restamp_labels(target, year, wk, games=()):
     """Frozen week files keep their odds; copy the context labels (rank, record, every-week record)
     from MatchupProjections_Historic.csv, which matchups_page.py keeps current (2026-11-04 fix)."""
     hist = {(r["LeagueID"], r["RosterID"], r["OpponentRosterID"]): r for r in rows("data/MatchupProjections_Historic.csv")
@@ -45,11 +44,17 @@ def restamp_labels(target, year, wk):
                 o[c] = h[c]
                 changed += 1
     # Postseason weeks: the sides' records are the combined record (task 5.48), kept current here too.
-    if data.get("games"):
+    if data.get("event") == "postseason":
+        saved = {g["id"] for g in data["games"]}
+        added = [g for g in games if g["id"] not in saved]
+        if added:
+            data["games"] = sorted(data["games"] + added, key=post_game_order)
         changed += apply_post_records(data["games"], year, wk)
-    if changed:
+    else:
+        added = []
+    if changed or added:
         dump(target, data)
-        print(f"{target}: {changed} label value(s) refreshed (odds unchanged)")
+        print(f"{target}: {changed} label value(s) refreshed, {len(added)} postseason game(s) added")
 
 
 def dump(path, data):
@@ -132,8 +137,12 @@ def post_games(year, wk, path="data/PostseasonProjections_Historic.csv"):
     apply_post_records(games.values(), year, wk)
     for g in games.values():
         g["sides"].sort(key=lambda x: (int(x["Seed"]) if x["Seed"].isdigit() else 99, -x["WinPct"]))
-    order = {"Playoff": 0, "Bowl": 1, "NIT": 2}  # CW, 2026-11-04: Playoff, Bowls, NIT
-    return sorted(games.values(), key=lambda g: (order.get(g["round"], 9), g["id"]))
+    return sorted(games.values(), key=post_game_order)
+
+
+def post_game_order(game):
+    order = {"Playoff": 0, "Bowl": 1, "NIT": 2}
+    return order.get(game["round"], 9), game["id"]
 
 
 def ccg_pairs(year, wk, odds, leagues):
@@ -158,16 +167,12 @@ def ccg_pairs(year, wk, odds, leagues):
     return pairs
 
 
-def stuck(year, wk, cfg):
-    """A postseason week whose pairings are all published but that has no frozen games (5.40)."""
-    return postseason_weeks.has_any(year, wk) and not postseason_weeks.missing(year, wk, cfg)
-
-
 def alarm(unfrozen):
-    """Fail the run (after the index is written, so the site still works) when weeks are stuck."""
+    """Flag published games missing frozen odds after exporting the available games."""
     if unfrozen:
-        raise SystemExit(f"Scoreboard: week(s) {unfrozen} have all pairings published but no frozen games, so the "
-                         f"Games page can't show them. Run matchups_page, then scoreboard.")
+        details = "; ".join(f"week {wk}: {', '.join(ids)}" for wk, ids in unfrozen.items())
+        raise SystemExit(f"Scoreboard: published games are missing frozen odds ({details}). "
+                         "Run matchups_page, then scoreboard.")
 
 
 def build(offline=False):
@@ -219,31 +224,37 @@ def build(offline=False):
             raise ValueError(f"No team identities for {league['name']}")
     players = player_map(full)
     base = Path(f"data/scoreboard/{year}")
-    # Baselines never refresh once exported. New manual snapshots cannot replace them.
-    available, unfrozen = [], []
+    # New manual snapshots cannot replace the original baseline.
+    ccg_week = cfg["schedule"]["ccg_week"]
+    published = {}
+    season_file = Path("data/Postseason_Season.csv")
+    if season_file.exists():
+        for r in rows(season_file):
+            if r["Year"] == str(year) and r["Round"] in ("Playoff", "Bowl", "NIT"):
+                published.setdefault(int(r["Week"]), set()).add(r["GameID"])
+    available, unfrozen = [], {}
     for wk in sorted({int(Path(p).name[2:4]) for p in glob.glob(f"data/projections/{year}/wk*_proj.csv")}):
         p = sorted(glob.glob(f"data/projections/{year}/wk{wk:02d}_*_proj.csv"))[0]
         projections = rows(p)
         if any(r.get("GameState") in ("in", "post") for r in projections):
             continue
+        games = post_games(year, wk) if wk > ccg_week else []
+        missing = published.get(wk, set()) - {g["id"] for g in games}
+        if missing:
+            unfrozen[wk] = sorted(missing)
         target = base / f"week-{wk:02d}.json"
         if target.exists():
-            restamp_labels(target, year, wk)
+            restamp_labels(target, year, wk, games)
         else:
             baseline = {r["PlayerID"]: json.loads(r["Stats"] or "{}") for r in projections}
             odds = [r for r in rows("data/MatchupProjections_Historic.csv") if int(r["Year"]) == year and int(r["Week"]) == wk]
             extra = {}
-            if wk >= cfg["schedule"]["ccg_week"]:
+            if wk >= ccg_week:
                 # Sleeper's postseason pairings are placeholders; the matchups page pairs the real
                 # CCG games (from Postseason_Season.csv), so its frozen odds are the real games.
-                if wk != cfg["schedule"]["ccg_week"]:
-                    games = post_games(year, wk)
+                if wk != ccg_week:
                     if not games:
                         print(f"Week {wk}: no frozen postseason odds yet (published pairings + matchups_page); not frozen")
-                        # Alarm (5.40): fully published but not frozen means the Games page is stuck
-                        # on an older week. Partly published is normal waiting, not an alarm.
-                        if stuck(year, wk, cfg):
-                            unfrozen.append(wk)
                         continue
                     odds, extra = [], {"event": "postseason", "games": games}
                 else:
