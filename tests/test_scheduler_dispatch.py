@@ -74,13 +74,13 @@ def _checkout_blocks(path):
 
 
 def test_stateful_workflows_check_out_branch_tip():
-    # A run queued behind a simultaneous Worker/cron run must not start from the trigger-time commit
-    # (it would resend game notifications / rerun the weekly job). One checkout in game-notify, two in update-leagues.
+    # Queued publishing jobs need the branch tip so they see the prior run's ledger.
     root = WF.parent
-    for name, count in (("game-notify.yml", 1), ("update-leagues.yml", 2)):
-        blocks = _checkout_blocks(root / name)
-        assert len(blocks) == count, (name, len(blocks))
-        for b in blocks:
-            assert "ref: ${{ github.ref }}" in b, (name, b)
+    notify, = _checkout_blocks(root / "game-notify.yml")
+    gate, build, validate = _checkout_blocks(root / "update-leagues.yml")
+    for block in (notify, gate, build):
+        assert "ref: ${{ github.ref }}" in block, block
+    assert "ref: ${{ needs.build.outputs.published_sha }}" in validate
+    assert "persist-credentials: false" in validate
     # sleeper-postseason-matchups already pins main.
     assert "ref: main" in _checkout_blocks(WF)[0]
