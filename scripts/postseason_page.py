@@ -491,7 +491,8 @@ def build_season(year, years, *, games=None):
             f'<div class="wrap"{live_attr}>{menu_html("postseason", ["postseason-seasons"])}'
             f'<header><h1>{lcfg.brand()} <em>{year} Postseason</em></h1></header>' + "".join(secs) + note
             # fold + save image on every section (CW, 2026-11-07 site design rule)
-            + bp.FOLD_JS + bp.snap_js(0, foot=f"{lcfg.brand()} · {year} Postseason · {bp.LINK.replace('https://', '')}", tag=str(year), projection=False)
+            + bp.FOLD_JS + bp.snap_js(0, foot=f"{lcfg.brand()} · {year} Postseason · {bp.LINK.replace('https://', '')}",
+                                      tag=str(year), projection=False, expand_game_groups=True)
             + BK.SET_SNAP_JS + ("" if brk else '<script src="assets/bracket.js"></script>')  # bracket.js: dimmed rows in images
             + live + "</div></body></html>")
 

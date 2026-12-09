@@ -266,6 +266,23 @@ class PostseasonLiveBrowser(unittest.TestCase):
             self.assertTrue(first.locator('.bk-gc').first.is_visible())
         self.assertEqual(errors, [])
 
+    def test_section_exports_expand_collapsed_bowl_weeks_and_nit_rounds(self):
+        page, errors = self.open(390, 'live')
+        page.evaluate("""() => {
+            window.NCAASnap.save = ({html}) => {
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                window.exportedGroups = [...doc.querySelectorAll('details.bk-set')].map(d => d.open);
+            };
+        }""")
+        for section in ('bowls', 'nit'):
+            card = page.locator(f'#{section}')
+            group = card.locator('details.bk-set').first
+            group.locator('summary').press('Enter')
+            card.locator(':scope > .snap-btn').click()
+            self.assertEqual(page.evaluate('window.exportedGroups'), [True, True])
+            self.assertFalse(group.locator('.bk-gc').first.is_visible())
+        self.assertEqual(errors, [])
+
     def test_past_season_cards_fit_390(self):
         page, errors = self.open(390)
         self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 390)
