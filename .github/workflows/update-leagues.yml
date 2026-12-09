@@ -153,6 +153,8 @@ jobs:
           run gametime_projections  gametime_projections.py  all
           run weekly_awards         weekly_awards.py         all
           run standings             standings.py             all
+          # Score approved bowl pairings before the postseason pages, trophies and Cup read them.
+          run bowls_refresh         "bowls.py --refresh-only" all
           # CCG race snapshot: generator no-ops unless the active week is ccg_week - 1.
           run ccg_race             ccg_race.py              all
           run orphans               orphans.py               all

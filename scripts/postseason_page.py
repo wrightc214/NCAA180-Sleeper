@@ -138,6 +138,12 @@ CSS = bp.CSS + """
 .sd2{font:700 11px var(--num);color:var(--mute);margin-right:4px}
 @media(max-width:560px){.champs{grid-template-columns:1fr}}
 .bk-champ .trophy{width:min(var(--tw),100%)}
+.bk-set>summary{display:flex;align-items:center;gap:8px;cursor:pointer;margin:12px 0 6px;
+  min-height:32px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.bk-set>summary::-webkit-details-marker{display:none}
+.bk-set>summary::before{content:"\\25B8";color:var(--mute)}
+.bk-set[open]>summary::before{content:"\\25BE"}
+.bk-set>summary .bk-setbtn{position:static;margin-left:auto}
 """ + TR.CSS + BK.CSS + BK.CSS_CARD
 
 
@@ -246,11 +252,13 @@ def nit_stage_marks(nit_games, year):
     return out
 
 
-def card_set(title, cards, snap_name, year, two=True, list_cls=""):
+def card_set(title, cards, snap_name, year, *, collapsible=False):
     """A sub-section (bowl tier, NIT round) with its own Save image button (bracket.SET_SNAP_JS)."""
     foot = f"{lcfg.brand()} · {year} Postseason · {bp.LINK.replace('https://', '')}"
-    return (f'<div class="bk-set" data-snap-name="{e(snap_name)}" data-snap-tag="{e(str(year))}" data-snap-foot="{e(foot)}">'
-            f'<h3>{e(title)}</h3>{BK.game_list(cards, list_cls)}</div>')
+    tag, heading = ("details", "summary") if collapsible else ("div", "h3")
+    opened = " open" if collapsible else ""
+    return (f'<{tag}{opened} class="bk-set" data-snap-name="{e(snap_name)}" data-snap-tag="{e(str(year))}" data-snap-foot="{e(foot)}">'
+            f'<{heading}>{e(title)}</{heading}>{BK.game_list(cards)}</{tag}>')
 
 
 def trophy_index(year):
@@ -442,13 +450,13 @@ def build_season(year, years, *, games=None):
             gs = sorted([g for g in bw if g["week"] == w], key=lambda g: g["bowl"])
             cards = [game_card(g, col, short, records, title=g["bowl"], sub=bowl_where(g["bowl"]),
                                trophy=trophy_for(T, ("Bowl", g["bowl"], ""), g)) for g in gs]
-            body += card_set(tier[w], cards, tier[w], year)
+            body += card_set(tier[w], cards, tier[w], year, collapsible=True)
         secs.append(section("Bowls", f"{len(bw)} games", body, "bowls"))
 
     # NIT: latest round first
     if nit:
         marks = nit_stage_marks(nit, year)
-        rounds = sorted({(g["week"], g["name"]) for g in nit}, key=lambda x: -x[0])
+        rounds = sorted({(g["week"], g["name"]) for g in nit}, key=lambda x: (-x[0], x[1]))
         body = ""
         for wk, name in rounds:
             gs = sorted([g for g in nit if (g["week"], g["name"]) == (wk, name)], key=lambda g: g["group"] or "")
@@ -458,7 +466,7 @@ def build_season(year, years, *, games=None):
                                sub=bowl_where(g["bowl"]) if g["bowl"] and not g["group"] else "",
                                logo_name="Stagg Bowl" if last_nit else "", marks=marks.get(id(g)),
                                trophy=trophy_for(T, ("NIT", "NIT", ""), g) if last_nit else "") for g in gs]
-            body += card_set(name, cards, f"NIT · {name}", year)
+            body += card_set(name, cards, f"NIT · {name}", year, collapsible=True)
         secs.append(section("NIT", "", body, "nit"))
 
     # CCG

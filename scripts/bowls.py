@@ -431,6 +431,7 @@ def main():
     ap.add_argument("--year", type=int)
     ap.add_argument("--publish", action="store_true")
     ap.add_argument("--redraw", action="store_true")
+    ap.add_argument("--refresh-only", action="store_true", help="update scores for published bowls without drawing or publishing")
     ap.add_argument("--preview", action="store_true", help="print a draw under the current rules; writes nothing")
     ap.add_argument("--from-history", action="store_true", help="replay: publish that year's actual bowls")
     ap.add_argument("--data-dir")
@@ -455,14 +456,28 @@ def main():
         return
 
     if len(published):  # locked: refresh scores only
-        st = {(r["LeagueID"], r["RosterID"]): r for r in ps.standings(year).to_dict("records")}
-        rows = []
+        results = ["OpponentPoints", "Points", "OfficialPoints", "Outcome", "Margin", "Status"]
+        changed = False
         for gid, g in published.groupby("GameID", sort=False):
-            teams = [st[(r.LeagueID, str(r.RosterID))] for r in g.itertuples()]
+            teams = [ps.as_team(r) for r in g.to_dict("records")]
             r0 = g.iloc[0]
-            rows += ps.game_rows(year, "Bowl", r0["Week"] or None, gid, teams, stage="Bowl", bowl=r0["BowlName"], draw=r0["DrawSeed"])
-        ps.replace_rows(year, lambda r: r["Round"] != "Bowl", rows, season_path)
-        print(f"Bowls {year}: locked; refreshed {len(rows) // 2} games")
+            rows = ps.game_rows(year, "Bowl", r0["Week"] or None, gid, teams)
+            for i, result in zip(g.index, rows):
+                if result["Status"] != "Final":
+                    continue
+                values = [str(result[col]) for col in results]
+                if season.loc[i, results].tolist() != values:
+                    season.loc[i, results] = values
+                    changed = True
+        if changed:
+            temp = season_path + ".tmp"
+            season[ps.COLUMNS].to_csv(temp, index=False)
+            os.replace(temp, season_path)
+        print(f"Bowls {year}: checked {published['GameID'].nunique()} published games")
+        return
+
+    if a.refresh_only:
+        print(f"Bowls {year}: no published games to refresh")
         return
 
     if a.from_history:

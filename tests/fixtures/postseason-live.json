@@ -21,6 +21,7 @@
     {"id": "fixture-playoff-b", "event": "Playoff", "week": 13, "stage": "First Round", "round": 1, "seeds": [2, 3], "teams": ["Georgia", "Troy"]},
     {"id": "fixture-nit-A", "event": "NIT", "week": 13, "stage": "Opening Groups", "teams": ["Marshall", "Jackson State", "Indiana"]},
     {"id": "fixture-bowl", "event": "Bowl", "week": 13, "bowl": "Citrus Bowl", "teams": ["Oregon", "Utah"]},
-    {"id": "fixture-bowl-later", "event": "Bowl", "week": 14, "bowl": "Gator Bowl", "teams": ["Florida", "Clemson"]}
+    {"id": "fixture-bowl-later", "event": "Bowl", "week": 14, "bowl": "Gator Bowl", "teams": ["Florida", "Clemson"]},
+    {"id": "fixture-nit-later-A", "event": "NIT", "week": 14, "stage": "Qualifier Groups", "teams": ["Marshall", "Jackson State", "Indiana"]}
   ]
 }

@@ -432,6 +432,7 @@ const t=(h.childNodes[0]?.textContent||c.id).trim(),b=S.button(t);c.append(b);
 const stop=e=>e.stopPropagation();b.addEventListener('keydown',stop);
 b.addEventListener('click',async e=>{e.stopPropagation();b.disabled=true;b.classList.add('busy');
 try{const cl=c.cloneNode(true);cl.classList.remove('closed','fold');cl.querySelectorAll('.snap-btn,.ofilt').forEach(x=>x.remove());
+cl.querySelectorAll('details.bk-set').forEach(x=>{x.open=true;});
 if(c.id==='odds'){const live=[...c.querySelectorAll('tbody tr')],rows=[...cl.querySelectorAll('tbody tr')];
 const lv=document.getElementById('o-l')?.value,qv=document.getElementById('o-q')?.value.trim();
 rows.forEach((r,i)=>{if(live[i].hidden)r.remove();});let kept=[...cl.querySelectorAll('tbody tr')];
