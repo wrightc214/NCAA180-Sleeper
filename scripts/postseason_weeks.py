@@ -1,6 +1,5 @@
-"""Which postseason rounds a bowl/playoff/NIT week must have published before it is frozen (task 5.40).
+"""Which postseason rounds are scheduled for each week and which teams are published.
 
-Shared by matchups_page.py (the freeze) and scoreboard_data.py (the alarm), so both use one rule.
 Weeks come from config/league.json -> postseason, never typed here:
 - Playoff: playoff.first_week .. first_week + len(rounds) - 1.
 - NIT: nit.group_stage_1.week, nit.group_stage_2.week, nit.bracket.first_week .. + len(rounds) - 1.
@@ -56,7 +55,7 @@ def postseason_teams(year, week):
 
 
 def expected(year, week, cfg=None, path=None):
-    """Rounds week `week` must have published before it can be frozen."""
+    """Rounds expected to have games published for week `week`."""
     weeks, pub = configured_weeks(cfg), published(year, path)
     exp = {r for r in ("Playoff", "NIT") if week in weeks[r]}
     any_bowls = any("Bowl" in v for v in pub.values())

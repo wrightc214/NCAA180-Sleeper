@@ -412,11 +412,12 @@ jobs:
       - name: Matchups page
         if: always() && ((github.event_name == 'schedule' || github.event.inputs.as_scheduled == 'true') || contains(fromJSON('["all","matchups_page","playoff_publish","bowls_publish","nit_publish"]'), github.event.inputs.script_to_run))
         continue-on-error: true
-        run: python scripts/matchups_page.py
+        run: |
+          python scripts/matchups_page.py || { echo "matchups_page" >> /tmp/failed_scripts.txt; exit 1; }
 
       # Static scoreboard shell and compact inputs; live requests never create commits.
       - name: Build scoreboard data
-        if: always() && ((github.event_name == 'schedule' || github.event.inputs.as_scheduled == 'true') || contains(fromJSON('["all","scoreboard","playoff_publish","bowls_publish","nit_publish"]'), github.event.inputs.script_to_run))
+        if: always() && ((github.event_name == 'schedule' || github.event.inputs.as_scheduled == 'true') || contains(fromJSON('["all","scoreboard","matchups_page","playoff_publish","bowls_publish","nit_publish"]'), github.event.inputs.script_to_run))
         run: |
           python scripts/scoreboard_data.py || { echo "scoreboard" >> /tmp/failed_scripts.txt; exit 1; }
 
