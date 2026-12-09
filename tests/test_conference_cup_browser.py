@@ -44,7 +44,7 @@ class ConferenceCupBrowser(unittest.TestCase):
                 page = self.open(f"reports/conference-{view}.html", width=320, dev=True)
                 buttons = page.get_by_role("button", name="Save image:", exact=False)
                 self.assertEqual(buttons.count(), count)
-                page.evaluate("window.exports = []; NCAASnap.save = opts => window.exports.push(opts)")
+                page.evaluate("() => { window.exports = []; NCAASnap.save = opts => { window.exports.push(opts); }; }")
                 for button in buttons.all():
                     button.click()
                 exports = page.evaluate("window.exports")
