@@ -2,8 +2,7 @@
 .cup-wrap header{border-color:var(--gold)}
 .cup-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px;align-items:start}
 .cup-stack{display:grid;gap:16px;min-width:0}
-.cup-section-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
-.cup-section-head h2{margin:0}
+.cup-layout>.fold-bar{grid-column:1 / -1;margin:0}
 .cup-wrap label{display:inline-flex;align-items:center;gap:6px;font-weight:600}
 .cup-wrap select{font:inherit;max-width:100%;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:4px 6px}
 .cup-scroll{overflow-x:auto}

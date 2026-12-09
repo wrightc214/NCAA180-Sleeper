@@ -38,6 +38,24 @@ class ConferenceCupBrowser(unittest.TestCase):
             self.assertEqual(page.evaluate("document.documentElement.scrollWidth"), width)
         self.photograph(page, "conference-cup-mobile")
 
+    def test_standard_image_button_on_each_block(self):
+        for view, count in (("cup", 4), ("prestige", 3)):
+            with self.subTest(view=view):
+                page = self.open(f"reports/conference-{view}.html", width=320, dev=True)
+                buttons = page.get_by_role("button", name="Save image:", exact=False)
+                self.assertEqual(buttons.count(), count)
+                page.evaluate("() => { window.exports = []; NCAASnap.save = opts => { window.exports.push(opts); }; }")
+                for button in buttons.all():
+                    button.click()
+                exports = page.evaluate("window.exports")
+                self.assertEqual(len({item["title"] for item in exports}), count)
+                self.assertTrue(all("snap-btn" not in item["html"] for item in exports))
+                if view == "cup":
+                    page.select_option("#cup-season", "2019")
+                    buttons.first.click()
+                    self.assertIn('<option value="2019" selected="">2019</option>',
+                                  page.evaluate("window.exports.at(-1).html"))
+
     def test_delayed_all_play_status(self):
         path = "/reports/data/conference-cup.json"
         payload = json.loads((helpers.ROOT / path.lstrip("/")).read_text(encoding="utf-8"))
