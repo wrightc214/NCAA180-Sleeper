@@ -416,10 +416,11 @@ const l=document.getElementById('o-l'),q=document.getElementById('o-q'),f=()=>{c
 # Save image on every section (CW, 2026-11-07; site-wide design rule): a small button at the top
 # right of each card makes a phone-width PNG of the whole card (even when folded) via the shared
 # assets/snapshot.js. The odds table saves what is on screen (filter + sort); unfiltered, the first 25 rows.
-def snap_js(after, foot=None, tag=None, projection=True):
+def snap_js(after, foot=None, tag=None, projection=True, *, expand_game_groups=False):
     """after: projection week (default footer/name); season pages pass their own foot + tag (e.g. '2025')
     and projection=False (official results: no label). Projection images carry the site label rule
-    (CW, 2026-11-07): PROJECTION · UNOFFICIAL · as of <build time>."""
+    (CW, 2026-11-07): PROJECTION · UNOFFICIAL · as of <build time>.
+    Postseason pages expand collapsed game groups in the exported copy."""
     import datetime as _dt
     stamp = ({"state": "projection", "time": _dt.datetime.now(_dt.timezone.utc).isoformat(), "note": f"after week {int(after)}"}
              if projection else None)
@@ -432,7 +433,8 @@ const t=(h.childNodes[0]?.textContent||c.id).trim(),b=S.button(t);c.append(b);
 const stop=e=>e.stopPropagation();b.addEventListener('keydown',stop);
 b.addEventListener('click',async e=>{e.stopPropagation();b.disabled=true;b.classList.add('busy');
 try{const cl=c.cloneNode(true);cl.classList.remove('closed','fold');cl.querySelectorAll('.snap-btn,.ofilt').forEach(x=>x.remove());
-if(c.id==='odds'){const live=[...c.querySelectorAll('tbody tr')],rows=[...cl.querySelectorAll('tbody tr')];
+""" + ("cl.querySelectorAll('details.bk-set').forEach(x=>{x.open=true;});\n" if expand_game_groups else "") +
+            """if(c.id==='odds'){const live=[...c.querySelectorAll('tbody tr')],rows=[...cl.querySelectorAll('tbody tr')];
 const lv=document.getElementById('o-l')?.value,qv=document.getElementById('o-q')?.value.trim();
 rows.forEach((r,i)=>{if(live[i].hidden)r.remove();});let kept=[...cl.querySelectorAll('tbody tr')];
 const note=document.createElement('p');note.className='sub';

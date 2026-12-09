@@ -690,10 +690,10 @@ def game_list(cards, cls=""):
 # Per-group Save image (bowl tiers, NIT stages): a .bk-set[data-snap-name] inside a section gets its own
 # button; the label (live / pregame / final) comes from the live layer, like the section button.
 SET_SNAP_JS = """<script>(()=>{const S=window.NCAASnap;if(!S)return;
-for(const s of document.querySelectorAll('.bk-set[data-snap-name]')){const h=s.querySelector(':scope>h3');if(!h)continue;
+for(const s of document.querySelectorAll('.bk-set[data-snap-name]')){const h=s.querySelector(':scope>h3,:scope>summary');if(!h)continue;
 const t=s.dataset.snapName,b=S.button(t);b.classList.add('bk-setbtn');h.append(b);
-b.addEventListener('click',async e=>{e.stopPropagation();b.disabled=true;b.classList.add('busy');
-try{const cl=s.cloneNode(true);cl.querySelectorAll('.snap-btn').forEach(x=>x.remove());
+b.addEventListener('click',async e=>{e.preventDefault();e.stopPropagation();b.disabled=true;b.classList.add('busy');
+try{const cl=s.cloneNode(true);if(cl.tagName==='DETAILS')cl.open=true;cl.querySelectorAll('.snap-btn').forEach(x=>x.remove());
 const LS=window.NCAALiveStamp&&window.NCAALiveStamp(s);
 await S.save({html:cl.outerHTML,name:`${t} ${s.dataset.snapTag||''}`.trim(),footer:s.dataset.snapFoot,title:t,stamp:LS||null,split:true,width:400});}
 catch(err){b.title='Image could not be made: '+(err.message||err);console.error(err);window.alert(b.title);}

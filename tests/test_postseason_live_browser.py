@@ -242,12 +242,46 @@ class PostseasonLiveBrowser(unittest.TestCase):
         page, errors = self.open(390, 'live')
         dialogs = []
         page.on('dialog', lambda d: (dialogs.append(d.message), d.dismiss()))
+        tier = page.locator('#bowls details.bk-set').first
+        tier.locator('summary').press('Enter')
+        self.assertFalse(tier.locator('.bk-gc').first.is_visible())
         with page.expect_download(timeout=60000) as dl:
-            page.locator('#bowls .bk-set .bk-setbtn').first.click()
+            tier.locator('.bk-setbtn').click()
         self.assertTrue(dl.value.suggested_filename.endswith('.png'))
+        self.assertFalse(tier.locator('.bk-gc').first.is_visible())
         self.assertEqual(dialogs, [])
         self.assertEqual(errors, [])
         page.close()
+
+    def test_bowl_weeks_and_nit_rounds_fold_independently(self):
+        page, errors = self.open(390, 'live')
+        for section in ('bowls', 'nit'):
+            groups = page.locator(f'#{section} details.bk-set')
+            self.assertEqual(groups.count(), 2)
+            first, second = groups.first, groups.last
+            first.locator('summary').press('Space')
+            self.assertFalse(first.locator('.bk-gc').first.is_visible())
+            self.assertTrue(second.locator('.bk-gc').first.is_visible())
+            first.locator('summary').press('Enter')
+            self.assertTrue(first.locator('.bk-gc').first.is_visible())
+        self.assertEqual(errors, [])
+
+    def test_section_exports_expand_collapsed_bowl_weeks_and_nit_rounds(self):
+        page, errors = self.open(390, 'live')
+        page.evaluate("""() => {
+            window.NCAASnap.save = ({html}) => {
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                window.exportedGroups = [...doc.querySelectorAll('details.bk-set')].map(d => d.open);
+            };
+        }""")
+        for section in ('bowls', 'nit'):
+            card = page.locator(f'#{section}')
+            group = card.locator('details.bk-set').first
+            group.locator('summary').press('Enter')
+            card.locator(':scope > .snap-btn').click()
+            self.assertEqual(page.evaluate('window.exportedGroups'), [True, True])
+            self.assertFalse(group.locator('.bk-gc').first.is_visible())
+        self.assertEqual(errors, [])
 
     def test_past_season_cards_fit_390(self):
         page, errors = self.open(390)
