@@ -491,8 +491,9 @@
         const wins = (counts.win + counts.tie / 2) / pair.games.length;
         const result = wins > .5 ? 'winning' : wins < .5 ? 'losing' : 'even';
         const shade = Math.round(12 + Math.abs(wins - .5) * 30);
-        const record = `${counts.win}–${counts.loss}–${counts.tie}`;
-        const label = `${row.team} vs. ${col.team}, ${counted(counts.win, 'win')}, ${counted(counts.loss, 'loss', 'losses')}, ${counted(counts.tie, 'tie')}, ${pct(wins)}` +
+        const record = `${counts.win}–${counts.loss}${counts.tie ? `–${counts.tie}` : ''}`;
+        const tieLabel = counts.tie ? `, ${counted(counts.tie, 'tie')}` : '';
+        const label = `${row.team} vs. ${col.team}, ${counted(counts.win, 'win')}, ${counted(counts.loss, 'loss', 'losses')}${tieLabel}, ${pct(wins)}` +
           (incomplete ? ', incomplete coverage' : '');
         return `<td${cls} data-result="${result}" style="--h2h-strength:${shade}%">
           <button type="button" data-row="${i}" data-col-index="${j}" aria-haspopup="dialog" aria-label="${esc(label)}" title="${esc(label)}">${record}${incomplete ? '*' : ''}</button></td>`;

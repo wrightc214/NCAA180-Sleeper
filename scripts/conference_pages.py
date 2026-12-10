@@ -1051,7 +1051,7 @@ def write_page(path=PAGE):
     <div class="cf-table cf-h2h-scroll" tabindex="0" role="region" aria-label="Head-to-head matrix, scroll to see more teams">
       <table id="cf-h2h-table" aria-describedby="cf-h2h-note"><thead></thead><tbody></tbody></table>
     </div>
-    <p class="cf-note" id="cf-h2h-note">Read across for the row team’s W–L–T. Stronger green means a higher win percentage and stronger red means a lower one, with ties worth half a win. No games means no completed meetings in the available records. An asterisk marks incomplete coverage. Postseason group meetings compare the two teams’ scores.</p>
+    <p class="cf-note" id="cf-h2h-note">Read across for the row team’s wins and losses, with ties shown when recorded. Stronger green means a higher win percentage and stronger red means a lower one, with ties worth half a win. No games means no completed meetings in the available records. An asterisk marks incomplete coverage. Postseason group meetings compare the two teams’ scores.</p>
     <dialog id="cf-h2h-detail" aria-labelledby="cf-h2h-detail-title" data-nosnap-part>
       <form method="dialog"><button autofocus>Close</button></form>
       <h3 id="cf-h2h-detail-title"></h3>
