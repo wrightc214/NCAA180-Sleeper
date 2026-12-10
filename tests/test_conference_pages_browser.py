@@ -68,6 +68,23 @@ class ConferencePageBrowser(unittest.TestCase):
         page.wait_for_selector("body[data-ready='1']", timeout=20000)
         return page
 
+    def test_public_view_fixes_from_pr_221_review(self):
+        """Banner logo on a white tile; My Team tag never squeezes the name."""
+        page = self.open("reports/conference.html?conference=ncaa-acc&season=2026", width=1100)
+        logo = page.locator("#cf-logo")
+        self.assertTrue(logo.is_visible())
+        self.assertGreater(logo.evaluate("el => el.naturalWidth"), 0)
+        self.assertEqual(logo.evaluate("el => getComputedStyle(el).backgroundColor"), "rgb(255, 255, 255)")
+        mine = page.locator("#cf-games .cf-team-wrap")
+        if mine.count():
+            tag, pill = mine.first.locator(".cf-mine-tag"), mine.first.locator(".cf-team")
+            self.assertGreater(tag.bounding_box()["y"], pill.bounding_box()["y"] + pill.bounding_box()["height"] - 1)
+            name = pill.locator("a, span").first
+            self.assertLessEqual(name.evaluate("el => el.scrollWidth - el.clientWidth"), 0, "team name is cut off")
+        for slug in ("ncaa-sec", "ncaa-pioneer", "ncaa-big-10"):
+            page.select_option("#cf-conference", slug)
+            page.wait_for_function("document.getElementById('cf-logo').complete && document.getElementById('cf-logo').naturalWidth > 0")
+
     def test_my_team_default_hidden_dev_gate_and_season_navigation(self):
         page = self.open("reports/conference.html", width=390)
         self.assertEqual(page.input_value("#cf-conference"), "ncaa-acc")

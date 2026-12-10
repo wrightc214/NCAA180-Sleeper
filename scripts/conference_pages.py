@@ -43,7 +43,8 @@ CSS = """
 .cf-tools label{display:flex;align-items:center;gap:7px;font-weight:700}
 .cf-tools select{max-width:min(70vw,320px);font:600 14px var(--num);padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
 .cf-head{display:flex;align-items:center;gap:14px;margin:10px 0 14px;padding:14px;border-radius:12px;background:var(--cf-bg);color:var(--cf-ink)}
-.cf-head img{width:68px;height:68px;object-fit:contain;flex:none}
+/* Logo sits on a white tile: league logos are drawn for light backgrounds and several vanish on their own primary (e.g. ACC on ACC blue). */
+.cf-head img{width:68px;height:68px;object-fit:contain;flex:none;box-sizing:border-box;padding:6px;border-radius:10px;background:#fff}
 .cf-head h1{margin:0;color:inherit;font-size:clamp(24px,7vw,38px);line-height:1.05}
 .cf-head .eyebrow,.cf-head .summary{color:inherit;opacity:.9}
 .cf-head .summary{display:flex;flex-wrap:wrap;gap:5px 16px;margin-top:7px;font-size:14px;font-weight:700}
@@ -58,14 +59,21 @@ CSS = """
 .cf-table td.n,.cf-table th.n{text-align:right}.cf-team{display:flex;align-items:center;gap:8px;padding:3px 7px;border-radius:999px;background:var(--team-bg);color:var(--team-ink);font-weight:700}
 .cf-team img{width:28px;height:28px;object-fit:contain}.cf-team a{color:inherit;text-decoration:none}.cf-team a:hover{text-decoration:underline}
 .cf-team.is-mine{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+/* Scroll cue: edge shadows appear only while more columns sit off-screen. */
+.cf-table{background:linear-gradient(to right,var(--panel) 30%,transparent) left/40px 100% no-repeat local,linear-gradient(to left,var(--panel) 30%,transparent) right/40px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,color-mix(in srgb,var(--ink) 22%,transparent),transparent) left/14px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,color-mix(in srgb,var(--ink) 22%,transparent),transparent) right/14px 100% no-repeat scroll}
+.cf-team-wrap{display:flex;flex-direction:column;align-items:stretch;gap:3px;max-width:100%;min-width:0}
+.cf-game-side .cf-team-wrap{display:inline-flex;align-items:flex-start}
+.cf-mine-tag{font:800 10px var(--num);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);padding-left:4px}
 .cf-note{color:var(--mute);font-size:13px}.cf-empty{padding:14px;border:1px dashed var(--line);border-radius:8px;color:var(--mute)}
 .cf-activity-summary{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.cf-activity-summary span{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 .cf-games{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px;margin:10px 0}
 .cf-game{padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);min-width:0}
 .cf-game-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px;color:var(--mute);font-size:12px}
+/* Game cards: long names wrap onto a second line instead of being cut off. */
+.cf-game .cf-team a,.cf-game .cf-team>span{line-height:1.15}.cf-game .cf-team img{width:22px;height:22px}
 .cf-game-sides{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
 .cf-game-side{min-width:0}.cf-game-side:last-child{text-align:right}.cf-game-side .cf-team{display:inline-flex;max-width:100%}
-.cf-game-side .cf-team a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cf-game-score{font:700 18px var(--num);white-space:nowrap}
+.cf-game-side .cf-team a{white-space:normal;overflow-wrap:break-word}.cf-game-score{font:700 18px var(--num);white-space:nowrap}
 .cf-game-side small{display:block;color:var(--mute);font-size:11px;margin-top:4px}.cf-game-mid{color:var(--mute);font-size:11px;text-align:center}
 .cf-swing{border-top:1px solid var(--line);margin-top:8px;padding-top:7px;font-size:12px;color:var(--mute)}
 .cf-swing-value{display:block}.cf-swing-value .up{color:var(--good,#1a7f37)}.cf-swing-value .down{color:var(--bad,#b42318)}

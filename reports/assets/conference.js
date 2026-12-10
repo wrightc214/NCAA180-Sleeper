@@ -64,8 +64,9 @@
     const logo = team.logo ? `<img src="${esc(team.logo)}" alt="" loading="lazy">` : '';
     const style = `--team-bg:${esc(team.bg || '#14213a')};--team-ink:${esc(team.ink || '#ffffff')}`;
     const teamName = team.href ? `<a href="${esc(team.href)}">${esc(team.team)}</a>` : `<span>${esc(team.team)}</span>`;
-    const label = `<span class="cf-team${isMine ? ' is-mine' : ''}" style="${style}"${isMine ? ' aria-label="My Team"' : ''}>${logo}${teamName}${isMine ? '<span class="sr-only">My Team</span>' : ''}</span>`;
-    return label;
+    const label = `<span class="cf-team${isMine ? ' is-mine' : ''}" style="${style}">${logo}${teamName}</span>`;
+    // The My Team tag gets its own line so it never takes width from the team name.
+    return isMine ? `<span class="cf-team-wrap">${label}<span class="cf-mine-tag">My Team</span></span>` : label;
   }
 
   function renderTable(season) {
