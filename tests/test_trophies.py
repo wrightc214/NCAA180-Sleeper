@@ -349,7 +349,7 @@ def test_no_per_trophy_image_files():
     teams = {t for t in hist()["Team"]}
     # trophy art + generated images: nothing named after a winner or a season's trophy
     per = [p for p in imgs if Path(p).stem in teams or re.search(r"(19|20)\d\d.*(champ|trophy|bowl)", Path(p).stem, re.I)]
-    assert per == [] and len(glob.glob(str(ROOT / "assets/trophies/**/*.png"), recursive=True)) == 63  # 61 + 2 generic placeholders
+    assert per == [] and len(glob.glob(str(ROOT / "assets/trophies/**/*.png"), recursive=True)) == 64  # 62 (incl. Conference Cup) + 2 generic placeholders
 
 
 def test_every_trophy_master_has_a_display_size_copy():
