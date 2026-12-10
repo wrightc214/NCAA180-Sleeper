@@ -113,8 +113,8 @@ class ConferencePageBrowser(unittest.TestCase):
         self.assertIn("fold", page.get_attribute("#cf-standings", "class"))
         self.assertGreaterEqual(page.locator("#cf-standings > .snap-btn").count(), 1)
         self.assertIn("BotConsensus", page.inner_text("#cf-standings"))
-        self.assertEqual(page.locator(".weeks a").filter(has_text="Conferences").count(), 1,
-                         "public Conference tab shows in public mode")
+        self.assertEqual(page.locator(".weeks a").filter(has_text="Conferences").count(), 0,
+                         "hidden-dev Conference tab is absent in public mode")
         self.assertEqual(page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth"), 0)
 
         page.select_option("#cf-season", "2025")
@@ -131,13 +131,11 @@ class ConferencePageBrowser(unittest.TestCase):
         page.wait_for_function("document.querySelector('#cf-standings-note').textContent.includes('2019')")
         self.assertEqual(page.locator("#cf-table tbody tr").count(), 12)
 
-    def test_conference_tab_is_public(self):
-        page = self.open("reports/conference.html?conference=ncaa-acc&season=2026")
+    def test_conference_tab_is_available_in_dev_view(self):
+        page = self.open("reports/conference.html?conference=ncaa-acc&season=2026", dev=True)
         link = page.locator(".weeks a").filter(has_text="Conferences")
         self.assertEqual(link.count(), 1)
-        self.assertNotIn("DEV", link.inner_text())
-        for href in ("conference.html", "conference-cup.html", "conference-prestige.html"):
-            self.assertEqual(page.locator(f'nav[data-row="conference"] a[href$="{href}"]').count(), 1, href)
+        self.assertIn("DEV", link.inner_text())
 
     def test_regular_season_card_shows_a_swing_below_the_public_five_point_floor(self):
         page = self.browser.new_page(viewport={"width": 900, "height": 900})
@@ -179,7 +177,7 @@ class ConferencePageBrowser(unittest.TestCase):
         self.assertFalse(page.locator("#cf-all-table th[data-col='pf']").evaluate("el => el.hidden"))
         self.assertIn("fold", page.get_attribute("#cf-all-time", "class"))
         self.assertGreaterEqual(page.locator("#cf-all-time > .snap-btn").count(), 1)
-        self.assertEqual(page.locator(".weeks a").filter(has_text="Conferences").count(), 1)
+        self.assertEqual(page.locator(".weeks a").filter(has_text="Conferences").count(), 0)
         page.select_option("#cf-conference", "ncaa-pac-12")
         page.wait_for_function("document.querySelector('#cf-name').textContent === 'Pac-12'")
         self.assertEqual(page.locator("#cf-all-table tfoot [data-col='national']").inner_text(), "1")
