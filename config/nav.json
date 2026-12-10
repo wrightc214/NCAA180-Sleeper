@@ -18,7 +18,7 @@
     {"_note": "Selection Watch tab public since 2026-11-20 (CW) for the CCG sub-page; Playoffs (Steal Board) public since 2026-11-24 (CW). The tab links to the first sub-page the viewer can see. Set state to hidden to turn off the board and its data publication.", "id": "selection-watch", "label": "Selection Watch", "href": "selection-watch.html", "state": "visible"},
     {"id": "special", "label": "Special Events", "href": "special.html"},
     {"_note": "Team pages (task 5.20): Team-name links on Standings and Games follow this state.", "id": "team", "label": "Teams", "href": "team.html", "state": "visible"},
-    {"_note": "Conference pages (project CP-01): keep hidden-dev until publication is explicitly approved.", "id": "conference", "label": "Conferences", "href": "conference.html", "state": "hidden-dev"},
+    {"_note": "Conference pages (project CP-01): published by CW 2026-12-09.", "id": "conference", "label": "Conferences", "href": "conference.html", "state": "visible"},
     {"id": "managers", "label": "Managers", "href": "managers.html"},
     {"id": "transactions", "label": "Transactions", "href": "transactions.html"},
     {"id": "records", "label": "Records", "href": "records.html"},
@@ -28,9 +28,9 @@
   ],
   "rows": {
     "conference": {"label": "", "items": [
-      {"label": "Conference pages", "href": "conference.html", "state": "hidden-dev"},
-      {"label": "Conference Cup", "href": "conference-cup.html", "state": "hidden-dev"},
-      {"label": "Conference Prestige", "href": "conference-prestige.html", "state": "hidden-dev"}
+      {"label": "Conference pages", "href": "conference.html", "state": "visible"},
+      {"label": "Conference Cup", "href": "conference-cup.html", "state": "visible"},
+      {"label": "Conference Prestige", "href": "conference-prestige.html", "state": "visible"}
     ]},
     "poll": {"label": "", "items": [
       {"label": "Latest poll", "href": "poll.html", "match": "^poll(-top25-wk\\d+)?\\.html$"},
