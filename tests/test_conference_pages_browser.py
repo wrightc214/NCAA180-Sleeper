@@ -85,6 +85,18 @@ class ConferencePageBrowser(unittest.TestCase):
             page.select_option("#cf-conference", slug)
             page.wait_for_function("document.getElementById('cf-logo').complete && document.getElementById('cf-logo').naturalWidth > 0")
 
+    def test_active_events_grouped_by_status(self):
+        """Each event lists its teams under shared status headers: Alive, newest eliminations first, then seeds."""
+        page = self.open("reports/conference.html?conference=ncaa-pac-12&season=2026", width=400)
+        heads = page.evaluate("""() => [...document.querySelectorAll('#cf-active-events .cf-event')].map(ev => [
+            ev.querySelector('h3').textContent, [...ev.querySelectorAll('.cf-event-group h4')].map(h => h.textContent)])""")
+        guillotine = dict(heads).get("The Guillotine")
+        self.assertIsNotNone(guillotine)
+        self.assertEqual(guillotine[0], "Alive")
+        weeks = [int(h.rsplit(" ", 1)[1]) for h in guillotine[1:]]
+        self.assertEqual(weeks, sorted(weeks, reverse=True))
+        self.assertEqual(len(set(guillotine)), len(guillotine), "one header per status")
+
     def test_my_team_default_hidden_dev_gate_and_season_navigation(self):
         page = self.open("reports/conference.html", width=390)
         self.assertEqual(page.input_value("#cf-conference"), "ncaa-acc")

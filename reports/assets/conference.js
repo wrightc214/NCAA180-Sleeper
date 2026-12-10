@@ -112,6 +112,21 @@
       `No matchup history is available for ${season?.year || 'this season'} in the published source data.`;
   }
 
+  // Event status groups: still-alive first, then the most recent eliminations, then seeds in order; anything else by name.
+  function eventStatusRank(detail) {
+    const d = String(detail || '');
+    if (/^alive$/i.test(d)) return [0, 0, d];
+    let m = d.match(/^eliminated\b.*?week\s+(\d+)/i);
+    if (m) return [1, -Number(m[1]), d];
+    m = d.match(/^seed\s+(\d+)/i);
+    if (m) return [2, Number(m[1]), d];
+    return [3, 0, d];
+  }
+  function eventStatusOrder(a, b) {
+    const x = eventStatusRank(a), y = eventStatusRank(b);
+    return x[0] - y[0] || x[1] - y[1] || x[2].localeCompare(y[2]);
+  }
+
   function renderActiveEvents(season) {
     const section = $('cf-events'), box = $('cf-active-events');
     const jump = document.querySelector('.cf-jump a[href="#cf-events"]');
@@ -123,13 +138,22 @@
     const groups = new Map();
     events.forEach(e => {
       const key = `${e.name}|${e.status}`;
-      if (!groups.has(key)) groups.set(key, {name:e.name, status:e.status, teams:[]});
+      if (!groups.has(key)) groups.set(key, {name:e.name, status:e.status, byDetail:new Map()});
       const team = teamsByRoster.get(String(e.roster));
-      if (team) groups.get(key).teams.push({team, detail:e.detail});
+      if (!team) return;
+      const detail = e.detail || '';
+      const g = groups.get(key);
+      if (!g.byDetail.has(detail)) g.byDetail.set(detail, []);
+      g.byDetail.get(detail).push(team);
     });
-    box.innerHTML = [...groups.values()].filter(g => g.teams.length).map(g =>
-      `<article class="cf-event"><h3>${esc(g.name)}</h3><div class="cf-note">${esc(g.status)}</div><ul>${g.teams.map(x => `<li>${teamMarkup(x.team)} <span>${esc(x.detail || '')}</span></li>`).join('')}</ul></article>`
-    ).join('');
+    box.innerHTML = [...groups.values()].filter(g => g.byDetail.size).map(g => {
+      const blocks = [...g.byDetail.entries()].sort((a, b) => eventStatusOrder(a[0], b[0])).map(([detail, teams]) => {
+        teams.sort((a, b) => String(a.team).localeCompare(String(b.team)));
+        const head = detail ? `<h4>${esc(detail)}</h4>` : '';
+        return `<div class="cf-event-group">${head}<ul>${teams.map(team => `<li>${teamMarkup(team)}</li>`).join('')}</ul></div>`;
+      }).join('');
+      return `<article class="cf-event"><h3>${esc(g.name)}</h3><div class="cf-note">${esc(g.status)}</div>${blocks}</article>`;
+    }).join('');
     if (!box.innerHTML) { section.hidden = true; if(jump) jump.hidden=true; }
     $('cf-events-note').textContent = 'Team participation and status come from the published event snapshots. Conference championship and postseason matchups are shown in Matchups.';
   }
