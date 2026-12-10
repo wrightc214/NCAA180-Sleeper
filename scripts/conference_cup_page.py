@@ -47,7 +47,7 @@ PRESTIGE = """
   <div class="cup-scroll" role="region" aria-label="Current prestige rankings table" tabindex="0">
     <table id="prestige-current">
       <thead><tr><th scope="col">Rank</th><th scope="col">Conference</th>
-      <th scope="col" class="r">Grade</th><th scope="col" class="r">Prev.</th>
+      <th scope="col" class="r">Prestige</th><th scope="col" class="r">Prev.</th>
       <th scope="col" class="r">Coeff.</th><th scope="col" class="r">Change</th></tr></thead><tbody></tbody>
     </table>
   </div>
@@ -57,7 +57,7 @@ PRESTIGE = """
     <h2 id="prestige-trends">Prestige by season</h2>
     <label>Conference <select id="prestige-choice"></select></label>
     <table id="prestige-history"><thead><tr><th scope="col">Year</th>
-      <th scope="col" class="r">Coefficient</th><th scope="col" class="r">Grade</th>
+      <th scope="col" class="r">Coefficient</th><th scope="col" class="r">Prestige</th>
       <th scope="col" class="r">Rank</th></tr></thead><tbody></tbody>
     </table>
   </section>
@@ -67,7 +67,9 @@ PRESTIGE = """
 
 def html(view):
     title, _ = PAGES[view]
-    head = page_head(title).replace("</head>", '<link rel="stylesheet" href="assets/conference-cup.css">\n</head>', 1)
+    import trophies as TR
+    trophy_css = f'<style>{TR.CSS}</style>\n' if view == "cup" else ""
+    head = page_head(title).replace("</head>", f'{trophy_css}<link rel="stylesheet" href="assets/conference-cup.css">\n</head>', 1)
     return f"""{head}
 <div class="wrap cup-wrap" data-cup-view="{view}">
 {menu_html("conference", ("conference",))}
@@ -80,7 +82,7 @@ def html(view):
   <div id="cup-rules"></div>
 </section>
 </div>
-<script defer src="assets/conference-cup.js"></script>
+{'<script defer src="assets/trophy.js"></script>' if view == "cup" else ""}<script defer src="assets/conference-cup.js"></script>
 {SECTIONS_JS}
 </body></html>
 """

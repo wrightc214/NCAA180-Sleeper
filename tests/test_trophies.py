@@ -196,7 +196,7 @@ def test_config_maps_every_event_type_to_existing_art():
     samples += [{"EventType": "Bowl", "Event": b["name"]} for t in lg["bowls"]["tiers"] for b in t["bowls"]]
     samples += [{"EventType": "PlayoffRound", "Event": b, "Round": r} for pair in lg["playoff"]["bowl_rotation"] for b in pair
                 for r in c["events"]["PlayoffRound"]["rounds"]]
-    samples += [{"EventType": k} for k in ("NationalTitle", "NIT", "Guillotine", "DwightFight")]
+    samples += [{"EventType": k} for k in ("NationalTitle", "ConferenceCup", "NIT", "Guillotine", "DwightFight")]
     assert {s["EventType"] for s in samples} == {k for k in c["events"] if not k.startswith("_")}
     missing = [(s, T.art_key(s)) for s in samples if not os.path.exists(T.art_key(s))]
     assert missing == []

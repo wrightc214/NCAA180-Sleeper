@@ -9,7 +9,7 @@
   const indexUrl = 'data/conferences/index.json';
   let INDEX, DATA, sortKey = 'recordSort', sortDirection = -1, myTeam = null, renderToken = 0;
   let activitySortKey = 'team', activitySortDirection = 1;
-  let allTimeSortKey = 'overallWins', allTimeSortDirection = -1, TROPHIES = [], trophyPoints = {};
+  let allTimeSortKey = 'overallWins', allTimeSortDirection = -1, TROPHIES = [], trophyPoints = {}, CUP_ANNUAL = {};
 
   function storedMyTeam() {
     try {
@@ -112,6 +112,21 @@
       `No matchup history is available for ${season?.year || 'this season'} in the published source data.`;
   }
 
+  // Event status groups: still-alive first, then the most recent eliminations, then seeds in order; anything else by name.
+  function eventStatusRank(detail) {
+    const d = String(detail || '');
+    if (/^alive$/i.test(d)) return [0, 0, d];
+    let m = d.match(/^eliminated\b.*?week\s+(\d+)/i);
+    if (m) return [1, -Number(m[1]), d];
+    m = d.match(/^seed\s+(\d+)/i);
+    if (m) return [2, Number(m[1]), d];
+    return [3, 0, d];
+  }
+  function eventStatusOrder(a, b) {
+    const x = eventStatusRank(a), y = eventStatusRank(b);
+    return x[0] - y[0] || x[1] - y[1] || x[2].localeCompare(y[2]);
+  }
+
   function renderActiveEvents(season) {
     const section = $('cf-events'), box = $('cf-active-events');
     const jump = document.querySelector('.cf-jump a[href="#cf-events"]');
@@ -123,13 +138,22 @@
     const groups = new Map();
     events.forEach(e => {
       const key = `${e.name}|${e.status}`;
-      if (!groups.has(key)) groups.set(key, {name:e.name, status:e.status, teams:[]});
+      if (!groups.has(key)) groups.set(key, {name:e.name, status:e.status, byDetail:new Map()});
       const team = teamsByRoster.get(String(e.roster));
-      if (team) groups.get(key).teams.push({team, detail:e.detail});
+      if (!team) return;
+      const detail = e.detail || '';
+      const g = groups.get(key);
+      if (!g.byDetail.has(detail)) g.byDetail.set(detail, []);
+      g.byDetail.get(detail).push(team);
     });
-    box.innerHTML = [...groups.values()].filter(g => g.teams.length).map(g =>
-      `<article class="cf-event"><h3>${esc(g.name)}</h3><div class="cf-note">${esc(g.status)}</div><ul>${g.teams.map(x => `<li>${teamMarkup(x.team)} <span>${esc(x.detail || '')}</span></li>`).join('')}</ul></article>`
-    ).join('');
+    box.innerHTML = [...groups.values()].filter(g => g.byDetail.size).map(g => {
+      const blocks = [...g.byDetail.entries()].sort((a, b) => eventStatusOrder(a[0], b[0])).map(([detail, teams]) => {
+        teams.sort((a, b) => String(a.team).localeCompare(String(b.team)));
+        const head = detail ? `<h4>${esc(detail)}</h4>` : '';
+        return `<div class="cf-event-group">${head}<ul>${teams.map(team => `<li>${teamMarkup(team)}</li>`).join('')}</ul></div>`;
+      }).join('');
+      return `<article class="cf-event"><h3>${esc(g.name)}</h3><div class="cf-note">${esc(g.status)}</div>${blocks}</article>`;
+    }).join('');
     if (!box.innerHTML) { section.hidden = true; if(jump) jump.hidden=true; }
     $('cf-events-note').textContent = 'Team participation and status come from the published event snapshots. Conference championship and postseason matchups are shown in Matchups.';
   }
@@ -280,12 +304,32 @@
     return `<div class="cf-trophy-row">${card}<div class="cf-trophy-meta"><strong>${esc(t.Team)}</strong><br>${esc(t.Season)} · ${esc(label)}${manager}</div></div>`;
   }
 
+  // Completed Conference Cup seasons won by this conference: rank 1, as on the Cup page (provisional seasons are left out; ties share the Cup).
+  function conferenceCupWins(name) {
+    const want = String(name || '').trim().toLowerCase(), wins = [];
+    for (const [year, season] of Object.entries(CUP_ANNUAL || {})) {
+      if (!season || season.provisional || !(season.rows || []).length) continue;
+      if (season.rows.some(r => r.rank === 1 && String(r.conference).trim().toLowerCase() === want)) wins.push(+year);
+    }
+    return wins.sort((a, b) => b - a);
+  }
+  function cupRow(year) {
+    const name = DATA.conference.name;
+    let card = '';
+    try { card = NCAATrophy.html({EventType:'ConferenceCup', Event:'Conference Cup', Season:year, Team:name}, null, null, null, {width:160, prefix:'../'}); } catch (_) {}
+    return `<div class="cf-trophy-row">${card}<div class="cf-trophy-meta"><strong>${esc(name)}</strong><br>${esc(year)} · Conference Cup</div></div>`;
+  }
+
   function conferenceTrophies() {
     const conf = String(DATA.conference.name || '').trim().toLowerCase();
     const rows = uniqueTrophies(TROPHIES.filter(t => String(t.Conference || '').trim().toLowerCase() === conf && ['Final','Complete','Completed',''].includes(t.Status)));
     const rank = arr => arr.slice().sort((a,b)=>trophyImpact(b)-trophyImpact(a)||Number(b.Season)-Number(a.Season)||String(a.Event).localeCompare(String(b.Event)));
     const national = rank(rows.filter(t=>t.EventType==='NationalTitle'));
-    $('cf-national-trophies').innerHTML = national.length ? `<h3>National championships · ${national.length}</h3><div class="cf-trophy-grid">${national.map(trophyRow).join('')}</div>` : '<p class="cf-note">No national championship trophies are recorded for this conference.</p>';
+    const nationalHtml = national.length ? `<h3>National championships · ${national.length}</h3><div class="cf-trophy-grid">${national.map(trophyRow).join('')}</div>` : '<p class="cf-note">No national championship trophies are recorded for this conference.</p>';
+    // Conference Cup wins sit right below national championships, ahead of every other collection.
+    const cups = conferenceCupWins(DATA.conference.name);
+    const cupHtml = cups.length ? `<h3>Conference Cup wins · ${cups.length}</h3><div class="cf-trophy-grid">${cups.map(cupRow).join('')}</div>` : '';
+    $('cf-national-trophies').innerHTML = nationalHtml + cupHtml;
     const sets = [
       ['NIT championships', rows.filter(t=>t.EventType==='NIT')],
       ['Playoff bowl victories', rows.filter(t=>t.EventType==='PlayoffRound')],
@@ -564,7 +608,8 @@
     const conf = conferenceForDefault();
     const year = INDEX.seasons.includes(+params.get('season')) ? +params.get('season') : INDEX.currentSeason;
     render(conf.slug, year);
-    if (window.NCAATrophy) NCAATrophy.load('../').then(()=>NCAATrophy.ledger('../')).then(rows=>{
+    const cupLoad = fetch('data/conference-cup.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : {}).then(d => { CUP_ANNUAL = d.annual || {}; }).catch(() => { CUP_ANNUAL = {}; });
+    if (window.NCAATrophy) Promise.all([NCAATrophy.load('../').then(()=>NCAATrophy.ledger('../')), cupLoad]).then(([rows])=>{
       TROPHIES=rows; renderHistoricalSections();
     }).catch(()=>{ TROPHIES=[]; renderHistoricalSections(); });
   }).catch(error => {

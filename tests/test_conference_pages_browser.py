@@ -85,6 +85,36 @@ class ConferencePageBrowser(unittest.TestCase):
             page.select_option("#cf-conference", slug)
             page.wait_for_function("document.getElementById('cf-logo').complete && document.getElementById('cf-logo').naturalWidth > 0")
 
+    def test_active_events_grouped_by_status(self):
+        """Each event lists its teams under shared status headers: Alive, newest eliminations first, then seeds."""
+        page = self.open("reports/conference.html?conference=ncaa-pac-12&season=2026", width=400)
+        heads = page.evaluate("""() => [...document.querySelectorAll('#cf-active-events .cf-event')].map(ev => [
+            ev.querySelector('h3').textContent, [...ev.querySelectorAll('.cf-event-group h4')].map(h => h.textContent)])""")
+        guillotine = dict(heads).get("The Guillotine")
+        self.assertIsNotNone(guillotine)
+        self.assertEqual(guillotine[0], "Alive")
+        weeks = [int(h.rsplit(" ", 1)[1]) for h in guillotine[1:]]
+        self.assertEqual(weeks, sorted(weeks, reverse=True))
+        self.assertEqual(len(set(guillotine)), len(guillotine), "one header per status")
+
+    def test_trophy_case_lists_conference_cup_after_national_titles(self):
+        """Completed Cup wins sit right below national championships and above every other collection."""
+        import json
+        annual = json.load(open(ROOT / "reports/data/conference-cup.json"))["annual"]
+        wins = sorted((int(y) for y, s in annual.items() if not s["provisional"]
+                       and max(s["rows"], key=lambda r: r["total"])["conference"] == "Pac-12"), reverse=True)
+        self.assertTrue(wins, "fixture assumption: Pac-12 has a completed Cup win")
+        page = self.open("reports/conference.html?conference=ncaa-pac-12&season=2026", width=1100)
+        page.wait_for_selector("#cf-national-trophies h3")
+        heads = page.locator("#cf-national-trophies h3").all_inner_texts()
+        self.assertEqual(heads[-1], f"Conference Cup wins · {len(wins)}")
+        cup_years = page.locator("#cf-national-trophies .cf-trophy-grid").last.locator(".cf-trophy-meta").all_inner_texts()
+        self.assertEqual([int(x.split("\n")[1].split(" ")[0]) for x in cup_years], wins)
+        self.assertEqual(page.locator("#cf-national-trophies figure[data-art*='Conference Cup']").count(), len(wins))
+        order = page.evaluate("""() => { const a = document.getElementById('cf-national-trophies'), b = document.getElementById('cf-trophy-collections');
+            return !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); }""")
+        self.assertTrue(order)
+
     def test_my_team_default_hidden_dev_gate_and_season_navigation(self):
         page = self.open("reports/conference.html", width=390)
         self.assertEqual(page.input_value("#cf-conference"), "ncaa-acc")

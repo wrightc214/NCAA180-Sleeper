@@ -38,6 +38,21 @@ class ConferenceCupBrowser(unittest.TestCase):
             self.assertEqual(page.evaluate("document.documentElement.scrollWidth"), width)
         self.photograph(page, "conference-cup-mobile")
 
+    def test_cup_winners_show_engraved_trophy(self):
+        """Every completed Cup winner gets the Conference Cup trophy, engraved with the conference and year."""
+        annual = json.load(open(helpers.ROOT / "reports/data/conference-cup.json"))["annual"]
+        expected = [(y, r["conference"]) for y in sorted(annual, reverse=True) if not annual[y]["provisional"]
+                    for r in annual[y]["rows"] if r["rank"] == 1]
+        page = self.open("reports/conference-cup.html", width=1100)
+        page.wait_for_function(f"document.querySelectorAll('#cup-history .cup-trophy figure').length === {len(expected)}")
+        figures = page.locator("#cup-history .cup-trophy figure")
+        for i, (year, conference) in enumerate(expected):
+            fig = figures.nth(i)
+            self.assertIn("Conference Cup", fig.get_attribute("data-art"))
+            self.assertEqual(fig.locator(".tp-1").inner_text(), conference)
+            self.assertIn(year, fig.locator(".tp-2").inner_text())
+            self.assertGreater(fig.bounding_box()["width"], 40)
+
     def test_standard_image_button_on_each_block(self):
         for view, count in (("cup", 4), ("prestige", 3)):
             with self.subTest(view=view):
