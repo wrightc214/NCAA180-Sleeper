@@ -59,6 +59,8 @@ CSS = """
 .cf-table td.n,.cf-table th.n{text-align:right}.cf-team{display:flex;align-items:center;gap:8px;padding:3px 7px;border-radius:999px;background:var(--team-bg);color:var(--team-ink);font-weight:700}
 .cf-team img{width:28px;height:28px;object-fit:contain}.cf-team a{color:inherit;text-decoration:none}.cf-team a:hover{text-decoration:underline}
 .cf-team.is-mine{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+/* Scroll cue: edge shadows appear only while more columns sit off-screen. */
+.cf-table{background:linear-gradient(to right,var(--panel) 30%,transparent) left/40px 100% no-repeat local,linear-gradient(to left,var(--panel) 30%,transparent) right/40px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,color-mix(in srgb,var(--ink) 22%,transparent),transparent) left/14px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,color-mix(in srgb,var(--ink) 22%,transparent),transparent) right/14px 100% no-repeat scroll}
 .cf-team-wrap{display:flex;flex-direction:column;align-items:stretch;gap:3px;max-width:100%;min-width:0}
 .cf-game-side .cf-team-wrap{display:inline-flex;align-items:flex-start}
 .cf-mine-tag{font:800 10px var(--num);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);padding-left:4px}
