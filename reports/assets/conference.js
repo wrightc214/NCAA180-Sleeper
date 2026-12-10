@@ -166,6 +166,7 @@
   }
 
   function resultFor(game, side) {
+    if (game.tie) return 'tie';
     const winner = String(game.winner || '').trim().toLowerCase();
     if (winner && winner === String(side.team || '').trim().toLowerCase()) return 'win';
     if (winner && winner === String((side === game.a ? game.b : game.a)?.team || '').trim().toLowerCase()) return 'loss';
@@ -409,6 +410,96 @@
       : `${total} Manager scores count only points earned in the ${name}, former managers included; national rank is the manager's full NCAA 180 career on the Managers page. The team shown is the last one managed here. Through the ${L.throughSeason} season so far.`;
   }
 
+  function renderHeadToHead() {
+    const kind = $('cf-h2h-kind'), table = $('cf-h2h-table');
+    const from = +$('cf-h2h-start').value || -Infinity, through = +$('cf-h2h-end').value || Infinity;
+    const start = Math.min(from, through), end = Math.max(from, through);
+    const inRange = year => year >= start && year <= end;
+    const seasons = DATA.seasons.filter(s => inRange(s.year));
+    const missingSeasons = DATA.conference.knownSeasons.filter(year => inRange(year) && !seasons.some(s => s.year === year));
+    const teams = new Map(), pairs = new Map();
+    const regular = kind.value !== 'postseason', postseason = kind.value !== 'regular';
+    const pairKey = (a, b) => JSON.stringify([a, b].sort());
+
+    for (const season of seasons) {
+      const members = new Map(season.teams.map(team => [String(team.roster), team]));
+      members.forEach((team, id) => teams.set(id, team));
+      const regularGames = (season.matchups || []).filter(game => game.kind === 'regular');
+      const regularMembers = new Set(regularGames.flatMap(game => [String(game.a?.roster), String(game.b?.roster)]));
+      const entries = [...(regular ? regularGames : []), ...(postseason ? season.headToHeadPostseason || [] : [])];
+      const rosterIds = [...members.keys()];
+      for (const [i, a] of rosterIds.entries()) {
+        for (const b of rosterIds.slice(i + 1)) {
+          const key = pairKey(a, b);
+          const pair = pairs.get(key) || {games: [], missing: false, pending: false};
+          pair.missing ||= (regular && (!regularMembers.has(a) || !regularMembers.has(b))) ||
+            (postseason && !Array.isArray(season.headToHeadPostseason));
+          pairs.set(key, pair);
+        }
+      }
+      for (const game of entries) {
+        const a = String(game.a?.roster), b = String(game.b?.roster);
+        if (game.kind === 'regular' && (game.a?.conferenceKey !== members.get(a)?.conferenceKey ||
+            game.b?.conferenceKey !== members.get(b)?.conferenceKey)) continue;
+        const pair = pairs.get(pairKey(a, b));
+        if (!pair || !members.has(a) || !members.has(b)) continue;
+        if (game.status === 'Final' && resultFor(game, game.a)) pair.games.push({year: season.year, game});
+        else if (game.status === 'Pending') pair.pending = true;
+        else pair.missing = true;
+      }
+    }
+    const rows = [...teams.values()].sort((a, b) => a.team.localeCompare(b.team));
+    const isMine = team => myTeam?.short.toLowerCase() === DATA.conference.name.toLowerCase() && myTeam.roster === String(team.roster);
+    const teamHeader = team => `<span class="cf-h2h-team">${team.logo ? `<img src="${esc(team.logo)}" alt="" loading="lazy">` : ''}
+      <span>${esc(team.team)}${isMine(team) ? '<span class="cf-mine-tag">My Team</span>' : ''}</span></span>`;
+    const range = seasons.length ? ` · ${seasons[0].year}${seasons.length > 1 ? `–${seasons.at(-1).year}` : ''}` : '';
+    const missingNote = missingSeasons.length ? ` Standings unavailable for ${missingSeasons.join(', ')}.` : '';
+    $('cf-h2h-summary').textContent = `${DATA.conference.name} · ${kind.selectedOptions[0].textContent}${range}.` +
+      (rows.length ? missingNote : ` No team history is available in this range.${missingNote}`);
+    table.parentElement.hidden = !rows.length;
+    table.tHead.innerHTML = rows.length ? `<tr><th scope="col">Row team</th>${rows.map(team =>
+      `<th scope="col" class="${isMine(team) ? 'cf-h2h-mine' : ''}">${teamHeader(team)}</th>`).join('')}</tr>` : '';
+    table.tBodies[0].innerHTML = rows.map((row, i) => `<tr>
+      <th scope="row" class="${isMine(row) ? 'cf-h2h-mine' : ''}">${teamHeader(row)}</th>
+      ${rows.map((col, j) => {
+        const cls = isMine(row) || isMine(col) ? ' class="cf-h2h-mine"' : '';
+        if (i === j) return `<td${cls}><span aria-label="Same team">—</span></td>`;
+        const pair = pairs.get(pairKey(String(row.roster), String(col.roster)));
+        if (!pair) return `<td${cls}>${missingSeasons.length ? 'Unavailable' : 'No overlap'}</td>`;
+        const incomplete = pair.missing || missingSeasons.length > 0;
+        const counts = {win: 0, loss: 0, tie: 0};
+        for (const {game} of pair.games) {
+          const side = String(game.a.roster) === String(row.roster) ? game.a : game.b;
+          counts[resultFor(game, side)]++;
+        }
+        if (!pair.games.length) return `<td${cls}>${incomplete ? 'Unavailable' : pair.pending ? 'Pending' : 'No games'}</td>`;
+        const wins = (counts.win + counts.tie / 2) / pair.games.length;
+        const result = wins > .5 ? 'winning' : wins < .5 ? 'losing' : 'even';
+        const shade = Math.round(12 + Math.abs(wins - .5) * 30);
+        const record = `${counts.win}–${counts.loss}–${counts.tie}`;
+        const label = `${row.team} vs. ${col.team}, ${counts.win} wins, ${counts.loss} losses, ${counts.tie} ties, ${pct(wins)}` +
+          (incomplete ? ', incomplete coverage' : '');
+        return `<td${cls} data-result="${result}" style="--h2h-strength:${shade}%">
+          <button type="button" data-row="${i}" data-col-index="${j}" aria-haspopup="dialog" aria-label="${esc(label)}" title="${esc(label)}">${record}${incomplete ? '*' : ''}</button></td>`;
+      }).join('')}</tr>`).join('');
+
+    table.onclick = event => {
+      const cell = event.target.closest('button[data-row]');
+      if (!cell) return;
+      const row = rows[+cell.dataset.row], col = rows[+cell.dataset.colIndex];
+      const pair = pairs.get(pairKey(String(row.roster), String(col.roster)));
+      $('cf-h2h-detail-title').textContent = `${row.team} vs. ${col.team}`;
+      const games = pair.games.slice().sort((a, b) => b.year - a.year || b.game.week - a.game.week);
+      const incomplete = pair.missing || missingSeasons.length > 0;
+      $('cf-h2h-meetings').innerHTML = `<p>${esc(cell.getAttribute('aria-label'))}.</p><ol>` + games.map(({year, game}) => {
+        const [a, b] = String(game.a.roster) === String(row.roster) ? [game.a, game.b] : [game.b, game.a];
+        const result = {win: 'Win', loss: 'Loss', tie: 'Tie'}[resultFor(game, a)];
+        return `<li><strong>${year} · ${esc(game.label)} · ${result}</strong><br>${esc(a.team)} ${fmt(a.score)} · ${esc(b.team)} ${fmt(b.score)}</li>`;
+      }).join('') + '</ol>' + (incomplete ? '<p>Some results in this range are unavailable.</p>' : '');
+      $('cf-h2h-detail').showModal();
+    };
+  }
+
   function renderHistoricalSections() {
     if (!DATA) return;
     renderAllTime(); renderLegend(); conferenceTrophies(); conferenceChampionshipHistory();
@@ -553,6 +644,7 @@
       renderActivity(season);
       renderActiveEvents(season);
       renderHistoricalSections();
+      renderHeadToHead();
       $('cf-page').hidden = false;
       $('cf-error').hidden = true;
       updateUrl(conf, requestedYear);
@@ -632,6 +724,9 @@
   }));
   ['cf-all-start','cf-all-end'].forEach(id=>$(id).addEventListener('change',renderAllTime));
   document.querySelectorAll('.cf-legend-views button').forEach(b => b.addEventListener('click', () => { legendView = b.dataset.view; renderLegend(); }));
+  for (const id of ['cf-h2h-kind', 'cf-h2h-start', 'cf-h2h-end']) {
+    $(id).addEventListener('change', () => { if (DATA) renderHeadToHead(); });
+  }
   $('cf-ccg-season').addEventListener('change',conferenceChampionshipHistory);
   $('cf-conference').addEventListener('change', () => render($('cf-conference').value, +$('cf-season').value));
   $('cf-season').addEventListener('change', () => render($('cf-conference').value, +$('cf-season').value));
@@ -642,6 +737,9 @@
   }).then(index => {
     INDEX = index;
     initAllTimeFilters();
+    for (const id of ['cf-h2h-start', 'cf-h2h-end']) {
+      $(id).innerHTML = '<option value="">All</option>' + INDEX.seasons.map(year => `<option value="${year}">${year}</option>`).join('');
+    }
     try { trophyPoints = JSON.parse($('cf-trophy-points').textContent || '{}'); } catch (_) { trophyPoints = {}; }
     myTeam = storedMyTeam();
     const conf = conferenceForDefault();

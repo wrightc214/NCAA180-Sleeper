@@ -89,6 +89,34 @@ class ConferencePayloadTests(unittest.TestCase):
         self.assertEqual(cross_conference["a"]["team"], "Clemson")
         self.assertEqual(cross_conference["b"]["team"], "Kansas State")
 
+    def test_head_to_head_postseason_keeps_only_same_conference_pairs(self):
+        def side(team, roster, score, won=False, league="NCAA ACC"):
+            return {"Team": team, "RosterID": roster, "LeagueName": league,
+                    "Points": score, "Win": won}
+
+        group = {"event": "NIT", "name": "Opening Groups", "bowl": "", "group": "A",
+                 "week": 13, "final": True, "teams": [
+                     side("First", "1", 110), side("Second", "2", 100),
+                     side("Qualifier", "1", 130, True, "NCAA SEC"),
+                 ]}
+        missing_score = dict(group, group="B", teams=[
+            side("First", "1", None), side("Third", "3", 100),
+            side("Qualifier", "1", 130, True, "NCAA SEC")])
+        cup = {"event": "CCG", "name": "Conference Championship", "bowl": "", "group": "",
+               "week": 12, "final": True, "id": "championship",
+               "teams": [side("First", "1", 160), side("Second", "2", 150, True)]}
+        with patch("postseason_page.history_games", return_value=[group, group, missing_score]), \
+                patch("postseason_page.season_games", return_value=[cup]):
+            lookup = C._head_to_head_postseason({2025}, [{"Year": "2026"}], 2026)
+        acc = norm_league("NCAA ACC")
+        self.assertEqual(set(lookup[2025]), {acc})
+        pair, missing = lookup[2025][acc]
+        self.assertEqual((pair["status"], pair["winner"], pair["a"]["score"], pair["b"]["score"]),
+                         ("Final", None, 110, 100))
+        self.assertEqual(missing["status"], "Unavailable")
+        final, = lookup[2026][acc]
+        self.assertEqual((final["status"], final["winner"]), ("Final", "Second"))
+
     def test_active_event_feed_is_team_attributed_and_conference_filtered(self):
         lookup = C._active_event_lookup()
         acc = lookup.get((2026, norm_league("NCAA ACC")), [])
