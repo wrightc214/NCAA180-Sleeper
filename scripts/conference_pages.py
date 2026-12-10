@@ -12,6 +12,7 @@ import json
 import os
 import re
 import sys
+from itertools import combinations
 from pathlib import Path
 from urllib.parse import quote
 
@@ -20,7 +21,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import league_config as lcfg  # noqa: E402
 import team_names as tn  # noqa: E402
-from site_common import menu_html, page_head, team_colors  # noqa: E402
+from site_common import logo_info, menu_html, page_head, team_colors  # noqa: E402
 from team_pages import identity as team_identity, norm_league, rid, slug  # noqa: E402
 
 STANDING_FILES = (
@@ -101,7 +102,34 @@ CSS = """
 .cf-trophy-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px;border-bottom:1px solid var(--line)}
 .cf-trophy-row figure{margin:0}.cf-trophy-meta{font-size:13px}.cf-trophy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .cf-ccg-feature{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);margin:10px 0}
-.cf-ccg-feature figure{margin:0}.cf-matrix-note{font-size:12px;color:var(--mute)}
+.cf-ccg-feature figure{margin:0}
+.cf-h2h-scroll{max-height:65vh;overflow:auto;background:var(--panel)}
+.cf-h2h-scroll table{border-collapse:separate;border-spacing:0}
+.cf-table.cf-h2h-scroll th,.cf-table.cf-h2h-scroll td{text-align:center;padding:4px;border-right:1px solid var(--line)}
+.cf-h2h-scroll thead th{z-index:2;vertical-align:top}
+.cf-h2h-scroll tbody th,.cf-h2h-scroll thead th:first-child{left:0;z-index:1}
+.cf-table.cf-h2h-scroll th:first-child{text-align:left}
+.cf-h2h-scroll tbody th{top:auto}
+.cf-h2h-scroll thead th:first-child{z-index:3;vertical-align:middle}
+.cf-h2h-scroll .cf-h2h-team{display:flex;align-items:center;gap:4px;white-space:normal;min-width:112px;max-width:135px;font-size:12px}
+.cf-h2h-scroll thead .cf-h2h-team{flex-direction:column;min-width:60px;max-width:72px;margin:auto}
+.cf-h2h-team img{inline-size:28px;block-size:28px;object-fit:contain;flex:none}
+.cf-h2h-team .cf-h2h-logo-tile{box-sizing:border-box;padding:2px;border-radius:4px;background:var(--logo-tile,#fff)}
+.cf-h2h-team .cf-mine-tag{padding:0;display:block}
+.cf-h2h-scroll th.cf-h2h-mine{box-shadow:inset 0 -3px var(--accent)}
+.cf-h2h-scroll td.cf-h2h-mine{box-shadow:inset 0 0 0 1px var(--accent)}
+.cf-h2h-scroll td[data-result="winning"]{background:color-mix(in srgb,var(--good,#1a7f37) var(--h2h-strength),var(--panel))}
+.cf-h2h-scroll td[data-result="losing"]{background:color-mix(in srgb,var(--bad,#b42318) var(--h2h-strength),var(--panel))}
+.cf-h2h-scroll td{font-size:12px}
+.cf-h2h-scroll td button,#cf-h2h-detail button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:5px;cursor:pointer}
+.cf-h2h-scroll td button{width:100%;min-height:32px;padding:2px;font-weight:700}
+.cf-h2h-scroll td button:focus-visible,.cf-h2h-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#cf-h2h-detail{max-width:min(640px,calc(100vw - 32px));max-height:85vh;box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px}
+#cf-h2h-detail form{display:flex;justify-content:flex-end}#cf-h2h-detail button{padding:6px 10px}
+#cf-h2h-detail::backdrop{background:rgba(0,0,0,.5)}
+#cf-h2h-meetings ol{padding-left:22px}#cf-h2h-meetings li+li{margin-top:7px}
+.snapwrap .cf-h2h-scroll{max-height:none;overflow:visible}
+.snapwrap .cf-h2h-scroll th{position:static}
 @media(max-width:640px){.cf-head img{width:52px;height:52px}.cf-table th,.cf-table td{padding:7px 8px}}
 """
 
@@ -356,6 +384,8 @@ def _matchup_history():
                     "b": {"league": display.get(norm_league(league), league), "conferenceKey": norm_league(league),
                           "roster": b, "team": team_b, "score": pb},
                     "winner": team_a if outcome == "win" else team_b if outcome == "loss" else None}
+            if outcome == "tie":
+                game["tie"] = True
             out.setdefault((year, norm_league(league)), []).append(game)
 
     post = _read("data/Postseason_Historic.csv")
@@ -393,6 +423,67 @@ def _matchup_history():
             unique.setdefault(key, g)
         games[:] = sorted(unique.values(), key=lambda g: (g["week"], g["kind"], g["label"], (g.get("a") or {}).get("team", "")))
     return out
+
+
+def _head_to_head_postseason(history, current, current_year):
+    """Published postseason meetings by season and conference, independent of live projections."""
+    from postseason_page import history_games, season_games
+    from team_pages import post_label
+
+    years = set(history) - ({current_year} if current else set())
+    games_by_year = {year: history_games(year) for year in sorted(years)}
+    if current:
+        games_by_year[current_year] = season_games(current_year, current)
+    meetings = {}
+    for year, games in games_by_year.items():
+        by_conference = meetings.setdefault(year, {})
+        seen = set()
+        for game in games:
+            event = game["event"]
+            if event not in {"CCG", "Playoff", "Bowl", "NIT"}:
+                continue
+            label = post_label(event, game["name"], game["bowl"], "", game["group"])
+            teams = {}
+            for row in game["teams"]:
+                conference, roster = norm_league(row["LeagueName"]), rid(row["RosterID"])
+                if conference and roster:
+                    teams[(conference, roster)] = {
+                        "roster": roster, "team": row["Team"], "score": _number(row["Points"]),
+                        "won": row["Win"],
+                    }
+            group = len(game["teams"]) > 2
+            for ((conference, a_id), a), ((other, b_id), b) in combinations(sorted(teams.items()), 2):
+                if conference != other:
+                    continue
+                key = (game.get("id") or (event, game["week"], label), conference, a_id, b_id)
+                if key in seen:
+                    continue
+                seen.add(key)
+                # Group meetings compare points, independent of advancement. The front end
+                # uses the recorded winner for a two-team game with a published decision.
+                winner = None
+                status = "Unavailable"
+                tie = False
+                if game["final"]:
+                    if not group and a["won"] != b["won"]:
+                        winner = a["team"] if a["won"] else b["team"]
+                        status = "Final"
+                    elif not group and all(side.get("Outcome") == "Tie" for side in game["teams"]):
+                        status, tie = "Final", True
+                    elif a["score"] is not None and b["score"] is not None:
+                        status = "Final"
+                elif year == current_year:
+                    status = "Pending"
+                meeting = {
+                    "week": game["week"], "kind": "postseason", "label": label,
+                    "event": event, "status": status, "winner": winner,
+                    "a": {key: a[key] for key in ("roster", "team", "score")},
+                    "b": {key: b[key] for key in ("roster", "team", "score")},
+                }
+                if tie:
+                    meeting["tie"] = True
+                by_conference.setdefault(conference, []).append(meeting)
+    return meetings
 
 
 def _regular_matchup_stats(matchups):
@@ -757,7 +848,7 @@ def legend_lookup(seasons_path="data/ManagerSeasons_AllTime.csv", managers_path=
 def build_payload(standings, current_year=None, ranks=None, max_points=None, trophy_counts=None,
                   display=None, colors=None, postseason=None, complete_postseason_years=None,
                   conference_meta=None, current_members=None, all_seasons=None, matchups=None, activity=None,
-                  active_events=None, legend=None):
+                  active_events=None, legend=None, h2h_postseason=None):
     """Build the client contract; extracted for fixture-based regression tests."""
     ranks, max_points, trophy_counts = ranks or {}, max_points or {}, trophy_counts or {}
     display, colors = display or {}, colors or {}
@@ -767,6 +858,7 @@ def build_payload(standings, current_year=None, ranks=None, max_points=None, tro
     matchups = matchups or {}
     active_events = active_events or {}
     legend = legend or {}
+    h2h_postseason = h2h_postseason or {}
     activity = activity or ({}, set(), {})
     activity_teams, activity_tx_years, activity_conferences = activity
     regular_stats = _regular_matchup_stats(matchups)
@@ -871,7 +963,8 @@ def build_payload(standings, current_year=None, ranks=None, max_points=None, tro
                                                          if activity_summary["lineupChanges"] is not None and teams else None)
             seasons.append({"year": year, "members": len({t["roster"] for t in teams}), "teams": teams,
                             "matchups": matchups.get((year, norm), []), "activity": activity_summary,
-                            "activeEvents": active_events.get((year, norm), [])})
+                            "activeEvents": active_events.get((year, norm), []),
+                            "headToHeadPostseason": h2h_postseason[year].get(norm, []) if year in h2h_postseason else None})
         known_seasons = group.get("knownSeasons", sorted(group["seasons"]))
         active = current_year in known_seasons
         current = next((s for s in seasons if s["year"] == current_year), None)
@@ -908,7 +1001,7 @@ def write_page(path=PAGE):
   <label for="cf-season">Season <select id="cf-season" aria-label="Season"></select></label>
 </div>
 <header class="cf-head" id="cf-head"><img id="cf-logo" alt="" hidden><div><div class="eyebrow" id="cf-eyebrow">Conference</div><h1 id="cf-name">Loading…</h1><div class="summary" id="cf-summary"></div></div></header>
-<nav class="cf-jump" aria-label="Conference page sections"><a href="#cf-standings">Standings</a><a href="#cf-matchups">Matchups</a><a href="#cf-events">Active events</a><a href="#cf-activity">Team activity</a><a href="#cf-all-time">All-time standings</a><a href="#cf-legend">Legend Score</a><a href="#cf-trophies">Trophy case</a><a href="#cf-ccg-history">Championship history</a></nav>
+<nav class="cf-jump" aria-label="Conference page sections"><a href="#cf-standings">Standings</a><a href="#cf-matchups">Matchups</a><a href="#cf-events">Active events</a><a href="#cf-activity">Team activity</a><a href="#cf-all-time">All-time standings</a><a href="#cf-legend">Legend Score</a><a href="#cf-h2h">Head to head</a><a href="#cf-trophies">Trophy case</a><a href="#cf-ccg-history">Championship history</a></nav>
 <main id="cf-page" hidden>
   <section id="cf-standings"><h2>Regular-season standings</h2>
     <p class="cf-note" id="cf-standings-note"></p>
@@ -948,6 +1041,23 @@ def write_page(path=PAGE):
     <div class="cf-legend-views" role="group" aria-label="Legend Score view"><button type="button" data-view="team" aria-pressed="true">By Team</button><button type="button" data-view="manager" aria-pressed="false">By Manager</button></div>
     <div class="cf-table"><table id="cf-legend-table"><thead><tr><th class="n"><abbr title="Conference rank">Conf. rank</abbr></th><th id="cf-legend-subject">Team</th><th class="n">Seasons</th><th class="n">Legend Score</th><th class="n">National rank</th></tr></thead><tbody></tbody></table></div>
   </section>
+  <section id="cf-h2h"><h2>Head to head</h2>
+    <div class="cf-all-controls" data-nosnap-part>
+      <label>Games <select id="cf-h2h-kind"><option value="combined">Combined</option><option value="regular">Regular season</option><option value="postseason">Postseason</option></select></label>
+      <label>From <select id="cf-h2h-start"></select></label>
+      <label>Through <select id="cf-h2h-end"></select></label>
+    </div>
+    <p class="cf-note" id="cf-h2h-summary" aria-live="polite"></p>
+    <div class="cf-table cf-h2h-scroll" tabindex="0" role="region" aria-label="Head-to-head matrix, scroll to see more teams">
+      <table id="cf-h2h-table" aria-describedby="cf-h2h-note"><thead></thead><tbody></tbody></table>
+    </div>
+    <p class="cf-note" id="cf-h2h-note">Read across for the row team’s wins and losses, with ties shown when recorded. Stronger green means a higher win percentage and stronger red means a lower one, with ties worth half a win. No games means no completed meetings in the available records. An asterisk marks incomplete coverage. Postseason group meetings compare the two teams’ scores.</p>
+    <dialog id="cf-h2h-detail" aria-labelledby="cf-h2h-detail-title" data-nosnap-part>
+      <form method="dialog"><button autofocus>Close</button></form>
+      <h3 id="cf-h2h-detail-title"></h3>
+      <div id="cf-h2h-meetings"></div>
+    </dialog>
+  </section>
   <section id="cf-trophies"><h2>Conference trophy case</h2><p class="cf-note" id="cf-trophy-note"></p><div id="cf-national-trophies"></div><div id="cf-trophy-collections"></div></section>
   <section id="cf-ccg-history"><h2>Conference Championship History</h2><div class="cf-all-controls"><label>Featured trophy season <select id="cf-ccg-season"></select></label></div>
     <div class="cf-ccg-feature" id="cf-ccg-feature" hidden></div><p class="cf-note" id="cf-ccg-note"></p>
@@ -983,9 +1093,20 @@ def build(data_dir=DATA_DIR, page=PAGE):
     colors = _league_art()
     # Use the newest available standings year; in normal builds this is the current season.
     current_year = int(standings["Year"].max())
+    current_postseason = _read("data/Postseason_Season.csv")
+    current_rows = [row for row in current_postseason.to_dict("records")
+                    if row["Year"] == str(current_year) and row["GameID"]]
+    h2h_postseason = _head_to_head_postseason(complete_postseason_years, current_rows, current_year)
     index, pages = build_payload(standings, current_year, ranks, max_points, _trophy_summary(), display, colors,
                                  postseason, complete_postseason_years, conference_meta, current_members, all_seasons,
-                                 matchups, activity, active_events, legend_lookup())
+                                 matchups, activity, active_events, legend_lookup(), h2h_postseason)
+    team_names = {team["team"] for page_data in pages.values()
+                  for season in page_data["seasons"] for team in season["teams"]}
+    index["teamLogos"] = {}
+    for team in sorted(team_names):
+        info = logo_info(team)
+        if info:
+            index["teamLogos"][team] = {"light": info["src"], "dark": info["dark"]}
     os.makedirs(data_dir, exist_ok=True)
     keep = {"index.json"}
     _write_json(os.path.join(data_dir, "index.json"), index)

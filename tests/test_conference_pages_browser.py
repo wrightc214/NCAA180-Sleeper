@@ -115,6 +115,105 @@ class ConferencePageBrowser(unittest.TestCase):
             return !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); }""")
         self.assertTrue(order)
 
+    def test_matrix_logos_follow_the_header_background(self):
+        index_url = "/reports/data/conferences/index.json"
+        index = json.loads((ROOT / index_url.lstrip("/")).read_text())
+        logos = index["teamLogos"]
+        self.assertTrue(logos["Duke"]["dark"])
+        logos["Wake Forest"]["dark"] = ""  # Exercise the tile when dark artwork is unavailable.
+        Quiet.overrides[index_url] = index
+        self.addCleanup(Quiet.overrides.pop, index_url)
+        page = self.open("reports/conference.html?conference=ncaa-acc&season=2026", width=390, dev=True)
+        matrix = page.locator("#cf-h2h-table")
+        for theme in ("light", "dark"):
+            # Test the in-app theme override against the opposite OS setting.
+            page.emulate_media(color_scheme="dark" if theme == "light" else "light")
+            page.evaluate("(theme) => { document.documentElement.dataset.theme = theme; }", theme)
+            for role in ("columnheader", "rowheader"):
+                duke = matrix.get_by_role(role, name="Duke", exact=True).locator("img:visible")
+                self.assertEqual(duke.count(), 1)
+                self.assertEqual(duke.get_attribute("src"), logos["Duke"][theme])
+                wake = matrix.get_by_role(role, name="Wake Forest", exact=True).locator("img:visible")
+                self.assertEqual(wake.get_attribute("src"), logos["Wake Forest"]["light"])
+                self.assertEqual(wake.evaluate("el => getComputedStyle(el).backgroundColor"),
+                                 "rgb(255, 255, 255)" if theme == "dark" else "rgba(0, 0, 0, 0)")
+
+    def test_head_to_head_filters_reciprocity_details_and_mobile_export(self):
+        path = "/reports/data/conferences/ncaa-acc.json"
+        data = json.loads((ROOT / path.lstrip("/")).read_text())
+        current = next(s for s in data["seasons"] if s["year"] == 2026)
+        teams = current["teams"]
+        a = next(t for t in teams if t["roster"] == "12")
+        b, c = [t for t in teams if t is not a][:2]
+
+        def meeting(first, second, kind, week, winner=None, status="Final"):
+            return {"week": week, "kind": kind, "label": f"Week {week}", "status": status,
+                    "winner": winner,
+                    "a": dict(first, score=100), "b": dict(second, score=100)}
+
+        regular = [meeting(a, b, "regular", 1, a["team"]),
+                   meeting(a, c, "regular", 2),
+                   meeting(b, c, "regular", 3, b["team"])]
+        older = dict(a, team="Historic Team Name")
+        data["seasons"] = [
+            dict(current, year=2025, teams=[older, *[t for t in teams if t is not a]],
+                 matchups=[meeting(older, b, "regular", 1, older["team"])], headToHeadPostseason=None),
+            dict(current, matchups=regular, headToHeadPostseason=[
+                meeting(b, a, "postseason", 12, b["team"]),
+                meeting(b, c, "postseason", 15, status="Pending"),
+            ]),
+        ]
+        data["conference"]["knownSeasons"] = [2025, 2026]
+        Quiet.overrides[path] = data
+        self.addCleanup(Quiet.overrides.pop, path)
+        page = self.open("reports/conference.html?conference=ncaa-acc&season=2026", width=390, dev=True)
+        matrix = page.locator("#cf-h2h-table")
+        ab = matrix.get_by_role("button", name=f"{a['team']} vs. {b['team']}", exact=False)
+        ba = matrix.get_by_role("button", name=f"{b['team']} vs. {a['team']}", exact=False)
+        self.assertEqual(ab.inner_text(), "2–1*")
+        self.assertEqual(ba.inner_text(), "1–2*")
+        self.assertEqual(matrix.locator("th .cf-mine-tag").count(), 2)
+        ab.focus()
+        page.keyboard.press("Enter")
+        detail = page.get_by_role("dialog")
+        self.assertTrue(detail.is_visible())
+        self.assertIn("Historic Team Name", detail.inner_text())
+        self.assertIn("Some results", detail.inner_text())
+        page.keyboard.press("Escape")
+        self.assertFalse(detail.is_visible())
+        self.assertTrue(ab.evaluate("el => document.activeElement === el"))
+
+        page.select_option("#cf-h2h-start", "2026")
+        page.select_option("#cf-h2h-end", "2026")
+        self.assertEqual(ab.inner_text(), "1–1")
+        self.assertIn("1 win, 1 loss, 50.0%", ab.get_attribute("aria-label"))
+        page.select_option("#cf-h2h-kind", "regular")
+        self.assertEqual(ab.inner_text(), "1–0")
+        ac = matrix.get_by_role("button", name=f"{a['team']} vs. {c['team']}", exact=False)
+        self.assertEqual(ac.inner_text(), "0–0–1")
+        self.assertIn("0 wins, 0 losses, 1 tie", ac.get_attribute("aria-label"))
+        page.select_option("#cf-h2h-kind", "postseason")
+        self.assertEqual(ab.inner_text(), "0–1")
+        ab.click()
+        self.assertIn("0 wins, 1 loss, 0.0%", detail.inner_text())
+        detail.get_by_role("button", name="Close").click()
+        self.assertTrue(matrix.get_by_text("No games", exact=True).count())
+        self.assertEqual(matrix.get_by_text("Pending", exact=True).count(), 2)
+        scroll = page.locator(".cf-h2h-scroll")
+        self.assertGreater(scroll.evaluate("el => el.scrollWidth - el.clientWidth"), 0)
+        self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 390)
+        row_header = matrix.locator('tbody th').first
+        before = row_header.bounding_box()["x"]
+        scroll.evaluate("el => { el.scrollLeft = el.scrollWidth; }")
+        self.assertAlmostEqual(before, row_header.bounding_box()["x"], delta=1)
+
+        with page.expect_download(timeout=30000) as export:
+            page.locator("#cf-h2h > .snap-btn").click()
+        from PIL import Image
+        with Image.open(export.value.path()) as png:
+            self.assertEqual(png.format, "PNG")
+            self.assertGreaterEqual(png.width, 2 * matrix.evaluate("el => el.scrollWidth"))
+
     def test_legend_score_team_and_manager_views(self):
         page = self.open("reports/conference.html?conference=ncaa-acc&season=2026", width=1100)
         page.wait_for_selector("#cf-legend-table tbody tr")
