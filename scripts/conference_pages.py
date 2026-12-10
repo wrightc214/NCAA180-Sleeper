@@ -62,9 +62,6 @@ CSS = """
 .cf-team-wrap{display:flex;flex-direction:column;align-items:stretch;gap:3px;max-width:100%;min-width:0}
 .cf-game-side .cf-team-wrap{display:inline-flex;align-items:flex-start}
 .cf-mine-tag{font:800 10px var(--num);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);padding-left:4px}
-.cf-table abbr{text-decoration:none}
-/* Scroll cue: edge shadows appear only while more columns sit off-screen. */
-.cf-table{background:linear-gradient(to right,var(--panel) 30%,transparent) left/40px 100% no-repeat local,linear-gradient(to left,var(--panel) 30%,transparent) right/40px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,color-mix(in srgb,var(--ink) 22%,transparent),transparent) left/14px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,color-mix(in srgb,var(--ink) 22%,transparent),transparent) right/14px 100% no-repeat scroll}
 .cf-note{color:var(--mute);font-size:13px}.cf-empty{padding:14px;border:1px dashed var(--line);border-radius:8px;color:var(--mute)}
 .cf-activity-summary{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.cf-activity-summary span{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 .cf-games{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px;margin:10px 0}
@@ -821,9 +818,9 @@ def write_page(path=PAGE):
     <p class="cf-note" id="cf-standings-note"></p>
     <div class="cf-table"><table id="cf-table"><thead><tr>
       <th data-sort="team"><button type="button">Team</button></th><th class="n" data-sort="recordSort"><button type="button">Record</button></th>
-      <th class="n" data-sort="winPct"><button type="button">Win %</button></th><th class="n" data-sort="pf"><button type="button" aria-label="Points for"><abbr title="Points for">PF</abbr></button></th>
-      <th class="n" data-sort="pa"><button type="button" aria-label="Points against"><abbr title="Points against">PA</abbr></button></th><th class="n" data-sort="maxPf"><button type="button">Max PF</button></th>
-      <th class="n" data-sort="efficiency"><button type="button" aria-label="Lineup efficiency"><abbr title="Lineup efficiency">Lineup eff.</abbr></button></th><th class="n" data-sort="rank"><button type="button" aria-label="National rank"><abbr title="National rank">Nat. rank</abbr></button></th>
+      <th class="n" data-sort="winPct"><button type="button">Win %</button></th><th class="n" data-sort="pf"><button type="button">Points for</button></th>
+      <th class="n" data-sort="pa"><button type="button">Points against</button></th><th class="n" data-sort="maxPf"><button type="button">Max PF</button></th>
+      <th class="n" data-sort="efficiency"><button type="button">Lineup efficiency</button></th><th class="n" data-sort="rank"><button type="button">National rank</button></th>
       <th data-sort="postseason"><button type="button">Postseason</button></th>
     </tr></thead><tbody></tbody></table></div>
     <p class="cf-note">Win % counts a tie as half a win. National rank is the latest available BotConsensus poll rank for that season. Max PF and lineup efficiency are shown only where the complete regular-season source data is available. Historical postseason results are shown when the season has complete recorded results.</p>
