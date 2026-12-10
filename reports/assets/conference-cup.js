@@ -113,10 +113,23 @@
         seasons.focus();
       });
       const winners = data.annual[year].rows.filter(row => row.rank === 1);
-      entry.append(button, ...winners.map(row => team(row.conference, data.logos)));
+      // Each winner gets the engraved Cup trophy; trophy.js fills these once its config has loaded.
+      const trophies = element("span", null, "cup-trophies");
+      winners.forEach(row => { const slot = element("span", null, "cup-trophy"); slot.dataset.year = year; slot.dataset.conference = row.conference; trophies.append(slot); });
+      const text = element("span", null, "cup-winner-text");
+      text.append(button, ...winners.map(row => team(row.conference, data.logos)));
+      entry.append(trophies, text);
       return entry;
     }));
     if (!crowns.length) get("cup-history").append(element("li", "No completed seasons."));
+    if (window.NCAATrophy) NCAATrophy.load("../").then(() => {
+      get("cup-history").querySelectorAll(".cup-trophy").forEach(slot => {
+        try {
+          slot.innerHTML = NCAATrophy.html({EventType: "ConferenceCup", Event: "Conference Cup", Season: slot.dataset.year,
+            Team: slot.dataset.conference}, null, null, null, {width: 84, prefix: "../"});
+        } catch (_) { slot.remove(); }
+      });
+    }).catch(() => {});
     if (!years.length) status.textContent = "No Cup seasons are available.";
     seasons.addEventListener("change", showSeason);
     conferences.addEventListener("change", showDetails);

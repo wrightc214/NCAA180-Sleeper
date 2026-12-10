@@ -67,7 +67,9 @@ PRESTIGE = """
 
 def html(view):
     title, _ = PAGES[view]
-    head = page_head(title).replace("</head>", '<link rel="stylesheet" href="assets/conference-cup.css">\n</head>', 1)
+    import trophies as TR
+    trophy_css = f'<style>{TR.CSS}</style>\n' if view == "cup" else ""
+    head = page_head(title).replace("</head>", f'{trophy_css}<link rel="stylesheet" href="assets/conference-cup.css">\n</head>', 1)
     return f"""{head}
 <div class="wrap cup-wrap" data-cup-view="{view}">
 {menu_html("conference", ("conference",))}
@@ -80,7 +82,7 @@ def html(view):
   <div id="cup-rules"></div>
 </section>
 </div>
-<script defer src="assets/conference-cup.js"></script>
+{'<script defer src="assets/trophy.js"></script>' if view == "cup" else ""}<script defer src="assets/conference-cup.js"></script>
 {SECTIONS_JS}
 </body></html>
 """

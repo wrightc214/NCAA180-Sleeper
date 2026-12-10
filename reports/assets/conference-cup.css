@@ -19,6 +19,8 @@
 .cup-detail dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .cup-detail .cup-total{font-weight:700}
 .cup-winners li{display:flex;gap:10px;align-items:center}
+.cup-trophies{display:inline-flex;gap:4px;flex:none}.cup-trophy{display:block;width:84px}.cup-trophy:empty{display:none}
+.cup-winner-text{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;min-width:0}
 .cup-winners button{border:0;background:none;padding:2px 5px;color:var(--ink);font:700 15px var(--num);text-decoration:underline;cursor:pointer}
 .cup-winners span{display:inline-flex;gap:6px;flex-wrap:wrap}
 .cup-grade{display:inline-block;min-width:2em;text-align:center;font-weight:700;border:1px solid var(--line);border-radius:4px;color:var(--ink);background:var(--bg)}

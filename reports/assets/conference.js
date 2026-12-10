@@ -304,13 +304,12 @@
     return `<div class="cf-trophy-row">${card}<div class="cf-trophy-meta"><strong>${esc(t.Team)}</strong><br>${esc(t.Season)} · ${esc(label)}${manager}</div></div>`;
   }
 
-  // Completed Conference Cup seasons won by this conference (provisional seasons are left out; ties share the Cup).
+  // Completed Conference Cup seasons won by this conference: rank 1, as on the Cup page (provisional seasons are left out; ties share the Cup).
   function conferenceCupWins(name) {
     const want = String(name || '').trim().toLowerCase(), wins = [];
     for (const [year, season] of Object.entries(CUP_ANNUAL || {})) {
       if (!season || season.provisional || !(season.rows || []).length) continue;
-      const top = Math.max(...season.rows.map(r => Number(r.total) || 0));
-      if (season.rows.some(r => String(r.conference).trim().toLowerCase() === want && Math.abs((Number(r.total) || 0) - top) < 1e-9)) wins.push(+year);
+      if (season.rows.some(r => r.rank === 1 && String(r.conference).trim().toLowerCase() === want)) wins.push(+year);
     }
     return wins.sort((a, b) => b - a);
   }
