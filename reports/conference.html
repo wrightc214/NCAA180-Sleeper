@@ -121,6 +121,13 @@ footer{font-size:12px;color:var(--mute)}
 .cf-all-columns label{display:inline-flex;gap:5px;align-items:center;margin:4px 8px 4px 0;font-size:12px}
 .cf-total{font-weight:700;background:var(--panel)}
 .cf-active-events{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;margin:10px 0}
+.cf-legend-views{display:inline-flex;margin:8px 0 10px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.cf-legend-views button{border:0;background:var(--panel);color:var(--ink);padding:6px 12px;font:700 13px var(--num);cursor:pointer}
+.cf-legend-views button+button{border-left:1px solid var(--line)}
+.cf-legend-views button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+.cf-legend-manager{display:flex;flex-direction:column;gap:4px;min-width:0}.cf-legend-manager>strong{font-weight:700}
+.cf-legend-total{font-weight:700}
+#cf-legend-table abbr{text-decoration:none}
 .cf-event{padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 .cf-event h3{margin:0 0 4px;font:700 20px var(--disp)}
 .cf-event ul{padding-left:20px;margin:6px 0 0}
@@ -154,7 +161,7 @@ footer{font-size:12px;color:var(--mute)}
   <label for="cf-season">Season <select id="cf-season" aria-label="Season"></select></label>
 </div>
 <header class="cf-head" id="cf-head"><img id="cf-logo" alt="" hidden><div><div class="eyebrow" id="cf-eyebrow">Conference</div><h1 id="cf-name">Loading…</h1><div class="summary" id="cf-summary"></div></div></header>
-<nav class="cf-jump" aria-label="Conference page sections"><a href="#cf-standings">Standings</a><a href="#cf-matchups">Matchups</a><a href="#cf-events">Active events</a><a href="#cf-activity">Team activity</a><a href="#cf-all-time">All-time standings</a><a href="#cf-trophies">Trophy case</a><a href="#cf-ccg-history">Championship history</a></nav>
+<nav class="cf-jump" aria-label="Conference page sections"><a href="#cf-standings">Standings</a><a href="#cf-matchups">Matchups</a><a href="#cf-events">Active events</a><a href="#cf-activity">Team activity</a><a href="#cf-all-time">All-time standings</a><a href="#cf-legend">Legend Score</a><a href="#cf-trophies">Trophy case</a><a href="#cf-ccg-history">Championship history</a></nav>
 <main id="cf-page" hidden>
   <section id="cf-standings"><h2>Regular-season standings</h2>
     <p class="cf-note" id="cf-standings-note"></p>
@@ -188,6 +195,11 @@ footer{font-size:12px;color:var(--mute)}
       <th class="n optional" data-col="pf" data-sort="pf"><button type="button">Points for</button></th><th class="n optional" data-col="pa" data-sort="pa"><button type="button">Points against</button></th>
       <th class="n optional" data-col="ppg" data-sort="ppg"><button type="button">Points/game</button></th><th class="n" data-sort="seasons"><button type="button">Seasons</button></th>
     </tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+  </section>
+  <section id="cf-legend"><h2>Legend Score</h2>
+    <p class="cf-note" id="cf-legend-note"></p>
+    <div class="cf-legend-views" role="group" aria-label="Legend Score view"><button type="button" data-view="team" aria-pressed="true">By Team</button><button type="button" data-view="manager" aria-pressed="false">By Manager</button></div>
+    <div class="cf-table"><table id="cf-legend-table"><thead><tr><th class="n"><abbr title="Conference rank">Conf. rank</abbr></th><th id="cf-legend-subject">Team</th><th class="n">Seasons</th><th class="n">Legend Score</th><th class="n">National rank</th></tr></thead><tbody></tbody></table></div>
   </section>
   <section id="cf-trophies"><h2>Conference trophy case</h2><p class="cf-note" id="cf-trophy-note"></p><div id="cf-national-trophies"></div><div id="cf-trophy-collections"></div></section>
   <section id="cf-ccg-history"><h2>Conference Championship History</h2><div class="cf-all-controls"><label>Featured trophy season <select id="cf-ccg-season"></select></label></div>

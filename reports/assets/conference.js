@@ -9,7 +9,7 @@
   const indexUrl = 'data/conferences/index.json';
   let INDEX, DATA, sortKey = 'recordSort', sortDirection = -1, myTeam = null, renderToken = 0;
   let activitySortKey = 'team', activitySortDirection = 1;
-  let allTimeSortKey = 'overallWins', allTimeSortDirection = -1, TROPHIES = [], trophyPoints = {}, CUP_ANNUAL = {};
+  let allTimeSortKey = 'overallWins', allTimeSortDirection = -1, TROPHIES = [], trophyPoints = {}, CUP_ANNUAL = {}, legendView = 'team';
 
   function storedMyTeam() {
     try {
@@ -59,8 +59,8 @@
     $('cf-season').value = String(selectedYear);
   }
 
-  function teamMarkup(team) {
-    const isMine = myTeam && myTeam.short.toLowerCase() === DATA.conference.name.toLowerCase() && myTeam.roster === String(team.roster);
+  function teamMarkup(team, opts = {}) {
+    const isMine = !opts.noMine && myTeam && myTeam.short.toLowerCase() === DATA.conference.name.toLowerCase() && myTeam.roster === String(team.roster);
     const logo = team.logo ? `<img src="${esc(team.logo)}" alt="" loading="lazy">` : '';
     const style = `--team-bg:${esc(team.bg || '#14213a')};--team-ink:${esc(team.ink || '#ffffff')}`;
     const teamName = team.href ? `<a href="${esc(team.href)}">${esc(team.team)}</a>` : `<span>${esc(team.team)}</span>`;
@@ -371,9 +371,47 @@
     $('cf-ccg-note').textContent=games.length?`${games.length} completed championship games are present in matchup history. A missing trophy can reflect missing ledger or source coverage; it is not inferred from a standings row.`:'No completed CCG results are available in the published matchup history.';
   }
 
+  // Legend Score (task 5.29.5): By Team follows the franchise (Conference + roster ID); By Manager counts only
+  // points earned in this Conference, with the manager's full-career national rank.
+  const ordinal = n => { const s = ['th','st','nd','rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+  function latestTeam(roster) {
+    let found = null;
+    for (const season of DATA.seasons || []) for (const t of season.teams || []) if (String(t.roster) === String(roster)) found = t;
+    return found;
+  }
+  function renderLegend() {
+    const L = DATA.legend, body = $('cf-legend-table').tBodies[0], note = $('cf-legend-note');
+    document.querySelectorAll('.cf-legend-views button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === legendView)));
+    if (!L || !(L.teams || []).length) {
+      body.innerHTML = '';
+      note.textContent = 'No Legend Score data is available for this conference.';
+      return;
+    }
+    const byTeam = legendView === 'team';
+    $('cf-legend-subject').textContent = byTeam ? 'Team' : 'Manager';
+    const national = (rank, of) => rank ? `${ordinal(rank)} of ${of}` : '—';
+    const span = (a, b) => a === b ? String(a) : `${a}–${b}`;
+    body.innerHTML = byTeam ? L.teams.map(r => {
+      const team = latestTeam(r.roster);
+      const label = team ? teamMarkup(team) : esc(`Roster ${r.roster}`);
+      return `<tr><td class="n">${r.conferenceRank}</td><td>${label}</td><td class="n" title="${esc(span(r.firstSeason, r.lastSeason))}">${r.seasons}</td><td class="n cf-legend-total">${fmt(r.score)}</td><td class="n">${national(r.nationalRank, L.nationalTeams)}</td></tr>`;
+    }).join('') : L.managers.map(r => {
+      const team = latestTeam(r.roster);
+      const former = r.lastSeason < L.throughSeason ? ` <span class="cf-note">through ${r.lastSeason}</span>` : '';
+      // A former manager's old team is not tagged My Team: the tag belongs to whoever runs that team now.
+      const who = `<div class="cf-legend-manager"><strong>${esc(r.manager)}${former}</strong>${team ? teamMarkup(team, {noMine: !!former}) : ''}</div>`;
+      return `<tr><td class="n">${r.conferenceRank}</td><td>${who}</td><td class="n" title="${esc(span(r.firstSeason, r.lastSeason))}">${r.seasons}</td><td class="n cf-legend-total">${fmt(r.score)}</td><td class="n">${national(r.nationalRank, L.nationalManagers)}</td></tr>`;
+    }).join('');
+    const name = DATA.conference.name;
+    const total = `${name} total: ${fmt(L.total)} Legend points` + (L.totalRank ? `, ${ordinal(L.totalRank)} of ${L.conferences} conferences.` : '.');
+    note.textContent = byTeam
+      ? `${total} Team scores follow the franchise (conference and roster) through manager changes; national rank is among every NCAA 180 franchise. Scores use the Managers page Legend points, through the ${L.throughSeason} season so far. Seasons without a manager add no points.`
+      : `${total} Manager scores count only points earned in the ${name}, former managers included; national rank is the manager's full NCAA 180 career on the Managers page. The team shown is the last one managed here. Through the ${L.throughSeason} season so far.`;
+  }
+
   function renderHistoricalSections() {
     if (!DATA) return;
-    renderAllTime(); conferenceTrophies(); conferenceChampionshipHistory();
+    renderAllTime(); renderLegend(); conferenceTrophies(); conferenceChampionshipHistory();
   }
 
   async function renderCurrentMatchups(conf, season, request) {
@@ -593,6 +631,7 @@
     allTimeSortKey=key; renderAllTime();
   }));
   ['cf-all-start','cf-all-end'].forEach(id=>$(id).addEventListener('change',renderAllTime));
+  document.querySelectorAll('.cf-legend-views button').forEach(b => b.addEventListener('click', () => { legendView = b.dataset.view; renderLegend(); }));
   $('cf-ccg-season').addEventListener('change',conferenceChampionshipHistory);
   $('cf-conference').addEventListener('change', () => render($('cf-conference').value, +$('cf-season').value));
   $('cf-season').addEventListener('change', () => render($('cf-conference').value, +$('cf-season').value));

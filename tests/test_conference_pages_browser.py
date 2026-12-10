@@ -115,6 +115,27 @@ class ConferencePageBrowser(unittest.TestCase):
             return !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); }""")
         self.assertTrue(order)
 
+    def test_legend_score_team_and_manager_views(self):
+        page = self.open("reports/conference.html?conference=ncaa-acc&season=2026", width=1100)
+        page.wait_for_selector("#cf-legend-table tbody tr")
+        heads = page.locator("#cf-legend-table thead th").all_inner_texts()
+        self.assertEqual([h.strip().lower() for h in heads],
+                         ["conf. rank", "team", "seasons", "legend score", "national rank"])
+        self.assertEqual(page.get_attribute(".cf-legend-views button[data-view='team']", "aria-pressed"), "true")
+        rows = page.locator("#cf-legend-table tbody tr")
+        self.assertGreaterEqual(rows.count(), 12)
+        scores = [float(x.replace(",", "")) for x in page.locator("#cf-legend-table tbody td:nth-child(4)").all_inner_texts()]
+        self.assertEqual(scores, sorted(scores, reverse=True))
+        self.assertRegex(rows.first.locator("td").last.inner_text(), r"^\d+(st|nd|rd|th) of \d+$")
+        self.assertIn("ACC total:", page.inner_text("#cf-legend-note"))
+        page.click(".cf-legend-views button[data-view='manager']")
+        self.assertEqual(page.inner_text("#cf-legend-subject").strip().lower(), "manager")
+        self.assertEqual(page.get_attribute(".cf-legend-views button[data-view='manager']", "aria-pressed"), "true")
+        # A former manager's old team never carries the My Team tag (My Team is ACC roster 12).
+        former = page.locator("#cf-legend-table tbody tr", has_text="through")
+        self.assertGreater(former.count(), 0)
+        self.assertEqual(former.locator(".cf-mine-tag").count(), 0)
+
     def test_my_team_default_hidden_dev_gate_and_season_navigation(self):
         page = self.open("reports/conference.html", width=390)
         self.assertEqual(page.input_value("#cf-conference"), "ncaa-acc")
