@@ -85,6 +85,13 @@ CSS = """
 .cf-all-columns label{display:inline-flex;gap:5px;align-items:center;margin:4px 8px 4px 0;font-size:12px}
 .cf-total{font-weight:700;background:var(--panel)}
 .cf-active-events{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;margin:10px 0}
+.cf-legend-views{display:inline-flex;margin:8px 0 10px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.cf-legend-views button{border:0;background:var(--panel);color:var(--ink);padding:6px 12px;font:700 13px var(--num);cursor:pointer}
+.cf-legend-views button+button{border-left:1px solid var(--line)}
+.cf-legend-views button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+.cf-legend-manager{display:flex;flex-direction:column;gap:4px;min-width:0}.cf-legend-manager>strong{font-weight:700}
+.cf-legend-total{font-weight:700}
+#cf-legend-table abbr{text-decoration:none}
 .cf-event{padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 .cf-event h3{margin:0 0 4px;font:700 20px var(--disp)}
 .cf-event ul{padding-left:20px;margin:6px 0 0}
@@ -669,10 +676,88 @@ def _activity_lookup():
 
 
 
+def _competition_rank(items, key):
+    """1, 2, 2, 4 ranking on key (descending); returns {id: rank}."""
+    ordered = sorted(items, key=lambda x: -x[key])
+    ranks, prev, rank = {}, None, 0
+    for i, item in enumerate(ordered, 1):
+        if item[key] != prev:
+            rank, prev = i, item[key]
+        ranks[id(item)] = rank
+    return ranks
+
+
+def legend_lookup(seasons_path="data/ManagerSeasons_AllTime.csv", managers_path="data/Managers_AllTime.csv"):
+    """Conference Legend Score (task 5.29.5, CP-08), reusing the Managers page's per manager-season Legend points.
+
+    By Team: summed by Conference + roster ID, so a franchise keeps its points through manager turnover.
+    By Manager: only points earned in that Conference (former managers included); the national rank is the
+    manager's full-career rank on the Managers page. Seasons with no owner (orphan) carry no Legend points
+    in the source, so they add nothing here either. Returns {norm: {...}} plus a national total per Conference.
+    """
+    try:
+        rows = pd.read_csv(seasons_path, dtype={"OwnerID": str})
+    except (FileNotFoundError, pd.errors.EmptyDataError):
+        return {}
+    if rows.empty:
+        return {}
+    rows = rows.dropna(subset=["Legend", "LeagueName"])
+    rows["norm"] = rows["LeagueName"].astype(str).str.strip().map(norm_league)
+    rows["roster"] = rows["RosterID"].map(rid)
+    rows["Year"] = rows["Year"].astype(int)
+    # National franchise ranks: every Conference + roster ID ever played, retired Conferences included.
+    teams = [{"norm": norm, "roster": roster, "score": round(float(g["Legend"].sum()), 1),
+              "seasons": int(g["Year"].nunique()), "firstSeason": int(g["Year"].min()), "lastSeason": int(g["Year"].max())}
+             for (norm, roster), g in rows.groupby(["norm", "roster"])]
+    team_national = _competition_rank(teams, "score")
+    career = {}
+    try:
+        managers = pd.read_csv(managers_path, dtype={"OwnerID": str})
+        managers = [{"owner": str(r.OwnerID), "score": round(float(r.Legend), 1)} for r in managers.itertuples() if pd.notna(r.Legend)]
+        national = _competition_rank(managers, "score")
+        career = {m["owner"]: {"nationalRank": national[id(m)], "careerScore": m["score"]} for m in managers}
+        manager_count = len(managers)
+    except (FileNotFoundError, pd.errors.EmptyDataError):
+        manager_count = 0
+    out = {}
+    for norm, conf_rows in rows.groupby("norm"):
+        conf_teams = [dict(t) for t in teams if t["norm"] == norm]
+        for t, src in zip(conf_teams, [t for t in teams if t["norm"] == norm]):
+            t["nationalRank"] = team_national[id(src)]
+        local = _competition_rank(conf_teams, "score")
+        for t in conf_teams:
+            t["conferenceRank"] = local[id(t)]
+            del t["norm"]
+        conf_teams.sort(key=lambda t: (t["conferenceRank"], t["roster"]))
+        conf_managers = []
+        for owner, g in conf_rows.groupby("OwnerID"):
+            last = g.sort_values("Year").iloc[-1]
+            conf_managers.append({"manager": str(last["Manager"]), "score": round(float(g["Legend"].sum()), 1),
+                                  "seasons": int(g["Year"].nunique()), "roster": rid(last["RosterID"]),
+                                  "lastSeason": int(last["Year"]), "firstSeason": int(g["Year"].min()),
+                                  "nationalRank": career.get(str(owner), {}).get("nationalRank"),
+                                  "careerScore": career.get(str(owner), {}).get("careerScore")})
+        local = _competition_rank(conf_managers, "score")
+        for m in conf_managers:
+            m["conferenceRank"] = local[id(m)]
+        conf_managers.sort(key=lambda m: (m["conferenceRank"], m["manager"].lower()))
+        out[norm] = {"teams": conf_teams, "managers": conf_managers,
+                     "total": round(float(conf_rows["Legend"].sum()), 1),
+                     "throughSeason": int(rows["Year"].max()),
+                     "nationalTeams": len(teams), "nationalManagers": manager_count}
+    # Cumulative Conference totals and their national rank, for the comparison hub (CP-15).
+    totals = [{"norm": n, "score": v["total"]} for n, v in out.items()]
+    ranks = _competition_rank(totals, "score")
+    for item in totals:
+        out[item["norm"]]["totalRank"] = ranks[id(item)]
+        out[item["norm"]]["conferences"] = len(totals)
+    return out
+
+
 def build_payload(standings, current_year=None, ranks=None, max_points=None, trophy_counts=None,
                   display=None, colors=None, postseason=None, complete_postseason_years=None,
                   conference_meta=None, current_members=None, all_seasons=None, matchups=None, activity=None,
-                  active_events=None):
+                  active_events=None, legend=None):
     """Build the client contract; extracted for fixture-based regression tests."""
     ranks, max_points, trophy_counts = ranks or {}, max_points or {}, trophy_counts or {}
     display, colors = display or {}, colors or {}
@@ -681,6 +766,7 @@ def build_payload(standings, current_year=None, ranks=None, max_points=None, tro
     conference_meta, current_members = conference_meta or {}, current_members or {}
     matchups = matchups or {}
     active_events = active_events or {}
+    legend = legend or {}
     activity = activity or ({}, set(), {})
     activity_teams, activity_tx_years, activity_conferences = activity
     regular_stats = _regular_matchup_stats(matchups)
@@ -793,8 +879,13 @@ def build_payload(standings, current_year=None, ranks=None, max_points=None, tro
                 "currentMembers": current_members.get(norm, current["members"] if current else None),
                 "nationalTitles": trophy_counts.get(norm, 0), "seasons": [s["year"] for s in seasons],
                 "knownSeasons": known_seasons, **identity}
+        conf_legend = legend.get(norm)
+        if conf_legend:
+            # Cumulative Legend total for the comparison hub (CP-15); the full lists live in the page payload.
+            item["legendTotal"] = conf_legend["total"]
+            item["legendTotalRank"] = conf_legend.get("totalRank")
         index["conferences"].append(item)
-        pages[group["slug"]] = {"conference": item, "seasons": seasons}
+        pages[group["slug"]] = {"conference": item, "seasons": seasons, "legend": conf_legend}
     return index, pages
 
 
@@ -817,7 +908,7 @@ def write_page(path=PAGE):
   <label for="cf-season">Season <select id="cf-season" aria-label="Season"></select></label>
 </div>
 <header class="cf-head" id="cf-head"><img id="cf-logo" alt="" hidden><div><div class="eyebrow" id="cf-eyebrow">Conference</div><h1 id="cf-name">Loading…</h1><div class="summary" id="cf-summary"></div></div></header>
-<nav class="cf-jump" aria-label="Conference page sections"><a href="#cf-standings">Standings</a><a href="#cf-matchups">Matchups</a><a href="#cf-events">Active events</a><a href="#cf-activity">Team activity</a><a href="#cf-all-time">All-time standings</a><a href="#cf-trophies">Trophy case</a><a href="#cf-ccg-history">Championship history</a></nav>
+<nav class="cf-jump" aria-label="Conference page sections"><a href="#cf-standings">Standings</a><a href="#cf-matchups">Matchups</a><a href="#cf-events">Active events</a><a href="#cf-activity">Team activity</a><a href="#cf-all-time">All-time standings</a><a href="#cf-legend">Legend Score</a><a href="#cf-trophies">Trophy case</a><a href="#cf-ccg-history">Championship history</a></nav>
 <main id="cf-page" hidden>
   <section id="cf-standings"><h2>Regular-season standings</h2>
     <p class="cf-note" id="cf-standings-note"></p>
@@ -851,6 +942,11 @@ def write_page(path=PAGE):
       <th class="n optional" data-col="pf" data-sort="pf"><button type="button">Points for</button></th><th class="n optional" data-col="pa" data-sort="pa"><button type="button">Points against</button></th>
       <th class="n optional" data-col="ppg" data-sort="ppg"><button type="button">Points/game</button></th><th class="n" data-sort="seasons"><button type="button">Seasons</button></th>
     </tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+  </section>
+  <section id="cf-legend"><h2>Legend Score</h2>
+    <p class="cf-note" id="cf-legend-note"></p>
+    <div class="cf-legend-views" role="group" aria-label="Legend Score view"><button type="button" data-view="team" aria-pressed="true">By Team</button><button type="button" data-view="manager" aria-pressed="false">By Manager</button></div>
+    <div class="cf-table"><table id="cf-legend-table"><thead><tr><th class="n"><abbr title="Conference rank">Conf. rank</abbr></th><th id="cf-legend-subject">Team</th><th class="n">Seasons</th><th class="n">Legend Score</th><th class="n">National rank</th></tr></thead><tbody></tbody></table></div>
   </section>
   <section id="cf-trophies"><h2>Conference trophy case</h2><p class="cf-note" id="cf-trophy-note"></p><div id="cf-national-trophies"></div><div id="cf-trophy-collections"></div></section>
   <section id="cf-ccg-history"><h2>Conference Championship History</h2><div class="cf-all-controls"><label>Featured trophy season <select id="cf-ccg-season"></select></label></div>
@@ -889,7 +985,7 @@ def build(data_dir=DATA_DIR, page=PAGE):
     current_year = int(standings["Year"].max())
     index, pages = build_payload(standings, current_year, ranks, max_points, _trophy_summary(), display, colors,
                                  postseason, complete_postseason_years, conference_meta, current_members, all_seasons,
-                                 matchups, activity, active_events)
+                                 matchups, activity, active_events, legend_lookup())
     os.makedirs(data_dir, exist_ok=True)
     keep = {"index.json"}
     _write_json(os.path.join(data_dir, "index.json"), index)

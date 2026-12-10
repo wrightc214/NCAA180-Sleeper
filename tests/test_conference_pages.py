@@ -232,3 +232,50 @@ class ConferencePayloadTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ConferenceLegendTests(unittest.TestCase):
+    """Task 5.29.5 (CP-08): Conference Legend Score from the Managers page's manager-season points."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        d = Path(self.dir.name)
+        cols = "Year,OwnerID,Manager,LeagueName,RosterID,Team,W,L,T,G,PF,Legend,Finish,LineupSkill"
+        rows = [
+            "2024,100,alpha,NCAA ACC,1,Clemson,9,2,0,11,1,30,,",   # alpha runs Clemson, then leaves
+            "2025,200,bravo,NCAA ACC,1,Clemson,8,3,0,11,1,20,,",   # bravo takes over Clemson
+            "2025,300,charlie,NCAA ACC,2,Duke,6,5,0,11,1,50,,",
+            "2026,300,charlie,NCAA ACC,2,Duke,6,5,0,11,1,0,,",
+            "2025,100,alpha,NCAA SEC,4,Alabama,10,1,0,11,1,40,,",  # alpha's SEC points never count for the ACC
+        ]
+        (d / "seasons.csv").write_text(cols + "\n" + "\n".join(rows) + "\n")
+        (d / "managers.csv").write_text("OwnerID,Manager,Legend\n100,alpha,70\n300,charlie,50\n200,bravo,20\n")
+        self.L = C.legend_lookup(d / "seasons.csv", d / "managers.csv")
+        self.acc = self.L[norm_league("NCAA ACC")]
+
+    def test_team_score_follows_the_franchise_through_manager_changes(self):
+        teams = {t["roster"]: t for t in self.acc["teams"]}
+        self.assertEqual(teams["1"]["score"], 50.0)          # alpha 30 + bravo 20
+        self.assertEqual(teams["1"]["seasons"], 2)
+        # Tied franchises share a rank (1, 1); national rank counts every franchise, SEC included.
+        self.assertEqual((teams["1"]["conferenceRank"], teams["2"]["conferenceRank"]), (1, 1))
+        self.assertEqual(teams["1"]["nationalRank"], 1)
+        self.assertEqual(self.acc["nationalTeams"], 3)
+
+    def test_manager_score_counts_only_this_conference_with_career_national_rank(self):
+        managers = {m["manager"]: m for m in self.acc["managers"]}
+        self.assertEqual(managers["alpha"]["score"], 30.0)   # SEC's 40 left out
+        self.assertEqual(managers["alpha"]["nationalRank"], 1)  # career 70 is first nationally
+        self.assertEqual(managers["alpha"]["lastSeason"], 2024)
+        self.assertEqual([m["manager"] for m in self.acc["managers"]], ["charlie", "alpha", "bravo"])
+        self.assertEqual([m["conferenceRank"] for m in self.acc["managers"]], [1, 2, 3])
+
+    def test_conference_totals_for_the_comparison_hub(self):
+        self.assertEqual(self.acc["total"], 100.0)
+        self.assertEqual(self.acc["totalRank"], 1)
+        self.assertEqual(self.L[norm_league("NCAA SEC")]["totalRank"], 2)
+        self.assertEqual(self.acc["throughSeason"], 2026)
+
+    def test_missing_source_gives_no_legend(self):
+        self.assertEqual(C.legend_lookup(Path(self.dir.name) / "nope.csv"), {})
