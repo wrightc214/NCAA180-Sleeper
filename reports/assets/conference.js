@@ -9,7 +9,7 @@
   const indexUrl = 'data/conferences/index.json';
   let INDEX, DATA, sortKey = 'recordSort', sortDirection = -1, myTeam = null, renderToken = 0;
   let activitySortKey = 'team', activitySortDirection = 1;
-  let allTimeSortKey = 'overallWins', allTimeSortDirection = -1, TROPHIES = [], trophyPoints = {};
+  let allTimeSortKey = 'overallWins', allTimeSortDirection = -1, TROPHIES = [], trophyPoints = {}, CUP_ANNUAL = {};
 
   function storedMyTeam() {
     try {
@@ -304,12 +304,33 @@
     return `<div class="cf-trophy-row">${card}<div class="cf-trophy-meta"><strong>${esc(t.Team)}</strong><br>${esc(t.Season)} · ${esc(label)}${manager}</div></div>`;
   }
 
+  // Completed Conference Cup seasons won by this conference (provisional seasons are left out; ties share the Cup).
+  function conferenceCupWins(name) {
+    const want = String(name || '').trim().toLowerCase(), wins = [];
+    for (const [year, season] of Object.entries(CUP_ANNUAL || {})) {
+      if (!season || season.provisional || !(season.rows || []).length) continue;
+      const top = Math.max(...season.rows.map(r => Number(r.total) || 0));
+      if (season.rows.some(r => String(r.conference).trim().toLowerCase() === want && Math.abs((Number(r.total) || 0) - top) < 1e-9)) wins.push(+year);
+    }
+    return wins.sort((a, b) => b - a);
+  }
+  function cupRow(year) {
+    const name = DATA.conference.name;
+    let card = '';
+    try { card = NCAATrophy.html({EventType:'ConferenceCup', Event:'Conference Cup', Season:year, Team:name}, null, null, null, {width:160, prefix:'../'}); } catch (_) {}
+    return `<div class="cf-trophy-row">${card}<div class="cf-trophy-meta"><strong>${esc(name)}</strong><br>${esc(year)} · Conference Cup</div></div>`;
+  }
+
   function conferenceTrophies() {
     const conf = String(DATA.conference.name || '').trim().toLowerCase();
     const rows = uniqueTrophies(TROPHIES.filter(t => String(t.Conference || '').trim().toLowerCase() === conf && ['Final','Complete','Completed',''].includes(t.Status)));
     const rank = arr => arr.slice().sort((a,b)=>trophyImpact(b)-trophyImpact(a)||Number(b.Season)-Number(a.Season)||String(a.Event).localeCompare(String(b.Event)));
     const national = rank(rows.filter(t=>t.EventType==='NationalTitle'));
-    $('cf-national-trophies').innerHTML = national.length ? `<h3>National championships · ${national.length}</h3><div class="cf-trophy-grid">${national.map(trophyRow).join('')}</div>` : '<p class="cf-note">No national championship trophies are recorded for this conference.</p>';
+    const nationalHtml = national.length ? `<h3>National championships · ${national.length}</h3><div class="cf-trophy-grid">${national.map(trophyRow).join('')}</div>` : '<p class="cf-note">No national championship trophies are recorded for this conference.</p>';
+    // Conference Cup wins sit right below national championships, ahead of every other collection.
+    const cups = conferenceCupWins(DATA.conference.name);
+    const cupHtml = cups.length ? `<h3>Conference Cup wins · ${cups.length}</h3><div class="cf-trophy-grid">${cups.map(cupRow).join('')}</div>` : '';
+    $('cf-national-trophies').innerHTML = nationalHtml + cupHtml;
     const sets = [
       ['NIT championships', rows.filter(t=>t.EventType==='NIT')],
       ['Playoff bowl victories', rows.filter(t=>t.EventType==='PlayoffRound')],
@@ -588,7 +609,8 @@
     const conf = conferenceForDefault();
     const year = INDEX.seasons.includes(+params.get('season')) ? +params.get('season') : INDEX.currentSeason;
     render(conf.slug, year);
-    if (window.NCAATrophy) NCAATrophy.load('../').then(()=>NCAATrophy.ledger('../')).then(rows=>{
+    const cupLoad = fetch('data/conference-cup.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : {}).then(d => { CUP_ANNUAL = d.annual || {}; }).catch(() => { CUP_ANNUAL = {}; });
+    if (window.NCAATrophy) Promise.all([NCAATrophy.load('../').then(()=>NCAATrophy.ledger('../')), cupLoad]).then(([rows])=>{
       TROPHIES=rows; renderHistoricalSections();
     }).catch(()=>{ TROPHIES=[]; renderHistoricalSections(); });
   }).catch(error => {

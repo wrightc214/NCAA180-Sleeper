@@ -66,6 +66,13 @@
       "line2": "{year} National Champion",
       "alt": "{year} National Championship trophy, won by {team}"
     },
+    "ConferenceCup": {
+      "_note": "Yearly Conference Cup winner. The winner is a conference, so it is not a ledger row: Conference pages read completed seasons from reports/data/conference-cup.json.",
+      "art": "assets/trophies/special/Conference Cup.png",
+      "name": "Conference Cup",
+      "line2": "{year} Conference Cup",
+      "alt": "{year} Conference Cup trophy, won by the {team}"
+    },
     "NIT": {
       "_note": "NIT champion (the final is the Stagg Bowl).",
       "art": "assets/trophies/special/Stagg Bowl.png",
