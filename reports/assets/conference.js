@@ -410,6 +410,21 @@
       : `${total} Manager scores count only points earned in the ${name}, former managers included; national rank is the manager's full NCAA 180 career on the Managers page. The team shown is the last one managed here. Through the ${L.throughSeason} season so far.`;
   }
 
+  function matrixLogo(team) {
+    const info = INDEX.teamLogos?.[team.team];
+    if (!info) return team.logo
+      ? `<img class="cf-h2h-logo-tile" src="${esc(team.logo)}" style="--logo-tile:${esc(team.bg)}" alt="" loading="lazy">`
+      : '';
+    const dark = info.dark || info.light;
+    const tile = info.dark ? '' : ' cf-h2h-logo-tile';
+    return `<img class="tl-hd" src="${esc(info.light)}" alt="" loading="lazy">
+      <img class="tl-d${tile}" src="${esc(dark)}" alt="" loading="lazy">`;
+  }
+
+  function counted(amount, singular, plural = singular + 's') {
+    return `${amount} ${amount === 1 ? singular : plural}`;
+  }
+
   function renderHeadToHead() {
     const kind = $('cf-h2h-kind'), table = $('cf-h2h-table');
     const from = +$('cf-h2h-start').value || -Infinity, through = +$('cf-h2h-end').value || Infinity;
@@ -450,7 +465,7 @@
     }
     const rows = [...teams.values()].sort((a, b) => a.team.localeCompare(b.team));
     const isMine = team => myTeam?.short.toLowerCase() === DATA.conference.name.toLowerCase() && myTeam.roster === String(team.roster);
-    const teamHeader = team => `<span class="cf-h2h-team">${team.logo ? `<img src="${esc(team.logo)}" alt="" loading="lazy">` : ''}
+    const teamHeader = team => `<span class="cf-h2h-team">${matrixLogo(team)}
       <span>${esc(team.team)}${isMine(team) ? '<span class="cf-mine-tag">My Team</span>' : ''}</span></span>`;
     const range = seasons.length ? ` · ${seasons[0].year}${seasons.length > 1 ? `–${seasons.at(-1).year}` : ''}` : '';
     const missingNote = missingSeasons.length ? ` Standings unavailable for ${missingSeasons.join(', ')}.` : '';
@@ -477,7 +492,7 @@
         const result = wins > .5 ? 'winning' : wins < .5 ? 'losing' : 'even';
         const shade = Math.round(12 + Math.abs(wins - .5) * 30);
         const record = `${counts.win}–${counts.loss}–${counts.tie}`;
-        const label = `${row.team} vs. ${col.team}, ${counts.win} wins, ${counts.loss} losses, ${counts.tie} ties, ${pct(wins)}` +
+        const label = `${row.team} vs. ${col.team}, ${counted(counts.win, 'win')}, ${counted(counts.loss, 'loss', 'losses')}, ${counted(counts.tie, 'tie')}, ${pct(wins)}` +
           (incomplete ? ', incomplete coverage' : '');
         return `<td${cls} data-result="${result}" style="--h2h-strength:${shade}%">
           <button type="button" data-row="${i}" data-col-index="${j}" aria-haspopup="dialog" aria-label="${esc(label)}" title="${esc(label)}">${record}${incomplete ? '*' : ''}</button></td>`;

@@ -21,7 +21,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import league_config as lcfg  # noqa: E402
 import team_names as tn  # noqa: E402
-from site_common import menu_html, page_head, team_colors  # noqa: E402
+from site_common import logo_info, menu_html, page_head, team_colors  # noqa: E402
 from team_pages import identity as team_identity, norm_league, rid, slug  # noqa: E402
 
 STANDING_FILES = (
@@ -113,7 +113,8 @@ CSS = """
 .cf-h2h-scroll thead th:first-child{z-index:3;vertical-align:middle}
 .cf-h2h-scroll .cf-h2h-team{display:flex;align-items:center;gap:4px;white-space:normal;min-width:112px;max-width:135px;font-size:12px}
 .cf-h2h-scroll thead .cf-h2h-team{flex-direction:column;min-width:60px;max-width:72px;margin:auto}
-.cf-h2h-team img{inline-size:24px;block-size:24px;object-fit:contain;flex:none}
+.cf-h2h-team img{inline-size:28px;block-size:28px;object-fit:contain;flex:none}
+.cf-h2h-team .cf-h2h-logo-tile{box-sizing:border-box;padding:2px;border-radius:4px;background:var(--logo-tile,#fff)}
 .cf-h2h-team .cf-mine-tag{padding:0;display:block}
 .cf-h2h-scroll th.cf-h2h-mine{box-shadow:inset 0 -3px var(--accent)}
 .cf-h2h-scroll td.cf-h2h-mine{box-shadow:inset 0 0 0 1px var(--accent)}
@@ -1099,6 +1100,13 @@ def build(data_dir=DATA_DIR, page=PAGE):
     index, pages = build_payload(standings, current_year, ranks, max_points, _trophy_summary(), display, colors,
                                  postseason, complete_postseason_years, conference_meta, current_members, all_seasons,
                                  matchups, activity, active_events, legend_lookup(), h2h_postseason)
+    team_names = {team["team"] for page_data in pages.values()
+                  for season in page_data["seasons"] for team in season["teams"]}
+    index["teamLogos"] = {}
+    for team in sorted(team_names):
+        info = logo_info(team)
+        if info:
+            index["teamLogos"][team] = {"light": info["src"], "dark": info["dark"]}
     os.makedirs(data_dir, exist_ok=True)
     keep = {"index.json"}
     _write_json(os.path.join(data_dir, "index.json"), index)

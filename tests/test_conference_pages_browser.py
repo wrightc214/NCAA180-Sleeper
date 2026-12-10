@@ -115,6 +115,29 @@ class ConferencePageBrowser(unittest.TestCase):
             return !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); }""")
         self.assertTrue(order)
 
+    def test_matrix_logos_follow_the_header_background(self):
+        index_url = "/reports/data/conferences/index.json"
+        index = json.loads((ROOT / index_url.lstrip("/")).read_text())
+        logos = index["teamLogos"]
+        self.assertTrue(logos["Duke"]["dark"])
+        logos["Wake Forest"]["dark"] = ""  # Exercise the tile when dark artwork is unavailable.
+        Quiet.overrides[index_url] = index
+        self.addCleanup(Quiet.overrides.pop, index_url)
+        page = self.open("reports/conference.html?conference=ncaa-acc&season=2026", width=390, dev=True)
+        matrix = page.locator("#cf-h2h-table")
+        for theme in ("light", "dark"):
+            # Test the in-app theme override against the opposite OS setting.
+            page.emulate_media(color_scheme="dark" if theme == "light" else "light")
+            page.evaluate("(theme) => { document.documentElement.dataset.theme = theme; }", theme)
+            for role in ("columnheader", "rowheader"):
+                duke = matrix.get_by_role(role, name="Duke", exact=True).locator("img:visible")
+                self.assertEqual(duke.count(), 1)
+                self.assertEqual(duke.get_attribute("src"), logos["Duke"][theme])
+                wake = matrix.get_by_role(role, name="Wake Forest", exact=True).locator("img:visible")
+                self.assertEqual(wake.get_attribute("src"), logos["Wake Forest"]["light"])
+                self.assertEqual(wake.evaluate("el => getComputedStyle(el).backgroundColor"),
+                                 "rgb(255, 255, 255)" if theme == "dark" else "rgba(0, 0, 0, 0)")
+
     def test_head_to_head_filters_reciprocity_details_and_mobile_export(self):
         path = "/reports/data/conferences/ncaa-acc.json"
         data = json.loads((ROOT / path.lstrip("/")).read_text())
@@ -163,11 +186,17 @@ class ConferencePageBrowser(unittest.TestCase):
         page.select_option("#cf-h2h-start", "2026")
         page.select_option("#cf-h2h-end", "2026")
         self.assertEqual(ab.inner_text(), "1–1–0")
+        self.assertIn("1 win, 1 loss, 0 ties", ab.get_attribute("aria-label"))
         page.select_option("#cf-h2h-kind", "regular")
         self.assertEqual(ab.inner_text(), "1–0–0")
-        self.assertEqual(matrix.get_by_role("button", name=f"{a['team']} vs. {c['team']}", exact=False).inner_text(), "0–0–1")
+        ac = matrix.get_by_role("button", name=f"{a['team']} vs. {c['team']}", exact=False)
+        self.assertEqual(ac.inner_text(), "0–0–1")
+        self.assertIn("0 wins, 0 losses, 1 tie", ac.get_attribute("aria-label"))
         page.select_option("#cf-h2h-kind", "postseason")
         self.assertEqual(ab.inner_text(), "0–1–0")
+        ab.click()
+        self.assertIn("0 wins, 1 loss, 0 ties", detail.inner_text())
+        detail.get_by_role("button", name="Close").click()
         self.assertTrue(matrix.get_by_text("No games", exact=True).count())
         self.assertEqual(matrix.get_by_text("Pending", exact=True).count(), 2)
         scroll = page.locator(".cf-h2h-scroll")
