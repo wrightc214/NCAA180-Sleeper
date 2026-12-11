@@ -245,3 +245,4 @@ Year,Week,Key,Kind,At,Data
 2026,13,settled:2026-PO-R1-G14,settled,2026-12-08T09:38:12Z,"{""points"": [128.86, 90.42], ""winner"": ""SEC:8"", ""flipped"": false}"
 2026,13,settled:2026-PO-R1-G15,settled,2026-12-08T09:38:12Z,"{""points"": [107.94, 180.12], ""winner"": ""Sun Belt:8"", ""flipped"": false}"
 2026,13,settled:2026-PO-R1-G16,settled,2026-12-08T09:38:12Z,"{""points"": [88.8, 96.02], ""winner"": ""Ivy:5"", ""flipped"": false}"
+2026,14,window:thu-2026-12-10,window,2026-12-11T04:46:01Z,
