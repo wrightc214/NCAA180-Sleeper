@@ -98,7 +98,7 @@ class PostseasonLiveBrowser(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
 
-    def open(self, width, state=None):
+    def open(self, width, state=None, probability=None):
         page = self.browser.new_page(viewport={"width": width, "height": 1200},
                                      service_workers="block", accept_downloads=True)
         self.addCleanup(page.close)
@@ -142,6 +142,13 @@ class PostseasonLiveBrowser(unittest.TestCase):
         year = self.season if state else self.season - 1
         page.route("**/reports/postseason.html", lambda r: r.fulfill(
             content_type="text/html; charset=utf-8", body=self.pages[year]))
+        if probability is not None:
+            page.route("**/assets/scoreboard-overview-model.js", lambda r: r.fulfill(
+                content_type="application/javascript",
+                body=(ROOT / "reports/assets/scoreboard-overview-model.js").read_text() + f"""
+                const originalSummary = window.ScoreboardOverview.summarize;
+                window.ScoreboardOverview.summarize = (...args) => ({{...originalSummary(...args), probability: {probability}}});
+                """))
         page.goto(f"http://127.0.0.1:{self.server.server_port}/reports/postseason.html")
         if state:
             page.wait_for_function("/updated|as of/.test(document.querySelector('.lv-status')?.textContent||'')", timeout=30000)
@@ -195,6 +202,24 @@ class PostseasonLiveBrowser(unittest.TestCase):
                 self.assertIn('Live scores', page.locator('.lv-status').inner_text())
                 self.assertEqual(errors, [])
                 page.close()
+
+    def test_live_team_colour(self):
+        for probability in (54, 70):
+            page, errors = self.open(1300, 'live', probability)
+            row = page.locator('#bracket .bk-g[data-gid="fixture-playoff-a"] [data-side="102|1"]')
+            original, painted, export_bg = row.evaluate("""r => [
+                r.style.backgroundColor, getComputedStyle(r).backgroundColor, r.dataset.xbg]""")
+            self.assertTrue(original)
+            self.assertNotEqual(painted, 'rgba(0, 0, 0, 0)')
+            if probability == 54:
+                self.assertEqual(painted, original)
+                self.assertIsNone(export_bg)
+                self.assertFalse(row.evaluate("r => r.classList.contains('lv-fade')"))
+            else:
+                self.assertNotEqual(painted, original)
+                self.assertRegex(export_bg, r'^#[0-9a-f]{6}$')
+            self.assertEqual(errors, [])
+            page.close()
 
     def test_done_unsettled_says_unofficial(self):
         page, errors = self.open(400, 'done')

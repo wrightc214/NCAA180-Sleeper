@@ -29,7 +29,7 @@ test('fade never goes past the eliminated look', () => {
   assert.strictEqual(M.fade(null, dim), null);
   const zero = M.fade(0, dim); near(zero.opacity, 0.35); near(zero.gray, 0.6);
   const neg = M.fade(-3, dim); near(neg.opacity, 0.35); near(neg.gray, 0.6);
-  const half = M.fade(0.5, dim); near(half.opacity, 0.675); near(half.gray, 0.3);
+  const half = M.fade(0.45, dim); near(half.opacity, 0.675); near(half.gray, 0.3);
 });
 
 const keys = ['A|1', 'B|2'];
@@ -71,4 +71,19 @@ test('NIT group live: leader marked, chances from the group model', () => {
   assert.strictEqual(v.sides['B|2'].lead, true);
   assert.strictEqual(v.sides['A|1'].lead, false);
   near(v.sides['C|3'].strength, 10 / 60);
+});
+
+test('live fade has a full-colour zone and smoothstep ramp for pairs and groups', () => {
+  const dim = [0.35, 0.6];
+  const fades = chances => M.strengths(chances).map(k => M.fade(k, dim));
+  for (const pair of [[50, 50], [54, 46]]) assert.deepStrictEqual(fades(pair), [null, null]);
+  const partial = fades([30, 70])[0];
+  assert.ok(partial.opacity > dim[0] && partial.opacity < 1);
+  assert.ok(partial.gray > 0 && partial.gray < dim[1]);
+  assert.deepStrictEqual(fades([5, 95])[0], M.fade(0, dim));
+  const group = fades([40, 32, 24, 4]);
+  assert.strictEqual(group[1], null);
+  assert.deepStrictEqual(group[3], M.fade(0, dim));
+  near(M.fade(0.625, dim).share, 0.15625);
+  near(M.fade(0.6, dim, 0.2, 0.7).share, 0.104);
 });
