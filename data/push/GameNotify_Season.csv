@@ -249,3 +249,7 @@ Year,Week,Key,Kind,At,Data
 2026,14,window:sun-early,window,2026-12-13T21:30:58Z,
 2026,14,final:2026-BOWL-MirageBowl,final,2026-12-14T00:46:01Z,"{""teams"": [{""league_id"": ""1331774544905510912"", ""roster_id"": ""1"", ""slot"": ""Ohio Valley:1"", ""name"": ""Belmont"", ""points"": 143.44}, {""league_id"": ""1331775170712444928"", ""roster_id"": ""6"", ""slot"": ""SEC:6"", ""name"": ""Mississippi State"", ""points"": 206.54}], ""winner"": ""SEC:6"", ""label"": ""Mirage Bowl""}"
 2026,14,window:sun-late,window,2026-12-14T00:46:01Z,
+2026,14,final:2026-PO-R2-G05,final,2026-12-14T04:46:00Z,"{""teams"": [{""league_id"": ""1331775106527006720"", ""roster_id"": ""4"", ""slot"": ""Pac-12:4"", ""name"": ""Washington State"", ""points"": 156.4}, {""league_id"": ""1331774544905510912"", ""roster_id"": ""2"", ""slot"": ""Ohio Valley:2"", ""name"": ""ETSU"", ""points"": 134.82}], ""winner"": ""Pac-12:4"", ""label"": ""Sweet 16""}"
+2026,14,final:2026-PO-R2-G06,final,2026-12-14T04:46:00Z,"{""teams"": [{""league_id"": ""1331774695346823168"", ""roster_id"": ""7"", ""slot"": ""CUSA:7"", ""name"": ""Middle Tennessee State"", ""points"": 152.54}, {""league_id"": ""1331774741488369664"", ""roster_id"": ""11"", ""slot"": ""Ivy:11"", ""name"": ""Dartmouth"", ""points"": 162.74}], ""winner"": ""Ivy:11"", ""label"": ""Sweet 16""}"
+2026,14,window:sun-night,window,2026-12-14T04:46:00Z,
+2026,14,sunday,sunday,2026-12-14T04:46:00Z,
