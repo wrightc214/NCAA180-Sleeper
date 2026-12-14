@@ -998,7 +998,10 @@
       },
       "_prefix_note": "Playoff rounds show without a prefix unless the same week has an NIT round of the same name; NIT rounds always prefixed.",
       "bracket": {
-        "_note": "Playoff bracket look (CW, 2026-11-20, task 5.13). loser_opacity / loser_grayscale dim a team once its game is final (winners stay full colour; live and upcoming games are never dimmed). The loser's logo dims on its own: loser_logo_opacity / loser_logo_grayscale (CW, 2026-12-07, task 5.39: logo 60% with light grey stays recognisable while the row fades). Same look on the bracket, the Dwight Fight, bowl/NIT/CCG cards, saved images and live fading. quad_label names each 8-team quad after its Elite 8 bowl: {bowl} = the bowl name without 'Bowl' (Orange Bowl -> 'Orange Quad'); bowls come from playoff.bowl_rotation (current/future seasons) or as played (past seasons).",
+        "_note": "Playoff bracket look (CW, 2026-11-20, task 5.13). loser_opacity / loser_grayscale dim a team once its game is final (winners stay full colour; upcoming games stay full colour). The loser's logo dims on its own: loser_logo_opacity / loser_logo_grayscale (CW, 2026-12-07, task 5.39: logo 60% with light grey stays recognisable while the row fades). Same look on the bracket, the Dwight Fight, bowl/NIT/CCG cards, saved images and live fading. quad_label names each 8-team quad after its Elite 8 bowl: {bowl} = the bowl name without 'Bowl' (Orange Bowl -> 'Orange Quad'); bowls come from playoff.bowl_rotation (current/future seasons) or as played (past seasons).",
+        "_live_fade_note": "Live strength is chance divided by the group leader’s chance. Full colour at or above start, eliminated look at or below full, smoothstep between.",
+        "live_fade_start": 0.80,
+        "live_fade_full": 0.10,
         "loser_opacity": 0.35,
         "loser_grayscale": 0.6,
         "loser_logo_opacity": 0.6,

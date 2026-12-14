@@ -18,10 +18,12 @@
     return chances.map(c => (lead > 0 ? Math.max(0, Math.min(1, Number(c) / lead)) : null));
   }
   // CSS for a strength: blend toward the eliminated look [opacity, grayscale]; never past it.
-  function fade(k, dim) {
-    if (k === null || k === undefined || k >= 0.999) return null;
-    const [D, G] = dim, x = Math.max(0, Math.min(1, k));
-    return {opacity: 1 - (1 - D) * (1 - x), gray: G * (1 - x)};
+  function fade(k, dim, full = 0.10, start = 0.80) {
+    if (!Number.isFinite(k) || k >= start) return null;
+    const [D, G] = dim;
+    const x = Math.min(1, (start - k) / (start - full));
+    const t = x * x * (3 - 2 * x);
+    return {opacity: 1 - (1 - D) * t, gray: G * t, share: t};
   }
   // One game's display from the Games page model summary (ScoreboardOverview.summarize).
   function view(keys, s, proj) {
@@ -72,6 +74,8 @@
   if (!shown.length) return;
 
   const disp = cfg.postseason?.display || {}, bcfg = disp.bracket || {};
+  const full = Number(bcfg.live_fade_full), start = Number(bcfg.live_fade_start);
+  const thresholds = 0 <= full && full < start && start <= 1 ? [full, start] : [];
   const DIM = {bk: [Number(bcfg.loser_opacity ?? 0.35), Number(bcfg.loser_grayscale ?? 0.6)], row: [0.55, 0]};
   // the loser's logo dims on its own (CW, Dec 7): at full fade it reaches these, in step with the row
   const LOGO = [Number(bcfg.loser_logo_opacity ?? 0.6), Number(bcfg.loser_logo_grayscale ?? 0.3)];
@@ -86,7 +90,11 @@
   wrap.querySelector('header')?.after(status);
 
   // ---------- colour helpers (eliminated look for exports: CSS filter can't be drawn by html2canvas)
-  const hex = v => { const m = String(v || '').match(/#([\da-f]{6})\b/i); return m ? '#' + m[1].toLowerCase() : null; };
+  // CSSOM serializes the renderer's opaque hex colours as rgb() after style writes.
+  function hex(rgb) {
+    const channels = rgb.match(/\d+/g);
+    return channels?.length === 3 ? '#' + channels.map(c => Number(c).toString(16).padStart(2, '0')).join('') : null;
+  }
   function grayMix(h, g) {
     if (!h) return h;
     const [r, gg, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), a = 1 - g;
@@ -106,28 +114,26 @@
       pts.classList.toggle('lv-pre', !!pre);
     }
     const bk = row.classList.contains('bk-row'), [D, G] = DIM[bk ? 'bk' : 'row'];
-    if (strength === null || strength >= 0.999) {
+    const f = M.fade(strength, [D, G], ...thresholds);
+    if (!f) {
       row.classList.remove('lv-fade');
       for (const v of ['--lv-op', '--lv-gray', '--lv-lop', '--lv-lgray']) row.style.removeProperty(v);
       delete row.dataset.lvg;
-      if (bk && row.dataset.lvBg) { row.style.background = row.dataset.lvBg; row.style.color = row.dataset.lvFg; delete row.dataset.xbg; delete row.dataset.xfg; }
+      if (bk) {
+        row.style.removeProperty('--rb'); row.style.removeProperty('--rf');
+        delete row.dataset.xbg; delete row.dataset.xfg;
+      }
       return;
     }
-    const f = M.fade(strength, [D, G]), op = f.opacity, gray = f.gray;
+    const {opacity: op, gray, share: t} = f;
     row.classList.add('lv-fade');
     row.style.setProperty('--lv-op', op.toFixed(3)); row.style.setProperty('--lv-gray', gray.toFixed(3));
     if (bk) {  // export colours (bracket.js forImage) for this grey level
-      if (!row.dataset.lvBg) {
-        const st = row.getAttribute('style') || '';
-        row.dataset.lvBg = hex((st.match(/background:\s*([^;]+)/) || [])[1]) || '';
-        row.dataset.lvFg = hex((st.match(/(?:^|;)\s*color:\s*([^;]+)/) || [])[1]) || '';
-      }
+      const bg = hex(row.style.backgroundColor), fg = hex(row.style.color);
       row.dataset.lvg = gray.toFixed(3);
-      if (row.dataset.lvBg) {
-        row.dataset.xbg = grayMix(row.dataset.lvBg, gray); row.dataset.xfg = grayMix(row.dataset.lvFg, gray);
-        row.style.setProperty('--rb', row.dataset.xbg); row.style.setProperty('--rf', row.dataset.xfg);
-      }
-      const t = D < 1 ? (1 - op) / (1 - D) : 0;  // share of the full fade
+      row.dataset.xbg = grayMix(bg, gray) || row.style.backgroundColor;
+      row.dataset.xfg = grayMix(fg, gray) || row.style.color;
+      row.style.setProperty('--rb', row.dataset.xbg); row.style.setProperty('--rf', row.dataset.xfg);
       row.style.setProperty('--lv-lop', (1 - t * (1 - LOGO[0])).toFixed(3));
       row.style.setProperty('--lv-lgray', (t * LOGO[1]).toFixed(3));
     }
