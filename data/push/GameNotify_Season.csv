@@ -247,3 +247,5 @@ Year,Week,Key,Kind,At,Data
 2026,13,settled:2026-PO-R1-G16,settled,2026-12-08T09:38:12Z,"{""points"": [88.8, 96.02], ""winner"": ""Ivy:5"", ""flipped"": false}"
 2026,14,window:thu-2026-12-10,window,2026-12-11T04:46:01Z,
 2026,14,window:sun-early,window,2026-12-13T21:30:58Z,
+2026,14,final:2026-BOWL-MirageBowl,final,2026-12-14T00:46:01Z,"{""teams"": [{""league_id"": ""1331774544905510912"", ""roster_id"": ""1"", ""slot"": ""Ohio Valley:1"", ""name"": ""Belmont"", ""points"": 143.44}, {""league_id"": ""1331775170712444928"", ""roster_id"": ""6"", ""slot"": ""SEC:6"", ""name"": ""Mississippi State"", ""points"": 206.54}], ""winner"": ""SEC:6"", ""label"": ""Mirage Bowl""}"
+2026,14,window:sun-late,window,2026-12-14T00:46:01Z,
