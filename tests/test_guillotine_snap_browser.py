@@ -53,7 +53,7 @@ class GuillotineSnapBrowserTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.browser.close(); cls.pw.stop(); cls.server.shutdown(); cls.server.server_close()
 
-    def open(self, gd, week, espn_state, width=400, path='reports/special.html', my_team=None):
+    def open(self, gd, week, espn_state, width=400, path='reports/special.html', my_team=None, web_fonts=False):
         page = self.browser.new_page(viewport={'width': width, 'height': 1200}, service_workers='block', accept_downloads=True)
         store = json.dumps({'myTeam': my_team} if my_team else {})
         page.add_init_script("try{sessionStorage.setItem('ncaa180.push.snooze','1');localStorage.setItem('ncaa180.push',%s)}catch(e){}" % json.dumps(store))
@@ -75,8 +75,9 @@ class GuillotineSnapBrowserTests(unittest.TestCase):
             route.fulfill(content_type='application/json', body=json.dumps({'season': {'year': 2026}, 'week': {'number': week}, 'events': [ev]}))
         page.route('https://api.sleeper.app/**', api)
         page.route('https://site.api.espn.com/**', espn)
-        page.route('https://fonts.googleapis.com/**', lambda r: r.abort())
-        page.route('https://fonts.gstatic.com/**', lambda r: r.abort())
+        if not web_fonts:
+            page.route('https://fonts.googleapis.com/**', lambda r: r.abort())
+            page.route('https://fonts.gstatic.com/**', lambda r: r.abort())
         if gd is not None:
             page.route('**/scoreboard/index.json', lambda r: r.fulfill(content_type='application/json', body=json.dumps(idx)))
             page.route('**/2026/guillotine.json', lambda r: r.fulfill(content_type='application/json', body=json.dumps(gd)))
@@ -138,15 +139,23 @@ class GuillotineSnapBrowserTests(unittest.TestCase):
                 page.close()
 
     def test_live_table_fits_phone_image(self):
-        """The six live columns fit the 400 px image frame (no horizontal overflow)."""
-        page, errors = self.open(_gd(self.index, live=True), 13, LIVE, width=400)
+        """The six live columns fit the 400 px image frame (no horizontal overflow), measured with the
+        site's own fonts (Barlow / Barlow Condensed from Google Fonts): fallback fonts are wider and
+        would not match what a phone saves."""
+        page, errors = self.open(_gd(self.index, live=True), 13, LIVE, width=400, web_fonts=True)
+        if not page.evaluate("document.fonts.ready.then(()=>document.fonts.check('600 15px \"Barlow Condensed\"') && [...document.fonts].some(f=>f.family.includes('Barlow Condensed')&&f.status==='loaded'))"):
+            page.close()
+            self.skipTest('Google Fonts not reachable: the fit check needs the site fonts')
         call = self.save(page, page.locator('.gl-head>.snap-btn'), 'live-fit')
         over = page.evaluate("""async h=>{const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-10000px;top:0;width:400px;height:3000px;border:0';
             const css=[...document.querySelectorAll('style,link[rel="stylesheet"]')].map(n=>n.outerHTML).join('');
             document.body.append(f);await new Promise(r=>{f.onload=r;f.srcdoc=`<!doctype html><html><head><meta name="viewport" content="width=400">${css}</head><body style="margin:0"><div class="wrap" style="padding:12px">${h}</div></body></html>`;});
-            const d=f.contentDocument,t=d.querySelector('.live-t'),out=[...t.querySelectorAll('.gl-h>span,.gl-r>span')].filter(s=>s.scrollWidth>s.clientWidth+1).length;
-            const r={table:t.scrollWidth>t.clientWidth+1,cells:out};f.remove();return r;}""", call['html'])
-        self.assertEqual(over, {'table': False, 'cells': 0})
+            await f.contentDocument.fonts.ready;
+            const d=f.contentDocument,t=d.querySelector('.live-t');
+            const out=[...t.querySelectorAll('.gl-h>span,.gl-h button,.gl-r>span')].filter(s=>s.scrollWidth>s.clientWidth+1)
+              .map(s=>`${s.className||s.tagName}: "${s.textContent.trim().slice(0,30)}" ${s.scrollWidth}>${s.clientWidth}`);
+            const r={table:t.scrollWidth>t.clientWidth+1,cells:[...new Set(out)]};f.remove();return r;}""", call['html'])
+        self.assertEqual(over, {'table': False, 'cells': []})
         self.assertEqual(errors, [])
         page.close()
 
