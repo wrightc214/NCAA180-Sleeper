@@ -12,7 +12,7 @@
   const params=new URLSearchParams(location.search);
   let cfg,index,gd,metadata,colors,season,week,baseline=null,controller,timer,busy=false,gen=0,failures=0;
   const settings=new Map(),rosters=new Map();
-  let lastGames={},lastStats={},mnf={on:false,crunch:false};
+  let lastGames={},lastStats={},mnf={on:false,crunch:false},updatedAt=null,liveState={started:false,allFinal:false};
   async function get(url,signal){
     const abort=new AbortController(),cancel=()=>abort.abort();
     signal?.addEventListener('abort',cancel,{once:true});if(signal?.aborted)abort.abort();
@@ -31,7 +31,9 @@
   const darkBg=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(String(h||''));if(!m)return false;const c=[0,2,4].map(i=>parseInt(m[1].slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]<.18;};
   const icon=t=>{const x=ident(t);return `<span class="team-icon" style="background:${esc(x.primary||'#14213a')}">${x.logo?`<img src="${esc(x.logo_forced||darkBg(x.primary)&&x.logo_dark||x.logo)}" alt="" onerror="this.hidden=true">`:''}</span>`;};
   let mine='';try{const m=window.NCAA180?.myTeam?.();if(m)mine=`${m.conf}:${m.roster}`;}catch(e){}
-  const isMine=t=>mine&&`${index.leagues[lid(t)]?.label||''}:${t.r}`===mine;
+  // noMine: set while drawing a saved image, so the image looks the same for everyone (task 5.54).
+  let noMine=false;
+  const isMine=t=>!noMine&&mine&&`${index.leagues[lid(t)]?.label||''}:${t.r}`===mine;
   const teamHex=value=>/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(value)
     ? value.replace(/^#(.)(.)(.)$/,'#$1$1$2$2$3$3') : null;
   const adjustInk=(color,background)=>window.NCAA180?.access?.adjust(color,background)||color;
@@ -140,6 +142,7 @@
   }
   function liveView(){
     const L=liveRows(),last=week>=gd.last_week,n=L.items.length;
+    liveState={started:L.started,allFinal:!!L.allFinal};
     const label=last?'% to win':'% to survive';
     const head=`<section class="gl-head card">
       <div class="gl-k"><b>${n}</b><span>alive</span></div>
@@ -208,7 +211,69 @@
     body+=outList()+rules();
     const focusedSort=document.activeElement?.dataset.glSort;
     $('board').innerHTML=body;
+    addSnaps();
     if(focusedSort)$('board').querySelector(`[data-gl-sort="${focusedSort}"]`)?.focus({preventScroll:true});
+  }
+  // ---------- save image (task 5.54; site rule CW 2026-11-07, assets/snapshot.js) ----------
+  // One button per block of the board, added after every paint (paint() replaces the board, so the
+  // buttons never pile up). Each image is drawn again from the data with noMine set (no My Team row),
+  // in the 400 px phone layout, with the site labels: a live week is LIVE (or PREGAME before kickoff)
+  // · Unofficial · as of the last refresh; a frozen or finished week is FINAL.
+  const S=window.NCAASnap;
+  const asImage=draw=>{noMine=true;try{return draw();}finally{noMine=false;}};
+  const fragment=html=>{const d=document.createElement('div');d.innerHTML=html;return d;};
+  const snapFoot=()=>[cfg.brand,replaySrc?`${gd.name} ${gd.season} replay`:gd.name,wkName(week),
+    `${location.host}${location.pathname.replace(/[^/]*$/,'')}`].filter(Boolean).join(' · ');
+  const replayNote='Replay · not an official result';
+  function finalStamp(time){return {state:'final',...(time?{time}:{}),...(replaySrc?{note:replayNote}:{})};}
+  function weekStamp(){
+    if(frozen(week)||week!==liveWeek())return finalStamp();
+    const time=updatedAt||new Date();
+    if(liveState.allFinal)return finalStamp(time);
+    return {state:liveState.started?'live':'pregame',time};  // the label itself reads LIVE · UNOFFICIAL
+  }
+  function snapButton(host,label,make){
+    if(!S||!host||host.querySelector(':scope>.snap-btn'))return;
+    const b=S.button(label);host.classList.add('gl-snap-host');host.append(b);
+    b.addEventListener('keydown',e=>e.stopPropagation());
+    b.addEventListener('click',async e=>{
+      e.preventDefault();e.stopPropagation();  // inside <summary>: never toggles the list
+      if(b.disabled)return;b.disabled=true;b.classList.add('busy');
+      try{await S.save({footer:snapFoot(),scale:2,...make()});}
+      catch(err){b.title='Image could not be made: '+(err.message||err);console.error(err);window.alert(b.title);}
+      finally{b.disabled=false;b.classList.remove('busy');b.title='Save image';}
+    });
+  }
+  const tag=()=>`${gd.name} ${replaySrc?gd.season+' ':''}${wkName(week,true)}`;
+  function addSnaps(){
+    if(!S)return;
+    const board=$('board'),wk=wkName(week),fz=frozen(week),last=week>=gd.last_week;
+    // 1. the week on screen: header stats, state line, the table and its cut line
+    if(board.querySelector('.gl-table.live-t,.gl-table.fz-t'))
+      snapButton(board.querySelector('.gl-head'),`${wk} board`,()=>({
+        html:`<div class="gl-img">${asImage(()=>fz?frozenView(week):liveView())}</div>`,
+        name:`${tag()} board`,title:`${gd.name} · ${wk}`,stamp:weekStamp(),split:true,width:400}));
+    // 2. a finished week's cut: the cut line and the teams eliminated that week
+    const cut=fz&&!last&&board.querySelector('.fz-t .gl-cut');
+    if(cut){
+      cut.removeAttribute('aria-hidden');  // it now holds a button
+      snapButton(cut,`${wk} cut`,()=>{
+        const d=fragment(asImage(()=>frozenView(week))),t=d.querySelector('.gl-table.fz-t');
+        t.querySelectorAll('.gl-r:not(.gone)').forEach(r=>r.remove());
+        const n=t.querySelectorAll('.gl-r').length;
+        return {html:`<div class="gl-img"><p class="gl-state">${esc(wk)} · Final · ${n} team${n===1?'':'s'} eliminated</p>${t.outerHTML}</div>`,
+          name:`${tag()} cut`,title:`${gd.name} · ${wk} cut`,stamp:finalStamp(),split:true,width:400};
+      });
+    }
+    // 3. eliminated teams: always expanded in the image
+    snapButton(board.querySelector('details.gl-out>summary'),'Eliminated',()=>{
+      const d=fragment(asImage(outList)),x=d.querySelector('details.gl-out');x.open=true;
+      return {html:`<div class="gl-img">${x.outerHTML}</div>`,name:`${tag()} eliminated`,title:`${gd.name} · Eliminated`,
+        stamp:finalStamp(),split:true,width:400};
+    });
+    // 4. champion banner
+    snapButton(board.querySelector('.gl-champ'),`${gd.name} champion`,()=>({
+      html:`<div class="gl-img">${champBanner()}</div>`,name:`${tag()} champion`,title:`${gd.name} champion`,stamp:finalStamp(),width:400}));
   }
   // ---------- data ----------
   function schedule(){
@@ -235,7 +300,7 @@
       }catch(e){if(turn!==gen||signal.aborted)return;failed++;}}}
       await Promise.all(Array.from({length:Math.min(4,ids.length)},()=>worker()));
       if(turn!==gen)return;
-      failures=failed?failures+1:0;paint();
+      failures=failed?failures+1:0;updatedAt=new Date();paint();
       $('error').hidden=!failed;$('error').textContent=failed?`${failed} conference${failed===1?'':'s'} could not refresh; their last scores are kept.`:'';
       $('updated').textContent=`Updated ${new Date().toLocaleTimeString()} · Unofficial · ${mnf.on?`refreshes every ${mnf.crunch?'30 seconds':'5 minutes'} during Monday Night Football`:'tap Refresh for new scores'}`;
     }catch(e){if(turn!==gen||signal.aborted)return;failures++;paint();$('error').hidden=false;$('error').textContent=`Refresh failed: ${e.message}. Scores below have not been updated.`;}

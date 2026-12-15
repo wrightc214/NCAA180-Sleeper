@@ -2,7 +2,8 @@
 special_page.py -- reports/special.html, the Special Events tab (CW, 2026-11-14).
 
 One sub-tab per non-standard event (config/nav.json rows.special). Today: The Guillotine
-(scripts/guillotine.py writes its data; reports/assets/guillotine.js draws it live in the browser).
+(scripts/guillotine.py writes its data; reports/assets/guillotine.js draws it live in the browser, with a
+Save image button on each block of the board via assets/snapshot.js -- task 5.54).
 Static shell only: the page reads data/scoreboard/<season>/guillotine.json, the week's frozen
 projections, Sleeper and ESPN at view time. Rebuild after a design change; data changes need nothing.
 CWD = repo root.
@@ -59,6 +60,12 @@ CSS = """
 .gl-n,.gl-w{font-size:14px}.gl-t{font-size:13px}}
 [hidden]{display:none!important}
 .gl-champ .trophy{flex:none}
+.gl-snap-host{position:relative}
+.gl-snap-host>.snap-btn{position:absolute;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--panel,#fff);color:var(--mute);cursor:pointer}
+.snap-btn:hover{color:inherit}.snap-btn.busy{opacity:.5;cursor:progress}.snap-btn:focus-visible{outline:2px solid #38638b;outline-offset:2px}
+.gl-head>.snap-btn,.gl-champ>.snap-btn{top:6px;right:6px}.gl-champ{padding-right:40px}
+.gl-out>summary>.snap-btn{top:50%;right:0;transform:translateY(-50%)}.gl-out>summary h3.sec{padding-right:36px}
+.gl-cut>.snap-btn{left:0;top:-1px;width:24px;height:20px;border-radius:0 0 4px 4px;border-top:0}
 .gl-replay{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;background:var(--panel);font-size:14px}
 """ + TR.CSS
 
@@ -79,7 +86,7 @@ def main():
 <p id="error" role="alert" hidden></p>
 <div id="board" aria-live="polite"></div>
 </div>
-<script src="assets/scoreboard-core.js"></script><script src="assets/trophy.js"></script><script src="assets/guillotine-model.js"></script><script src="assets/guillotine.js" defer></script></body></html>'''
+<script src="assets/snapshot.js"></script><script src="assets/scoreboard-core.js"></script><script src="assets/trophy.js"></script><script src="assets/guillotine-model.js"></script><script src="assets/guillotine.js" defer></script></body></html>'''
     with open("reports/special.html", "w", encoding="utf-8") as f:
         f.write(page_head(f"{brand} {g.get('name', 'The Guillotine')}", CSS) + body)
 
