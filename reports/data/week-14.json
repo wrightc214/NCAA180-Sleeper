@@ -1,0 +1,332 @@
+{
+ "week": 14,
+ "phase": "post",
+ "round": "Sweet 16",
+ "avg": 136.15,
+ "median": 138.11,
+ "games": 15,
+ "top_scores": [
+  {
+   "Team": "Mississippi State",
+   "Lg": "SEC",
+   "Owner": "thatmansanti",
+   "P": 206.54,
+   "Opp": "Belmont",
+   "PA": 143.44,
+   "Margin": 63.1,
+   "Game": "Mirage Bowl",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Virginia",
+   "Lg": "ACC",
+   "Owner": "ChrisW21",
+   "P": 190.88,
+   "Opp": "South Carolina",
+   "PA": 132.48,
+   "Margin": 58.4,
+   "Game": "International Bowl",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Arizona State",
+   "Lg": "Pac-12",
+   "Owner": "wrightc214",
+   "P": 176.72,
+   "Opp": "Clemson",
+   "PA": 114.62,
+   "Margin": 62.1,
+   "Game": "Peach Quad \u00b7 Sweet 16",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Tulane",
+   "Lg": "Sun Belt",
+   "Owner": "claym89",
+   "P": 175.26,
+   "Opp": "",
+   "PA": null,
+   "Margin": null,
+   "Game": "NIT Qualifier Groups",
+   "Outcome": ""
+  },
+  {
+   "Team": "Hawaii",
+   "Lg": "Mountain West",
+   "Owner": "RicochetRay",
+   "P": 174.54,
+   "Opp": "Baylor",
+   "PA": 137.8,
+   "Margin": 36.74,
+   "Game": "Fiesta Quad \u00b7 Sweet 16",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Alcorn State",
+   "Lg": "HBCU",
+   "Owner": "wblack2012",
+   "P": 165.68,
+   "Opp": "",
+   "PA": null,
+   "Margin": null,
+   "Game": "NIT Qualifier Groups",
+   "Outcome": ""
+  },
+  {
+   "Team": "James Madison",
+   "Lg": "Wild",
+   "Owner": "Hart123",
+   "P": 164.88,
+   "Opp": "Michigan",
+   "PA": 163.46,
+   "Margin": 1.42,
+   "Game": "Poinsettia Bowl",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "NC State",
+   "Lg": "ACC",
+   "Owner": "EerieHush",
+   "P": 163.7,
+   "Opp": "Syracuse",
+   "PA": 127.28,
+   "Margin": 36.42,
+   "Game": "Fiesta Quad \u00b7 Sweet 16",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Michigan",
+   "Lg": "Big Ten",
+   "Owner": "chrispychicken",
+   "P": 163.46,
+   "Opp": "James Madison",
+   "PA": 164.88,
+   "Margin": -1.42,
+   "Game": "Poinsettia Bowl",
+   "Outcome": "Loss"
+  },
+  {
+   "Team": "North Carolina",
+   "Lg": "ACC",
+   "Owner": "MattyBent",
+   "P": 162.84,
+   "Opp": "",
+   "PA": null,
+   "Margin": null,
+   "Game": "NIT Qualifier Groups",
+   "Outcome": ""
+  }
+ ],
+ "leagues": [
+  {
+   "Lg": "SEC",
+   "Avg": 159.1
+  },
+  {
+   "Lg": "Pac-12",
+   "Avg": 148.12
+  },
+  {
+   "Lg": "ACC",
+   "Avg": 144.82
+  },
+  {
+   "Lg": "Big 12",
+   "Avg": 142.92
+  },
+  {
+   "Lg": "Wild",
+   "Avg": 142.41
+  },
+  {
+   "Lg": "Ivy",
+   "Avg": 140.88
+  },
+  {
+   "Lg": "Ohio Valley",
+   "Avg": 139.31
+  },
+  {
+   "Lg": "Big Ten",
+   "Avg": 134.68
+  },
+  {
+   "Lg": "HBCU",
+   "Avg": 134.09
+  },
+  {
+   "Lg": "Sun Belt",
+   "Avg": 132.04
+  },
+  {
+   "Lg": "Big East",
+   "Avg": 130.12
+  },
+  {
+   "Lg": "Mountain West",
+   "Avg": 128.35
+  },
+  {
+   "Lg": "Big Sky",
+   "Avg": 112.33
+  },
+  {
+   "Lg": "CUSA",
+   "Avg": 112.27
+  },
+  {
+   "Lg": "Pioneer",
+   "Avg": 94.64
+  }
+ ],
+ "awards": {
+  "high": {
+   "Team": "Mississippi State",
+   "Lg": "SEC",
+   "Owner": "thatmansanti",
+   "P": 206.54,
+   "Opp": "Belmont",
+   "PA": 143.44,
+   "Margin": 63.1,
+   "Game": "Mirage Bowl",
+   "Outcome": "Win"
+  },
+  "low": {
+   "Team": "Florida International",
+   "Lg": "CUSA",
+   "Owner": "Woolley69",
+   "P": 65.2,
+   "Opp": "",
+   "PA": null,
+   "Margin": null,
+   "Game": "NIT Qualifier Groups",
+   "Outcome": ""
+  },
+  "blowout": {
+   "Team": "Mississippi State",
+   "Lg": "SEC",
+   "Owner": "thatmansanti",
+   "P": 206.54,
+   "Opp": "Belmont",
+   "PA": 143.44,
+   "Margin": 63.1,
+   "Game": "Mirage Bowl",
+   "Outcome": "Win"
+  },
+  "closest": {
+   "Team": "James Madison",
+   "Lg": "Wild",
+   "Owner": "Hart123",
+   "P": 164.88,
+   "Opp": "Michigan",
+   "PA": 163.46,
+   "Margin": 1.42,
+   "Game": "Poinsettia Bowl",
+   "Outcome": "Win"
+  },
+  "lucky": {
+   "Team": "Illinois",
+   "Lg": "Big Ten",
+   "Owner": "richardson98",
+   "P": 110.36,
+   "Opp": "Eastern Washington",
+   "PA": 85.86,
+   "Margin": 24.5,
+   "Game": "Military Bowl",
+   "Outcome": "Win"
+  },
+  "badbeat": {
+   "Team": "Michigan",
+   "Lg": "Big Ten",
+   "Owner": "chrispychicken",
+   "P": 163.46,
+   "Opp": "James Madison",
+   "PA": 164.88,
+   "Margin": -1.42,
+   "Game": "Poinsettia Bowl",
+   "Outcome": "Loss"
+  },
+  "bench": {
+   "Team": "Dartmouth",
+   "Lg": "Ivy",
+   "Owner": "jtheadrick98",
+   "P": 162.74,
+   "Opp": "Middle Tennessee State",
+   "PA": 152.54,
+   "Margin": 10.2,
+   "Game": "Rose Quad \u00b7 Sweet 16",
+   "Outcome": "Win",
+   "Bench": 209.58
+  },
+  "ybs": {
+   "Team": "Wofford",
+   "Lg": "Pioneer",
+   "Owner": "doseofthestars",
+   "P": 94.64,
+   "Opp": "",
+   "PA": null,
+   "Margin": null,
+   "Game": "NIT Qualifier Groups",
+   "Outcome": "",
+   "Max": 185.8,
+   "Left": 91.16
+  },
+  "exceed": {
+   "Team": "Virginia",
+   "Lg": "ACC",
+   "Owner": "ChrisW21",
+   "P": 190.88,
+   "Opp": "South Carolina",
+   "PA": 132.48,
+   "Margin": 58.4,
+   "Game": "International Bowl",
+   "Outcome": "Win",
+   "Proj": 135.14,
+   "Over": 55.74
+  }
+ },
+ "players": [
+  {
+   "Pos": "QB",
+   "Name": "Josh Allen",
+   "NFL": "BUF",
+   "Pts": 34.14,
+   "Started": 13
+  },
+  {
+   "Pos": "RB",
+   "Name": "Chuba Hubbard",
+   "NFL": "CAR",
+   "Pts": 39.5,
+   "Started": 14
+  },
+  {
+   "Pos": "WR",
+   "Name": "Jaxon Smith-Njigba",
+   "NFL": "SEA",
+   "Pts": 42.1,
+   "Started": 15
+  },
+  {
+   "Pos": "TE",
+   "Name": "Tommy Tremble",
+   "NFL": "CAR",
+   "Pts": 25.7,
+   "Started": 1
+  },
+  {
+   "Pos": "K",
+   "Name": "Jason Sanders",
+   "NFL": "NYJ",
+   "Pts": 18.0,
+   "Started": 5
+  },
+  {
+   "Pos": "DEF",
+   "Name": "Seattle Seahawks",
+   "NFL": "SEA",
+   "Pts": 19.0,
+   "Started": 11
+  }
+ ]
+}

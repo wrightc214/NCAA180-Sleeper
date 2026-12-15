@@ -3,3 +3,5 @@ Year,AnnouncementID,Event,SentAt,Devices,Test
 2026,2026-w12-guillotine,results,2026-12-01T23:15:37Z,5,False
 2026,2026-playoff-field,playoff_field,HELD-by-CW-2026-12-01 (delete this row to release),0,False
 2026,2026-w13-guillotine,guillotine,2026-12-08T09:39:53Z,5,False
+2026,2026-w13-results,results,2026-12-15T09:38:57Z,5,False
+2026,2026-w14-guillotine,guillotine,2026-12-15T09:38:58Z,5,False

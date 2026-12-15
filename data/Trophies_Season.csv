@@ -14,3 +14,19 @@ Season,EventType,Event,Round,Team,Conference,LeagueID,RosterID,ManagerUserID,Man
 2026,CCG,SEC Championship,,Kentucky,SEC,1331775170712444928,8,970737030692937728,Stumpy44,assets/trophies/conferences/SEC.png,Final,Postseason_Season.csv
 2026,CCG,Sun Belt Championship,,Southern Miss,Sun Belt,1331774846710849536,9,380128482900062208,denvermanning,assets/trophies/conferences/Sun Belt.png,Final,Postseason_Season.csv
 2026,CCG,Wild Championship,,Montana,Wild,1331774454493122560,1,457579310098673664,LanceBoneau,assets/trophies/conferences/Wild.png,Final,Postseason_Season.csv
+2026,Bowl,Armed Forces Bowl,,Texas,Big 12,1331774880181399552,6,335910160469880832,elianbruger,assets/trophies/bowls/Armed Forces Bowl.png,Final,Postseason_Season.csv
+2026,Bowl,Bacardi Bowl,,Florida A&M,HBCU,1331774630620332032,5,1072700435921838080,DaMagic436,assets/trophies/bowls/Bacardi Bowl.png,Final,Postseason_Season.csv
+2026,Bowl,Bahamas Bowl,,Chattanooga,Ohio Valley,1331774544905510912,4,472879969664495616,ethansherwood22,assets/trophies/bowls/Bahamas Bowl.png,Final,Postseason_Season.csv
+2026,Bowl,Bluebonnet Bowl,,Georgia,SEC,1331775170712444928,7,461680102409760768,kodakjack,assets/trophies/bowls/Bluebonnet Bowl.png,Final,Postseason_Season.csv
+2026,Bowl,Camellia Bowl,,Stony Brook,Big Sky,1316899756005412864,5,465934519652839424,agrakush,assets/trophies/bowls/Camellia Bowl.png,Final,Postseason_Season.csv
+2026,Bowl,Copper Bowl,,Texas State,CUSA,1331774695346823168,9,787224085817044992,masshole4eva,assets/trophies/bowls/Copper Bowl.png,Final,Postseason_Season.csv
+2026,Bowl,Gotham Bowl,,Florida Atlantic,CUSA,1331774695346823168,3,599286882408394752,Botro,assets/trophies/bowls/Gotham Bowl.png,Final,Postseason_Season.csv
+2026,Bowl,Idaho Potato Bowl,,UTSA,Sun Belt,1331774846710849536,12,465297932204109824,utsa,assets/trophies/bowls/Idaho Potato Bowl.png,Final,Postseason_Season.csv
+2026,Bowl,International Bowl,,Virginia,ACC,1331774915392577536,1,571754879825395712,ChrisW21,assets/trophies/bowls/International Bowl.png,Final,Postseason_Season.csv
+2026,Bowl,Military Bowl,,Illinois,Big Ten,1316899936696016896,10,459225788735025152,richardson98,assets/trophies/bowls/Military Bowl.png,Final,Postseason_Season.csv
+2026,Bowl,Mirage Bowl,,Mississippi State,SEC,1331775170712444928,6,510556455562792960,thatmansanti,assets/trophies/bowls/Mirage Bowl.png,Final,Postseason_Season.csv
+2026,Bowl,Motor City Bowl,,Columbia,Ivy,1331774741488369664,4,570803989783429120,alecgagnon2001,assets/trophies/bowls/Motor City Bowl.png,Final,Postseason_Season.csv
+2026,Bowl,Pelican Bowl,,FSU,ACC,1331774915392577536,5,468618720470626304,Yarby,assets/trophies/bowls/Pelican Bowl.png,Final,Postseason_Season.csv
+2026,Bowl,Poinsettia Bowl,,James Madison,Wild,1331774454493122560,2,545391514915762176,Hart123,assets/trophies/bowls/Poinsettia Bowl.png,Final,Postseason_Season.csv
+2026,Bowl,Vulcan Bowl,,Wisconsin,Big Ten,1316899936696016896,6,460511267564548096,laxbro000,assets/trophies/bowls/Vulcan Bowl.png,Final,Postseason_Season.csv
+2026,Bowl,Zia Bowl,,Holy Cross,Pioneer,1331774804222545920,2,468638573403303936,DownLoMoJo,assets/trophies/bowls/Zia Bowl.png,Final,Postseason_Season.csv

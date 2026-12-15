@@ -196,12 +196,22 @@
           "requested_handle": "mrhawke19",
           "seed": 9
         },
-        "winner": null,
-        "frozen": false,
-        "score_a": 0.0,
-        "score_b": 0.0,
-        "snapshot_a": null,
-        "snapshot_b": null
+        "winner": {
+          "league_id": "1316899936696016896",
+          "roster_id": "6",
+          "league": "NCAA BIG 10",
+          "team": "Wisconsin",
+          "user_id": "460511267564548096",
+          "username": "laxbro000",
+          "display_name": "laxbro000",
+          "requested_handle": "laxbro000",
+          "seed": 8
+        },
+        "frozen": true,
+        "score_a": 154.98,
+        "score_b": 114.0,
+        "snapshot_a": 154.98,
+        "snapshot_b": 114.0
       },
       {
         "a": {
@@ -316,12 +326,22 @@
           "requested_handle": "broncozzz",
           "seed": 10
         },
-        "winner": null,
-        "frozen": false,
-        "score_a": 0.0,
-        "score_b": 0.0,
-        "snapshot_a": null,
-        "snapshot_b": null
+        "winner": {
+          "league_id": "1316899756005412864",
+          "roster_id": "5",
+          "league": "NCAA BIG SKY",
+          "team": "Stony Brook",
+          "user_id": "465934519652839424",
+          "username": "agrakush",
+          "display_name": "agrakush",
+          "requested_handle": "agrakush",
+          "seed": 7
+        },
+        "frozen": true,
+        "score_a": 138.18,
+        "score_b": 88.26,
+        "snapshot_a": 138.18,
+        "snapshot_b": 88.26
       },
       {
         "a": {
@@ -376,12 +396,22 @@
           "requested_handle": "whiskyscientist",
           "seed": 11
         },
-        "winner": null,
-        "frozen": false,
-        "score_a": 0.0,
-        "score_b": 0.0,
-        "snapshot_a": null,
-        "snapshot_b": null
+        "winner": {
+          "league_id": "1331774915392577536",
+          "roster_id": "6",
+          "league": "NCAA ACC",
+          "team": "Wake Forest",
+          "user_id": "463453800313647104",
+          "username": "whiskyscientist",
+          "display_name": "WhiskyScientist",
+          "requested_handle": "whiskyscientist",
+          "seed": 11
+        },
+        "frozen": true,
+        "score_a": 85.86,
+        "score_b": 96.48,
+        "snapshot_a": 85.86,
+        "snapshot_b": 96.48
       }
     ],
     [
@@ -397,11 +427,21 @@
           "requested_handle": "wrightc214",
           "seed": 1
         },
-        "b": null,
+        "b": {
+          "league_id": "1316899936696016896",
+          "roster_id": "6",
+          "league": "NCAA BIG 10",
+          "team": "Wisconsin",
+          "user_id": "460511267564548096",
+          "username": "laxbro000",
+          "display_name": "laxbro000",
+          "requested_handle": "laxbro000",
+          "seed": 8
+        },
         "winner": null,
         "frozen": false,
-        "score_a": null,
-        "score_b": null,
+        "score_a": 0.0,
+        "score_b": 0.0,
         "snapshot_a": null,
         "snapshot_b": null
       },
@@ -447,11 +487,21 @@
           "requested_handle": "linkoftime1",
           "seed": 2
         },
-        "b": null,
+        "b": {
+          "league_id": "1316899756005412864",
+          "roster_id": "5",
+          "league": "NCAA BIG SKY",
+          "team": "Stony Brook",
+          "user_id": "465934519652839424",
+          "username": "agrakush",
+          "display_name": "agrakush",
+          "requested_handle": "agrakush",
+          "seed": 7
+        },
         "winner": null,
         "frozen": false,
-        "score_a": null,
-        "score_b": null,
+        "score_a": 0.0,
+        "score_b": 0.0,
         "snapshot_a": null,
         "snapshot_b": null
       },
@@ -467,11 +517,21 @@
           "requested_handle": "romantryert",
           "seed": 3
         },
-        "b": null,
+        "b": {
+          "league_id": "1331774915392577536",
+          "roster_id": "6",
+          "league": "NCAA ACC",
+          "team": "Wake Forest",
+          "user_id": "463453800313647104",
+          "username": "whiskyscientist",
+          "display_name": "WhiskyScientist",
+          "requested_handle": "whiskyscientist",
+          "seed": 11
+        },
         "winner": null,
         "frozen": false,
-        "score_a": null,
-        "score_b": null,
+        "score_a": 0.0,
+        "score_b": 0.0,
         "snapshot_a": null,
         "snapshot_b": null
       }
