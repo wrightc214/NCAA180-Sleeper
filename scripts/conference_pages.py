@@ -23,6 +23,7 @@ import league_config as lcfg  # noqa: E402
 import team_names as tn  # noqa: E402
 from site_common import logo_info, menu_html, page_head, team_colors  # noqa: E402
 from team_pages import identity as team_identity, norm_league, rid, slug  # noqa: E402
+from records_page import lg_short  # noqa: E402 (the Records page's conference short names)
 
 STANDING_FILES = (
     "data/Standings_Historic.csv",
@@ -103,6 +104,14 @@ CSS = """
 .cf-trophy-row figure{margin:0}.cf-trophy-meta{font-size:13px}.cf-trophy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .cf-ccg-feature{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);margin:10px 0}
 .cf-ccg-feature figure{margin:0}
+.cf-records{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+.cf-records article{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel)}
+.cf-records h3{font-size:14px;margin:0 0 6px}.cf-records h3 small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.cf-records ol{list-style:none;margin:0;padding:0}.cf-records li{display:grid;grid-template-columns:2.2em 1fr auto;gap:8px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line)}
+.cf-records li:first-child{border-top:0}.cf-records .k{color:var(--mute);font-variant-numeric:tabular-nums}.cf-records .v{font-weight:700;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.cf-records small{display:block;color:var(--mute);font-size:12px}.cf-records .live{font-size:11px;font-weight:700;margin-left:6px;color:var(--accent)}
+.cf-ic-conf{display:inline-flex;align-items:center;gap:8px;font-weight:700}.cf-ic-conf img{width:32px;height:32px;object-fit:contain;background:#fff;border-radius:6px;padding:2px;box-sizing:border-box}
+.cf-table tfoot td{font-weight:700}
 .cf-h2h-scroll{max-height:65vh;overflow:auto;background:var(--panel)}
 .cf-h2h-scroll table{border-collapse:separate;border-spacing:0}
 .cf-table.cf-h2h-scroll th,.cf-table.cf-h2h-scroll td{text-align:center;padding:4px;border-right:1px solid var(--line)}
@@ -230,6 +239,91 @@ def _rank_lookup():
         frame = frame.sort_values("ThroughWeek").drop_duplicates(["Year", "LeagueName", "RosterID"], keep="last")
         for row in frame.to_dict("records"):
             out[(int(row["Year"]), norm_league(row["LeagueName"]), rid(row["RosterID"]))] = int(row["Rank"])
+    return out
+
+
+def _current_ccg_winners(path="data/Postseason_Season.csv"):
+    """Decided conference championship games in the season feed: {(year, norm): roster}. Archived seasons
+    read the CCG from their matchups; the current season's CCG lives only in this feed until archived."""
+    out = {}
+    for row in _read(path).to_dict("records"):
+        if row.get("Round") == "CCG" and row.get("Status") == "Final" and row.get("Outcome") == "Win":
+            out[(int(float(row["Year"])), norm_league(row["LeagueName"]))] = rid(row["RosterID"])
+    return out
+
+
+RECORD_FIELDS = ("Category", "Rank", "Value", "Year", "Team", "Owner", "League", "Detail", "Dagger", "Live", "Hover")
+
+
+def record_book(path="data/Records_Lists.json"):
+    """Conference-filtered record book (CP-12, task 5.29.9) from the Records page's own rankings.
+
+    records_page.py writes every list with its conference-filter candidates; this applies the Records page's
+    filter (each conference's first N of the same ranking; milestones scoped to the conference) and, separately,
+    picks national top-N entries held by the conference's teams. No second record engine.
+    Returns short name -> {"season", "conference": [...], "national": [...]}, or {} without the source.
+    """
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        return {}
+    shorts = {t for s in data["sections"] for l in s["lists"] for r in l["rows"]
+              for t in str(r.get("Lgs", "")).split("|") if t}
+    shorts |= {r["Scope"] for s in data["sections"] for l in s["lists"] for r in l["rows"] if r.get("Scope")}
+    out = {}
+    for short in sorted(shorts):
+        conference, national = [], []
+        for section in data["sections"]:
+            for lst in section["lists"]:
+                rows = lst["rows"]
+                scope = any(r["Category"] == "Milestone" for r in rows)
+                n = max((r.get("N") or 0 for r in rows), default=0)
+                tagged = lambda r: short in str(r.get("Lgs", "")).split("|")  # noqa: E731
+                mine = [r for r in rows if r.get("Scope") == short] if scope else [r for r in rows if tagged(r)]
+                if not scope and n:
+                    mine = mine[:n]
+                ranked, position = [], 0
+                for r in mine:
+                    row = {k: r.get(k) for k in RECORD_FIELDS if r.get(k) not in (None, "")}
+                    if not scope and r["Category"] != "Champion" and (isinstance(r.get("Rank"), int) or r.get("Rank") == ""):
+                        position += 1
+                        row["Rank"] = position  # the Records page renumbers a filtered list the same way
+                    ranked.append(row)
+                if ranked:
+                    conference.append({"section": section["title"], "title": lst["title"], "rows": ranked})
+                held = [] if scope else [{k: r.get(k) for k in RECORD_FIELDS if r.get(k) not in (None, "")}
+                                         for r in rows if r.get("Shown", True) and not r.get("Scope") and tagged(r)]
+                if held:
+                    national.append({"section": section["title"], "title": lst["title"], "rows": held})
+        out[short] = {"season": data.get("season"), "conference": conference, "national": national}
+    return out
+
+
+def _top25_lookup():
+    """Teams in the national Top 25 per season and conference (CP-11). Uses the Final poll when the
+    season has one, otherwise the latest weekly Top 25 (labelled as such). {(year, norm): {...}}."""
+    frames = [f for f in (_read(path) for path in RANK_FILES) if not f.empty and "PollType" in f]
+    if not frames:
+        return {}
+    polls = pd.concat(frames, ignore_index=True)
+    polls = polls[polls["PollType"].isin(["Final", "Top25"])].copy()
+    for col in ("Year", "ThroughWeek", "Rank"):
+        polls[col] = pd.to_numeric(polls[col], errors="coerce")
+    polls = polls.dropna(subset=["Year", "ThroughWeek", "Rank"])
+    out = {}
+    for year, rows in polls.groupby("Year"):
+        final = rows[rows["PollType"] == "Final"]
+        if not final.empty:
+            pick, label = final[final["ThroughWeek"] == final["ThroughWeek"].max()], "Final"
+        else:
+            weekly = rows[rows["PollType"] == "Top25"]
+            pick, label = weekly[weekly["ThroughWeek"] == weekly["ThroughWeek"].max()], "Latest"
+        ranked = pick[pick["Rank"] <= 25]
+        week = int(pick["ThroughWeek"].max())
+        for norm in {norm_league(n) for n in rows["LeagueName"].dropna()}:
+            out[(int(year), norm)] = {"count": 0, "poll": label, "week": week}
+        for name, group in ranked.groupby("LeagueName"):
+            out[(int(year), norm_league(name))]["count"] = int(group["RosterID"].nunique())
     return out
 
 
@@ -484,6 +578,60 @@ def _head_to_head_postseason(history, current, current_year):
                     meeting["tie"] = True
                 by_conference.setdefault(conference, []).append(meeting)
     return meetings
+
+
+def _postseason_category(game):
+    """Filter category; a playoff third-place game counts once, as a bowl (as in All-time standings)."""
+    if game.event == "Playoff":
+        return "bowl" if game.stage.startswith("Third Place") else "cfp"
+    return {"Bowl": "bowl", "NIT": "nit"}[game.event]
+
+
+def _interconference_postseason(current_year):
+    """Interconference postseason games by season and conference (CP-10).
+
+    Uses the Conference Cup's game set, classification and dedupe: two-team Playoff, Bowl and NIT
+    games between conferences. Points are standard scoring. A season with no published results is
+    left out (None), never counted as zero.
+    """
+    import conference_cup as cup
+    from postseason_export import league_ids
+
+    names = {(year, league): name for (year, name), league in league_ids().items()}
+    out = {}
+    for year, membership in sorted(cup.index_membership().items()):
+        active = year == current_year
+        if not active and not (Path("data/postseason") / f"{year}.json").is_file():
+            continue
+        games, _issues = cup.unique_games(cup.season_games(year, active), membership)
+        scores = cup.game_scores(year, active)
+        by_conference = out.setdefault(year, {})
+        for game in games.values():
+            if not cup.interconference(game):
+                continue
+            stage_label = game.stage if game.event != "Bowl" else "Bowl"
+            for own, other in (game.teams, game.teams[::-1]):
+                own_name, other_name = names.get((year, own[0]), ""), names.get((year, other[0]), "")
+                if not own_name or not other_name:
+                    continue
+                pf = scores.get((game.event, game.week, own))
+                pa = scores.get((game.event, game.week, other))
+                if game.final and game.winner:
+                    status, result = "Final", "win" if game.winner == own else "loss"
+                else:
+                    status, result = ("Pending" if active else "Unavailable"), None
+                by_conference.setdefault(norm_league(own_name), []).append({
+                    "week": game.week, "event": game.event, "stage": stage_label,
+                    "category": _postseason_category(game), "status": status, "result": result,
+                    "roster": rid(own[1]), "team": tn.season_name(year, own_name, own[1]) or own_name,
+                    "opponentKey": norm_league(other_name), "opponentLeagueName": other_name,
+                    "opponentRoster": rid(other[1]),
+                    "opponentTeam": tn.season_name(year, other_name, other[1]) or other_name,
+                    "pf": pf, "pa": pa,
+                })
+        for rows in by_conference.values():
+            rows.sort(key=lambda row: (row["week"], row["event"], row["team"]))
+    return out
 
 
 def _regular_matchup_stats(matchups):
@@ -834,6 +982,8 @@ def legend_lookup(seasons_path="data/ManagerSeasons_AllTime.csv", managers_path=
         conf_managers.sort(key=lambda m: (m["conferenceRank"], m["manager"].lower()))
         out[norm] = {"teams": conf_teams, "managers": conf_managers,
                      "total": round(float(conf_rows["Legend"].sum()), 1),
+                     # Season history (CP-11): Legend points earned in this Conference each season.
+                     "bySeason": {int(y): round(float(v), 1) for y, v in conf_rows.groupby("Year")["Legend"].sum().items()},
                      "throughSeason": int(rows["Year"].max()),
                      "nationalTeams": len(teams), "nationalManagers": manager_count}
     # Cumulative Conference totals and their national rank, for the comparison hub (CP-15).
@@ -845,10 +995,44 @@ def legend_lookup(seasons_path="data/ManagerSeasons_AllTime.csv", managers_path=
     return out
 
 
+def _national_by_season(groups, activity_conferences, activity_tx_years):
+    """National per-season baselines for the season-history charts (CP-11): standard points per game
+    across every team with regular-season data, and transactions per team where coverage exists."""
+    out = {}
+    years = sorted({year for group in groups.values() for year in group["seasons"]})
+    for year in years:
+        teams = [t for group in groups.values() for t in group["seasons"].get(year, [])]
+        scored = [t for t in teams if t["pf"] is not None and (t["wins"] + t["losses"] + t["ties"])]
+        games = sum(t["wins"] + t["losses"] + t["ties"] for t in scored)
+        row = {"teams": len(teams), "ppg": round(sum(t["pf"] for t in scored) / games, 2) if games else None,
+               "transactionsPerTeam": None}
+        if year in activity_tx_years:
+            counted = [(values, len(groups[norm]["seasons"].get(year, []))) for (y, norm), values in activity_conferences.items()
+                       if y == year and norm in groups and "transactions" in values]
+            members = sum(n for _, n in counted)
+            if members:
+                row["transactionsPerTeam"] = round(sum(v["transactions"] for v, _ in counted) / members, 2)
+        out[year] = row
+    return out
+
+
+def _opponent_links(rows, groups, display):
+    """Resolve each opponent conference to its page slug and display name."""
+    out = []
+    for row in rows:
+        key = row["opponentKey"]
+        group = groups.get(key)
+        out.append({k: v for k, v in row.items() if k not in ("opponentKey", "opponentLeagueName")} | {
+            "opponentSlug": group["slug"] if group else None,
+            "opponentName": group["name"] if group else display.get(key, re.sub(r"^NCAA\s+", "", row["opponentLeagueName"], flags=re.I).title()),
+        })
+    return out
+
+
 def build_payload(standings, current_year=None, ranks=None, max_points=None, trophy_counts=None,
                   display=None, colors=None, postseason=None, complete_postseason_years=None,
                   conference_meta=None, current_members=None, all_seasons=None, matchups=None, activity=None,
-                  active_events=None, legend=None, h2h_postseason=None):
+                  active_events=None, legend=None, h2h_postseason=None, interconference=None, top25=None, ccg_winners=None, records=None):
     """Build the client contract; extracted for fixture-based regression tests."""
     ranks, max_points, trophy_counts = ranks or {}, max_points or {}, trophy_counts or {}
     display, colors = display or {}, colors or {}
@@ -859,6 +1043,10 @@ def build_payload(standings, current_year=None, ranks=None, max_points=None, tro
     active_events = active_events or {}
     legend = legend or {}
     h2h_postseason = h2h_postseason or {}
+    interconference = interconference or {}
+    top25 = top25 or {}
+    ccg_winners = ccg_winners or {}
+    records = records or {}
     activity = activity or ({}, set(), {})
     activity_teams, activity_tx_years, activity_conferences = activity
     regular_stats = _regular_matchup_stats(matchups)
@@ -913,7 +1101,8 @@ def build_payload(standings, current_year=None, ranks=None, max_points=None, tro
         group = groups.setdefault(norm, {"name": meta["name"], "leagueName": meta["leagueName"],
                                          "slug": slug(meta["leagueName"]), "seasons": {}})
         group["knownSeasons"] = meta["seasons"]
-    index = {"currentSeason": current_year, "seasons": sorted(set(all_seasons or years) | {current_year}), "conferences": []}
+    index = {"currentSeason": current_year, "seasons": sorted(set(all_seasons or years) | {current_year}), "conferences": [],
+             "national": _national_by_season(groups, activity_conferences, activity_tx_years)}
     pages = {}
     for norm, group in sorted(groups.items(), key=lambda kv: kv[1]["name"].casefold()):
         short = group["name"]
@@ -964,7 +1153,11 @@ def build_payload(standings, current_year=None, ranks=None, max_points=None, tro
             seasons.append({"year": year, "members": len({t["roster"] for t in teams}), "teams": teams,
                             "matchups": matchups.get((year, norm), []), "activity": activity_summary,
                             "activeEvents": active_events.get((year, norm), []),
-                            "headToHeadPostseason": h2h_postseason[year].get(norm, []) if year in h2h_postseason else None})
+                            "headToHeadPostseason": h2h_postseason[year].get(norm, []) if year in h2h_postseason else None,
+                            "top25": top25.get((year, norm)),
+                            "ccgWinnerRoster": ccg_winners.get((year, norm)),
+                            "interconferencePostseason": _opponent_links(interconference[year].get(norm, []), groups, display)
+                            if year in interconference else None})
         known_seasons = group.get("knownSeasons", sorted(group["seasons"]))
         active = current_year in known_seasons
         current = next((s for s in seasons if s["year"] == current_year), None)
@@ -978,7 +1171,10 @@ def build_payload(standings, current_year=None, ranks=None, max_points=None, tro
             item["legendTotal"] = conf_legend["total"]
             item["legendTotalRank"] = conf_legend.get("totalRank")
         index["conferences"].append(item)
-        pages[group["slug"]] = {"conference": item, "seasons": seasons, "legend": conf_legend}
+        # Record book (CP-12): the Records page tags each entry with the conference's short name.
+        records_short = lg_short(group["leagueName"]) if records else None
+        pages[group["slug"]] = {"conference": item, "seasons": seasons, "legend": conf_legend,
+                                "records": records.get(records_short) if records else None}
     return index, pages
 
 
@@ -992,7 +1188,8 @@ def _write_json(path, data):
 
 def write_page(path=PAGE):
     import trophies as TR
-    css = CSS + TR.CSS
+    from team_pages import chart_css
+    css = CSS + TR.CSS + chart_css()
     body = f"""
 <div class="wrap">
 {menu_html("conference", ("conference",))}
@@ -1001,7 +1198,7 @@ def write_page(path=PAGE):
   <label for="cf-season">Season <select id="cf-season" aria-label="Season"></select></label>
 </div>
 <header class="cf-head" id="cf-head"><img id="cf-logo" alt="" hidden><div><div class="eyebrow" id="cf-eyebrow">Conference</div><h1 id="cf-name">Loading…</h1><div class="summary" id="cf-summary"></div></div></header>
-<nav class="cf-jump" aria-label="Conference page sections"><a href="#cf-standings">Standings</a><a href="#cf-matchups">Matchups</a><a href="#cf-events">Active events</a><a href="#cf-activity">Team activity</a><a href="#cf-all-time">All-time standings</a><a href="#cf-legend">Legend Score</a><a href="#cf-h2h">Head to head</a><a href="#cf-trophies">Trophy case</a><a href="#cf-ccg-history">Championship history</a></nav>
+<nav class="cf-jump" aria-label="Conference page sections"><a href="#cf-standings">Standings</a><a href="#cf-matchups">Matchups</a><a href="#cf-events">Active events</a><a href="#cf-activity">Team activity</a><a href="#cf-all-time">All-time standings</a><a href="#cf-history">Season history</a><a href="#cf-legend">Legend Score</a><a href="#cf-h2h">Head to head</a><a href="#cf-interconference">Interconference postseason</a><a href="#cf-trophies">Trophy case</a><a href="#cf-ccg-history">Championship history</a><a href="#cf-records">Record book</a></nav>
 <main id="cf-page" hidden>
   <section id="cf-standings"><h2>Regular-season standings</h2>
     <p class="cf-note" id="cf-standings-note"></p>
@@ -1036,6 +1233,16 @@ def write_page(path=PAGE):
       <th class="n optional" data-col="ppg" data-sort="ppg"><button type="button">Points/game</button></th><th class="n" data-sort="seasons"><button type="button">Seasons</button></th>
     </tr></thead><tbody></tbody><tfoot></tfoot></table></div>
   </section>
+  <section id="cf-history"><h2>Season-by-season history</h2>
+    <p class="cf-note" id="cf-history-summary"></p>
+    <div class="cf-table"><table id="cf-history-table"><thead><tr>
+      <th>Season</th><th class="n">Teams</th><th>Champion</th><th class="n">CFP bids</th><th class="n">CFP</th><th class="n">NIT</th>
+      <th class="n">Bowls</th><th class="n"><abbr title="National titles">Natl. titles</abbr></th><th class="n"><abbr title="Teams in the final national Top 25">Top 25</abbr></th>
+      <th class="n"><abbr title="Standard-scoring points per regular-season game">Std. PPG</abbr></th><th class="n">Cup points</th><th class="n">Cup rank</th><th class="n">Prestige</th>
+    </tr></thead><tbody></tbody></table></div>
+    <div class="tm-charts" id="cf-history-charts"></div>
+    <p class="cf-note" id="cf-history-note">Champion = conference championship game winner. CFP, NIT and bowl records count every recorded postseason game for the conference's teams, as in All-time standings (a playoff third-place game counts as a bowl). Top 25 = teams ranked in that season's Final poll; the current season uses the latest weekly Top 25. Std. PPG is standard-scoring points per regular-season game, so eras compare on one scoring system. Cup points, Cup rank and Prestige (grade and rank, three-year half-life) come from the Conference Cup; a provisional Cup season is marked. — means the source data is not available, not zero.</p>
+  </section>
   <section id="cf-legend"><h2>Legend Score</h2>
     <p class="cf-note" id="cf-legend-note"></p>
     <div class="cf-legend-views" role="group" aria-label="Legend Score view"><button type="button" data-view="team" aria-pressed="true">By Team</button><button type="button" data-view="manager" aria-pressed="false">By Manager</button></div>
@@ -1058,16 +1265,37 @@ def write_page(path=PAGE):
       <div id="cf-h2h-meetings"></div>
     </dialog>
   </section>
+  <section id="cf-interconference"><h2>Interconference postseason records</h2>
+    <div class="cf-all-controls" data-nosnap-part>
+      <label>Games <select id="cf-ic-kind"><option value="all">All postseason</option><option value="cfp">CFP</option><option value="bowl">Bowls</option><option value="nit">NIT</option></select></label>
+      <label>From <select id="cf-ic-start"></select></label>
+      <label>Through <select id="cf-ic-end"></select></label>
+    </div>
+    <p class="cf-note" id="cf-ic-summary" aria-live="polite"></p>
+    <div class="cf-table"><table id="cf-ic-table"><thead><tr>
+      <th data-sort="name"><button type="button">Opponent conference</button></th><th class="n" data-sort="games"><button type="button">Games</button></th>
+      <th class="n" data-sort="recordSort"><button type="button">Record</button></th><th class="n" data-sort="winPct"><button type="button">Win %</button></th>
+      <th class="n" data-sort="pf"><button type="button">Points for</button></th><th class="n" data-sort="pa"><button type="button">Points against</button></th>
+      <th class="n" data-sort="margin"><button type="button">Avg. margin</button></th>
+    </tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+    <p class="cf-note" id="cf-ic-note">Completed CFP, bowl and NIT games between this conference and another, the same games the Conference Cup counts head to head. Each game counts once; a playoff third-place game counts as a bowl. NIT and 2020 playoff group stages, and the 2020 four-team NIT semifinals, have no single opponent and are not included. Conference championship games are always within one conference. Points use standard scoring. Seasons without published results are left out, not counted as zero, and unfinished games are not counted.</p>
+  </section>
   <section id="cf-trophies"><h2>Conference trophy case</h2><p class="cf-note" id="cf-trophy-note"></p><div id="cf-national-trophies"></div><div id="cf-trophy-collections"></div></section>
   <section id="cf-ccg-history"><h2>Conference Championship History</h2><div class="cf-all-controls"><label>Featured trophy season <select id="cf-ccg-season"></select></label></div>
     <div class="cf-ccg-feature" id="cf-ccg-feature" hidden></div><p class="cf-note" id="cf-ccg-note"></p>
     <div class="cf-table"><table id="cf-ccg-table"><thead><tr><th>Season</th><th>Champion</th><th>Runner-up</th><th>Final score</th><th class="n">Championships</th></tr></thead><tbody></tbody></table></div>
   </section>
+  <section id="cf-records"><h2>Record book</h2>
+    <div class="cf-legend-views" role="group" aria-label="Record book view" data-nosnap-part><button type="button" data-records="conference" aria-pressed="true">Conference records</button><button type="button" data-records="national" aria-pressed="false">National records held</button></div>
+    <p class="cf-note" id="cf-records-summary" aria-live="polite"></p>
+    <div class="cf-records" id="cf-records-lists"></div>
+    <p class="cf-note" id="cf-records-note">Conference records are this conference's own top entries from the All-Time Records rankings: the same lists and rules as the Records page with its conference filter. A score counts for the team's conference; a game record between two conferences counts for both. National records held lists entries in the national top lists that belong to this conference's teams, with their national rank. Franchise records total each franchise's conference titles and postseason wins from All-time standings. Streaks count regular-season weeks 1–11, carried across seasons; a tie ends a streak. † = a game whose standard score would have flipped it.</p>
+  </section>
 </main>
 <p class="cf-empty" id="cf-error" role="status" hidden></p>
 </div>
 <script id="cf-trophy-points" type="application/json">{json.dumps(TR.trophy_display_points())}</script>
-<script src="assets/trophy.js"></script><script src="assets/conference.js"></script>
+<script src="assets/trophy.js"></script><script src="assets/line-chart.js"></script><script src="assets/conference.js"></script>
 {{SECTIONS}}
 </body></html>
 """
@@ -1097,9 +1325,11 @@ def build(data_dir=DATA_DIR, page=PAGE):
     current_rows = [row for row in current_postseason.to_dict("records")
                     if row["Year"] == str(current_year) and row["GameID"]]
     h2h_postseason = _head_to_head_postseason(complete_postseason_years, current_rows, current_year)
+    interconference = _interconference_postseason(current_year)
     index, pages = build_payload(standings, current_year, ranks, max_points, _trophy_summary(), display, colors,
                                  postseason, complete_postseason_years, conference_meta, current_members, all_seasons,
-                                 matchups, activity, active_events, legend_lookup(), h2h_postseason)
+                                 matchups, activity, active_events, legend_lookup(), h2h_postseason, interconference,
+                                 _top25_lookup(), _current_ccg_winners(), record_book())
     team_names = {team["team"] for page_data in pages.values()
                   for season in page_data["seasons"] for team in season["teams"]}
     index["teamLogos"] = {}

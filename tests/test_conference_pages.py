@@ -307,3 +307,138 @@ class ConferenceLegendTests(unittest.TestCase):
 
     def test_missing_source_gives_no_legend(self):
         self.assertEqual(C.legend_lookup(Path(self.dir.name) / "nope.csv"), {})
+
+
+class InterconferencePostseasonTests(unittest.TestCase):
+    """CP-10 (5.29.7): interconference postseason records reuse the Conference Cup's game set."""
+
+    def test_classification_matches_the_cup_head_to_head_set(self):
+        import conference_cup as cup
+        game = lambda event, stage, teams, group=False: cup.Game(event, 14, stage, tuple(sorted(teams)), None, group)
+        self.assertTrue(cup.interconference(game("Bowl", "Bowl", [("a", "1"), ("b", "2")])))
+        self.assertFalse(cup.interconference(game("Bowl", "Bowl", [("a", "1"), ("a", "2")])))  # same conference
+        self.assertFalse(cup.interconference(game("NIT", "Group Stage 1", [("a", "1"), ("b", "2"), ("c", "3")], True)))
+        # 2020's four-team NIT semifinals are not group-flagged but have no single opponent.
+        self.assertFalse(cup.interconference(game("NIT", "Semifinals", [("a", "1"), ("b", "2"), ("c", "3"), ("d", "4")])))
+        self.assertEqual(C._postseason_category(game("Playoff", "Third Place Game", [("a", "1"), ("b", "2")])), "bowl")
+        self.assertEqual(C._postseason_category(game("Playoff", "Sweet 16", [("a", "1"), ("b", "2")])), "cfp")
+        self.assertEqual(C._postseason_category(game("NIT", "Final", [("a", "1"), ("b", "2")])), "nit")
+
+    def test_payload_links_opponents_and_keeps_unpublished_seasons_unavailable(self):
+        rows = pd.DataFrame([
+            {"Year": 2025, "LeagueID": "acc", "LeagueName": "NCAA ACC", "RosterID": "1", "Wins": "8", "Losses": "3",
+             "Ties": "0", "PointsFor": "1300", "PointsAgainst": "1200"},
+            {"Year": 2026, "LeagueID": "acc", "LeagueName": "NCAA ACC", "RosterID": "1", "Wins": "8", "Losses": "3",
+             "Ties": "0", "PointsFor": "1300", "PointsAgainst": "1200"},
+            {"Year": 2025, "LeagueID": "sec", "LeagueName": "NCAA SEC", "RosterID": "4", "Wins": "9", "Losses": "2",
+             "Ties": "0", "PointsFor": "1400", "PointsAgainst": "1100"},
+        ])
+        acc, sec, gone = norm_league("NCAA ACC"), norm_league("NCAA SEC"), norm_league("NCAA GONE")
+        game = {"week": 14, "event": "Bowl", "stage": "Bowl", "category": "bowl", "status": "Final", "result": "win",
+                "roster": "1", "team": "Clemson", "opponentKey": sec, "opponentLeagueName": "NCAA SEC",
+                "opponentRoster": "4", "opponentTeam": "Alabama", "pf": 150.5, "pa": 120.0}
+        orphan = game | {"opponentKey": gone, "opponentLeagueName": "NCAA GONE", "result": "loss", "pf": None}
+        index, pages = C.build_payload(rows, current_year=2026, display={acc: "ACC", sec: "SEC"},
+                                       interconference={2025: {acc: [game, orphan]}})
+        by_year = {s["year"]: s for s in pages["ncaa-acc"]["seasons"]}
+        linked, unlinked = by_year[2025]["interconferencePostseason"]
+        self.assertEqual((linked["opponentSlug"], linked["opponentName"]), ("ncaa-sec", "SEC"))
+        self.assertNotIn("opponentKey", linked)
+        self.assertEqual((unlinked["opponentSlug"], unlinked["opponentName"]), (None, "Gone"))
+        self.assertIsNone(unlinked["pf"])  # missing score stays missing, never zero
+        self.assertIsNone(by_year[2026]["interconferencePostseason"])  # unpublished season: unavailable
+        sec_2025 = pages["ncaa-sec"]["seasons"][0]
+        self.assertEqual(sec_2025["interconferencePostseason"], [])  # covered season, no games
+
+    def test_published_records_match_cup_postseason_wins(self):
+        import conference_cup as cup
+        import league_config as lcfg
+        archive = sorted(int(p.stem) for p in Path("data/postseason").glob("20*.json"))
+        self.assertTrue(archive, "needs the published postseason archive")
+        games = C._interconference_postseason(max(archive) + 1)
+        cfg = cup.settings()
+        result = cup.calculate(cfg)
+        key_for = {v: k for k, v in lcfg.league_display().items()}
+        for year in archive:
+            rows = [r for conf in games[year].values() for r in conf]
+            final = [r for r in rows if r["status"] == "Final"]
+            self.assertEqual(sum(r["result"] == "win" for r in final), sum(r["result"] == "loss" for r in final))
+            for side in final:  # every game is listed once for each conference, mirrored
+                mirror = [r for r in games[year][side["opponentKey"]]
+                          if (r["week"], r["roster"], r["opponentRoster"]) == (side["week"], side["opponentRoster"], side["roster"])]
+                self.assertEqual(len(mirror), 1, (year, side))
+                self.assertNotEqual(mirror[0]["result"], side["result"])
+                self.assertEqual((mirror[0]["pf"], mirror[0]["pa"]), (side["pa"], side["pf"]))
+            if year == 2020:
+                continue  # the Cup also credits 2020's four-team NIT semifinals; they have no head-to-head record
+            for cup_row in result["annual"][year]["rows"]:
+                conf = norm_league(key_for.get(cup_row["conference"], cup_row["conference"]))
+                wins = sum(r["result"] == "win" for r in games[year].get(conf, []))
+                self.assertEqual(wins * cfg["points"]["postseason_win"], cup_row["points"]["postseason_win"],
+                                 (year, cup_row["conference"]))
+
+
+class SeasonHistoryAndRecordBookTests(unittest.TestCase):
+    """CP-11 (5.29.8) season history data and CP-12 (5.29.9) record book filter."""
+
+    def test_record_book_applies_the_records_page_filter(self):
+        def row(rank, value, lgs, shown, n=2, cat="Highest score", scope=""):
+            return {"Category": cat, "Rank": rank, "Value": value, "Year": 2025, "Team": "T" + value, "Owner": "u",
+                    "League": lgs.split("|")[0], "Detail": "", "Dagger": False, "Live": False, "Lgs": lgs,
+                    "Shown": shown, "N": n, "Scope": scope}
+        data = {"season": 2026, "sections": [
+            {"id": "single", "title": "Single game", "lists": [{"title": "Highest score", "rows": [
+                row(1, "200", "SEC", True), row(2, "190", "ACC", True), row("", "180", "ACC", False),
+                row("", "170", "SEC", False), row("", "160", "SEC", False)]}]},
+            {"id": "milestones", "title": "First to the mark", "lists": [{"title": "Milestones", "rows": [
+                row("25 wins", "25 wins", "", True, 0, "Milestone"), row("25 wins", "25 wins", "", False, 0, "Milestone", "SEC")]}]},
+        ]}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "lists.json"
+            path.write_text(json.dumps(data))
+            book = C.record_book(path)
+        sec = book["SEC"]
+        highest = sec["conference"][0]
+        self.assertEqual([r["Value"] for r in highest["rows"]], ["200", "170"])  # first N=2 of the same ranking
+        self.assertEqual([r["Rank"] for r in highest["rows"]], [1, 2])  # renumbered as the Records page does
+        self.assertEqual(sec["conference"][1]["title"], "Milestones")  # scoped milestone list
+        self.assertEqual(len(sec["conference"][1]["rows"]), 1)
+        self.assertEqual([(r["Value"], r["Rank"]) for l in sec["national"] for r in l["rows"]], [("200", 1)])
+        self.assertEqual(book["ACC"]["national"][0]["rows"][0]["Rank"], 2)  # national rank kept
+        self.assertEqual(C.record_book(Path(tmp) / "missing.json"), {})
+
+    def test_top25_counts_use_the_final_poll(self):
+        top = C._top25_lookup()
+        if not top:
+            self.skipTest("no poll data")
+        by_year = {}
+        for (year, _norm), value in top.items():
+            by_year.setdefault(year, []).append(value)
+        for year, values in by_year.items():
+            self.assertEqual(len({v["poll"] for v in values}), 1, year)
+            self.assertLessEqual(sum(v["count"] for v in values), 30, year)  # 25 ranked, plus any ties
+            self.assertGreaterEqual(sum(v["count"] for v in values), 25, year)
+        self.assertEqual(by_year[2025][0]["poll"], "Final")
+
+    def test_legend_by_season_sums_to_the_total(self):
+        legend = C.legend_lookup()
+        if not legend:
+            self.skipTest("no Legend data")
+        for norm, conf in legend.items():
+            self.assertAlmostEqual(sum(conf["bySeason"].values()), conf["total"], delta=0.5, msg=norm)
+
+    def test_national_baseline_and_shared_chart_css(self):
+        rows = pd.DataFrame([
+            {"Year": 2025, "LeagueID": "a", "LeagueName": "NCAA ACC", "RosterID": "1", "Wins": "8", "Losses": "3",
+             "Ties": "0", "PointsFor": "1100", "PointsAgainst": "1000"},
+            {"Year": 2025, "LeagueID": "s", "LeagueName": "NCAA SEC", "RosterID": "1", "Wins": "5", "Losses": "6",
+             "Ties": "0", "PointsFor": "1320", "PointsAgainst": "1000"},
+        ])
+        index, _ = C.build_payload(rows, current_year=2025)
+        self.assertEqual(index["national"][2025]["ppg"], 110.0)  # 2,420 points over 22 games
+        self.assertIsNone(index["national"][2025]["transactionsPerTeam"])  # no coverage: unavailable, not zero
+        from team_pages import chart_css
+        css = chart_css()
+        self.assertIn(".tm-chart .series-line.s2", css)
+        self.assertIn("--s1", css)
+        self.assertNotIn("body:is", css)
