@@ -1326,6 +1326,14 @@ body:is(.tm-c-full,.tm-c-inverted) .tm-more{background:var(--panel);color:var(--
 """
 
 
+def chart_css():
+    """The line-chart rules (assets/line-chart.js) and series colours, for other pages that draw the
+    same charts (Conference page, 5.29.8). One source: these lines of CSS."""
+    keep = (":root{--s", "@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--s",
+            ":root[data-theme=dark]{--s", ".tm-chart", ".tm-legend", ".tm-tip")
+    return "\n".join(line for line in CSS.splitlines() if line.startswith(keep))
+
+
 def write_page(path=PAGE):
     import transactions_page as tp
     import trophies as TR
@@ -1353,7 +1361,7 @@ def write_page(path=PAGE):
 <section id="tm-picker" hidden><h2>Pick a team</h2><div class="tm-pick" id="tm-pick"></div></section>
 </div>
 <script id="tm-trophy-points" type="application/json">{json.dumps(TR.trophy_display_points())}</script>
-<script src="assets/trophy.js"></script><script src="assets/team-link.js"></script><script src="assets/matchup-history.js"></script><script src="assets/team.js"></script>
+<script src="assets/trophy.js"></script><script src="assets/team-link.js"></script><script src="assets/matchup-history.js"></script><script src="assets/line-chart.js"></script><script src="assets/team.js"></script>
 """
     out = page_head(f"Team · {lcfg.brand()}", css) + body + "</body></html>\n"
     Path(path).parent.mkdir(parents=True, exist_ok=True)

@@ -39,6 +39,7 @@ import standard_results  # noqa: E402 (standard-scoring scores/results)
 
 OUT = "reports/records.html"
 OUT_CSV = "data/Records_AllTime.csv"
+OUT_JSON = "data/Records_Lists.json"  # every list's candidates + conference tags; conference_pages.py reads it (5.29.9)
 FLAGS = "data/ScoringFlags_Historic.csv"
 TOP = 10
 e = html.escape
@@ -529,6 +530,7 @@ def build():
     flat = [{k: v for k, v in dict(r, Section=sec[1], List=lst).items() if k not in ("Lgs", "Shown", "N", "Scope")}
             for sec in sections for lst, rows in sec[2] for r in rows if r.get("Shown", True) and not r.get("Scope")]
     pd.DataFrame(flat).to_csv(OUT_CSV, index=False)
+    write_json(sections, year)
     write_page(sections, year)
     print(f"Wrote {OUT} and {OUT_CSV} ({len(flat)} entries)")
     return sections
@@ -562,6 +564,21 @@ CSS = """
 .tools{margin:10px 0 0;font:600 13px var(--sans,sans-serif)}.tools select{font:inherit;padding:4px 6px;margin-left:6px}
 h2 .lgtag{font:700 12px var(--num);letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
 """
+
+
+def write_json(sections, year, path=OUT_JSON):
+    """The same lists the page draws, with the conference filter's candidates (CW, 2026-11-08): Conference
+    pages take each conference's first N from these rankings, so there is one record engine (task 5.29.9)."""
+    def clean(r):
+        return {k: (v.item() if hasattr(v, "item") else v) for k, v in r.items()}
+    data = {"season": int(year), "sections": [
+        {"id": sid, "title": title, "lists": [{"title": lt, "rows": [clean(r) for r in rows]} for lt, rows in lists]}
+        for sid, title, lists in sections]}
+    text = json.dumps(data, ensure_ascii=False, separators=(",", ":"), default=str) + "\n"
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    if not os.path.exists(path) or open(path, encoding="utf-8").read() != text:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
 
 
 def write_page(sections, year):

@@ -138,6 +138,50 @@ class ConferencePageBrowser(unittest.TestCase):
         self.assertIn("season=2026", href)
         self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0, "page overflows")
 
+    def test_season_history_table_and_charts(self):
+        """CP-11: one row per season, champions as in Championship history, five charts, live season pending."""
+        data = json.loads((ROOT / "reports/data/conferences/ncaa-sec.json").read_text())
+        page = self.open("reports/conference.html?conference=ncaa-sec&season=2026", width=390)
+        page.wait_for_function("document.querySelectorAll('#cf-history-charts .tm-chart').length === 5")
+        rows = page.locator("#cf-history-table tbody tr")
+        self.assertEqual(rows.count(), len(data["seasons"]))
+        current = rows.first.locator("td")
+        self.assertEqual(rows.first.locator("th").inner_text(), "2026")
+        self.assertEqual(current.nth(3).inner_text(), "—")  # live postseason: not a misleading 0-0
+        # Champion = that season's name for the CCG winner's roster (Championship history shows the current name).
+        champs = dict(page.evaluate("""() => [...document.querySelectorAll('#cf-history-table tbody tr')]
+            .map(tr => [tr.querySelector('th').textContent.trim(), tr.cells[2].textContent.trim()])"""))
+        checked = 0
+        for season in data["seasons"]:
+            names = {t["roster"]: t["team"] for t in season["teams"]}
+            for g in season["matchups"]:
+                if g.get("kind") == "postseason" and g.get("event") == "CCG" and g.get("winner"):
+                    side = g["a"] if g["winner"] == g["a"]["team"] else g["b"]
+                    self.assertIn(names.get(side["roster"], side["team"]), champs[str(season["year"])])
+                    checked += 1
+        self.assertGreater(checked, 3)
+        self.assertEqual(page.locator("#cf-history > .snap-btn").count(), 1)
+        self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+
+    def test_record_book_matches_the_records_page_filter(self):
+        """CP-12: the conference view equals the Records page with its conference filter set."""
+        conf = self.open("reports/conference.html?conference=ncaa-sec&season=2026", width=1100)
+        conf.wait_for_selector("#cf-records-lists article")
+        card = conf.locator("#cf-records-lists article", has=conf.locator("h3", has_text="Highest score")).first
+        mine = card.locator("li .v").all_inner_texts()
+        records = self.browser.new_page(viewport={"width": 1100, "height": 900})
+        self.addCleanup(records.close)
+        records.goto(self.base + "reports/records.html")
+        records.select_option("#lgf", "SEC")
+        theirs = records.locator(".card", has=records.locator("h3", has_text="Highest score")).first \
+            .locator("li:not(.none):visible .v").all_inner_texts()
+        self.assertTrue(mine)
+        self.assertEqual(mine, theirs)
+        conf.click("[data-records='national']")
+        ranks = [int(k) for k in conf.locator("#cf-records-lists li .k").all_inner_texts() if k.strip().isdigit() and len(k.strip()) < 3]
+        self.assertTrue(all(1 <= k <= 10 for k in ranks))
+        self.assertEqual(conf.locator("#cf-records > .snap-btn").count(), 1)
+
     def test_matrix_logos_follow_the_header_background(self):
         index_url = "/reports/data/conferences/index.json"
         index = json.loads((ROOT / index_url.lstrip("/")).read_text())

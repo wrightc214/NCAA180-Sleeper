@@ -376,3 +376,69 @@ class InterconferencePostseasonTests(unittest.TestCase):
                 wins = sum(r["result"] == "win" for r in games[year].get(conf, []))
                 self.assertEqual(wins * cfg["points"]["postseason_win"], cup_row["points"]["postseason_win"],
                                  (year, cup_row["conference"]))
+
+
+class SeasonHistoryAndRecordBookTests(unittest.TestCase):
+    """CP-11 (5.29.8) season history data and CP-12 (5.29.9) record book filter."""
+
+    def test_record_book_applies_the_records_page_filter(self):
+        def row(rank, value, lgs, shown, n=2, cat="Highest score", scope=""):
+            return {"Category": cat, "Rank": rank, "Value": value, "Year": 2025, "Team": "T" + value, "Owner": "u",
+                    "League": lgs.split("|")[0], "Detail": "", "Dagger": False, "Live": False, "Lgs": lgs,
+                    "Shown": shown, "N": n, "Scope": scope}
+        data = {"season": 2026, "sections": [
+            {"id": "single", "title": "Single game", "lists": [{"title": "Highest score", "rows": [
+                row(1, "200", "SEC", True), row(2, "190", "ACC", True), row("", "180", "ACC", False),
+                row("", "170", "SEC", False), row("", "160", "SEC", False)]}]},
+            {"id": "milestones", "title": "First to the mark", "lists": [{"title": "Milestones", "rows": [
+                row("25 wins", "25 wins", "", True, 0, "Milestone"), row("25 wins", "25 wins", "", False, 0, "Milestone", "SEC")]}]},
+        ]}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "lists.json"
+            path.write_text(json.dumps(data))
+            book = C.record_book(path)
+        sec = book["SEC"]
+        highest = sec["conference"][0]
+        self.assertEqual([r["Value"] for r in highest["rows"]], ["200", "170"])  # first N=2 of the same ranking
+        self.assertEqual([r["Rank"] for r in highest["rows"]], [1, 2])  # renumbered as the Records page does
+        self.assertEqual(sec["conference"][1]["title"], "Milestones")  # scoped milestone list
+        self.assertEqual(len(sec["conference"][1]["rows"]), 1)
+        self.assertEqual([(r["Value"], r["Rank"]) for l in sec["national"] for r in l["rows"]], [("200", 1)])
+        self.assertEqual(book["ACC"]["national"][0]["rows"][0]["Rank"], 2)  # national rank kept
+        self.assertEqual(C.record_book(Path(tmp) / "missing.json"), {})
+
+    def test_top25_counts_use_the_final_poll(self):
+        top = C._top25_lookup()
+        if not top:
+            self.skipTest("no poll data")
+        by_year = {}
+        for (year, _norm), value in top.items():
+            by_year.setdefault(year, []).append(value)
+        for year, values in by_year.items():
+            self.assertEqual(len({v["poll"] for v in values}), 1, year)
+            self.assertLessEqual(sum(v["count"] for v in values), 30, year)  # 25 ranked, plus any ties
+            self.assertGreaterEqual(sum(v["count"] for v in values), 25, year)
+        self.assertEqual(by_year[2025][0]["poll"], "Final")
+
+    def test_legend_by_season_sums_to_the_total(self):
+        legend = C.legend_lookup()
+        if not legend:
+            self.skipTest("no Legend data")
+        for norm, conf in legend.items():
+            self.assertAlmostEqual(sum(conf["bySeason"].values()), conf["total"], delta=0.5, msg=norm)
+
+    def test_national_baseline_and_shared_chart_css(self):
+        rows = pd.DataFrame([
+            {"Year": 2025, "LeagueID": "a", "LeagueName": "NCAA ACC", "RosterID": "1", "Wins": "8", "Losses": "3",
+             "Ties": "0", "PointsFor": "1100", "PointsAgainst": "1000"},
+            {"Year": 2025, "LeagueID": "s", "LeagueName": "NCAA SEC", "RosterID": "1", "Wins": "5", "Losses": "6",
+             "Ties": "0", "PointsFor": "1320", "PointsAgainst": "1000"},
+        ])
+        index, _ = C.build_payload(rows, current_year=2025)
+        self.assertEqual(index["national"][2025]["ppg"], 110.0)  # 2,420 points over 22 games
+        self.assertIsNone(index["national"][2025]["transactionsPerTeam"])  # no coverage: unavailable, not zero
+        from team_pages import chart_css
+        css = chart_css()
+        self.assertIn(".tm-chart .series-line.s2", css)
+        self.assertIn("--s1", css)
+        self.assertNotIn("body:is", css)
