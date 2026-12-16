@@ -31,6 +31,7 @@ STANDING_FILES = (
 )
 RANK_FILES = ("data/Poll_Historic.csv", "data/Poll_Season.csv")
 PAGE = "reports/conference.html"
+COMPARISON_PAGE = "reports/conference-comparison.html"  # national Conference Comparison hub (CP-15)
 DATA_DIR = "reports/data/conferences"
 NAV_CONFIG = "config/nav.json"
 # Active event snapshots are exposed only when their own public Event sub-row is visible.
@@ -110,6 +111,9 @@ CSS = """
 .cf-records ol{list-style:none;margin:0;padding:0}.cf-records li{display:grid;grid-template-columns:2.2em 1fr auto;gap:8px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line)}
 .cf-records li:first-child{border-top:0}.cf-records .k{color:var(--mute);font-variant-numeric:tabular-nums}.cf-records .v{font-weight:700;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .cf-records small{display:block;color:var(--mute);font-size:12px}.cf-records .live{font-size:11px;font-weight:700;margin-left:6px;color:var(--accent)}
+#cf-draft-table td:first-child,#cf-future-picks td:first-child{color:inherit;font-weight:inherit}
+.cf-draft-round th{background:var(--panel);text-align:left;font-weight:800}
+.cf-pos{display:inline-block;min-width:2.4em;padding:1px 6px;border:1px solid var(--line);border-radius:6px;font:700 12px var(--num,sans-serif);text-align:center}
 .cf-ic-conf{display:inline-flex;align-items:center;gap:8px;font-weight:700}.cf-ic-conf img{width:32px;height:32px;object-fit:contain;background:#fff;border-radius:6px;padding:2px;box-sizing:border-box}
 .cf-table tfoot td{font-weight:700}
 .cf-h2h-scroll{max-height:65vh;overflow:auto;background:var(--panel)}
@@ -297,6 +301,126 @@ def record_book(path="data/Records_Lists.json"):
                     national.append({"section": section["title"], "title": lst["title"], "rows": held})
         out[short] = {"season": data.get("season"), "conference": conference, "national": national}
     return out
+
+
+def _draft_boards():
+    """Conference draft boards by season (CP-14, task 5.29.11), regrouped from the Team page's draft loader
+    (team_pages.drafts: Sleeper picks plus the 2020-2021 draft sheets). {(year, norm): [board]}."""
+    import team_pages as tp
+    try:
+        rows = tp.drafts(tp.settings(), tp.player_names())
+    except FileNotFoundError:
+        return {}
+    boards = {}
+    for key, drafts in rows.items():
+        norm, roster = key.split("|", 1)
+        for d in drafts:
+            board = boards.setdefault((d["year"], norm), {}).setdefault(
+                d["label"], {"label": d["label"], "sources": set(), "picks": []})
+            board["sources"].add(d["source"])
+            board["picks"] += [dict(p, roster=roster) for p in d["picks"]]
+    out = {}
+    for key, by_label in boards.items():
+        items = []
+        for board in by_label.values():
+            board["picks"].sort(key=lambda p: (p["overall"], p["round"], p["pick"]))
+            items.append({"label": board["label"], "source": "sheet" if "sheet" in board["sources"] else "sleeper",
+                          "rounds": max(p["round"] for p in board["picks"]), "picks": board["picks"]})
+        items.sort(key=lambda b: b["label"] != "Rookie draft")
+        out[key] = items
+    return out
+
+
+def _future_picks(path="data/FuturePicks_Current.csv"):
+    """Current ownership of future rookie picks by conference (draft_picks.py): {norm: [...]}."""
+    out = {}
+    for row in _read(path).to_dict("records"):
+        out.setdefault(norm_league(row["LeagueName"]), []).append({
+            "season": int(float(row["Season"])), "round": int(float(row["Round"])),
+            "original": rid(row["OriginalRosterID"]), "owner": rid(row["OwnerRosterID"])})
+    for rows in out.values():
+        rows.sort(key=lambda r: (r["season"], r["round"], int(r["original"]) if r["original"].isdigit() else 0))
+    return out
+
+
+def _postseason_achievements(current_year):
+    """National achievements per season and conference for the Comparison hub (CP-15), from the Conference
+    Cup's game set (all Playoff/Bowl/NIT games, groups included). Final Four = the playoff round before the
+    title game. A season with no published results is absent, never zero. {year: {norm: {...}}}."""
+    import conference_cup as cup
+    from postseason_export import league_ids
+
+    names = {(year, league): name for (year, name), league in league_ids().items()}
+    out = {}
+    for year, membership in sorted(cup.index_membership().items()):
+        active = year == current_year
+        if not active and not (Path("data/postseason") / f"{year}.json").is_file():
+            continue
+        games, _ = cup.unique_games(cup.season_games(year, active), membership)
+        conf = lambda team: norm_league(names.get((year, team[0]), ""))  # noqa: E731
+        rows = {norm_league(name): {"playoffTeams": set(), "finalFour": set(), "titleGame": set(), "nationalTitles": 0,
+                                    "nitTitles": 0, "bowlWins": 0}
+                for (y, _league), name in names.items() if y == year}
+        playoff = [g for g in games.values() if g.event == "Playoff"]
+        title_weeks = {g.week for g in playoff if g.title}
+        semi_week = max((g.week for g in playoff if title_weeks and g.week < min(title_weeks)), default=None)
+        for g in games.values():
+            for team in g.teams:
+                row = rows.get(conf(team))
+                if row is None or g.event != "Playoff":
+                    continue
+                row["playoffTeams"].add(team)
+                if g.title:
+                    row["titleGame"].add(team)
+                elif g.week == semi_week:
+                    row["finalFour"].add(team)
+            if not (g.final and g.winner):
+                continue
+            row = rows.get(conf(g.winner))
+            if row is None:
+                continue
+            if g.title:
+                row["nationalTitles" if g.event == "Playoff" else "nitTitles"] += 1
+            elif g.event == "Bowl" or (g.event == "Playoff" and g.stage.startswith("Third Place")):
+                row["bowlWins"] += 1
+        for row in rows.values():
+            row["finalFour"] |= row["titleGame"]
+            for key in ("playoffTeams", "finalFour", "titleGame"):
+                row[key] = len(row[key])
+        out[year] = rows
+    return out
+
+
+def _comparison(pages, achievements, current_year):
+    """Per-conference, per-season figures for the national Conference Comparison hub (CP-15), built from the
+    same payloads as the individual pages. Volume figures only; the page derives per-team-season rates."""
+    out = []
+    for slug_name, page in pages.items():
+        conf = page["conference"]
+        norm = norm_league(conf["leagueName"])
+        seasons = {}
+        for season in page["seasons"]:
+            year, teams = season["year"], season["teams"]
+            scored = [t for t in teams if t["pf"] is not None and (t["wins"] + t["losses"] + t["ties"])]
+            ic = [g for g in (season.get("interconferencePostseason") or []) if g["status"] == "Final"]
+            post = achievements.get(year, {}).get(norm) if year in achievements else None
+            activity = season.get("activity") or {}
+            seasons[year] = {
+                "members": season["members"],
+                "pf": round(sum(t["pf"] for t in scored), 2) if scored else None,
+                "games": sum(t["wins"] + t["losses"] + t["ties"] for t in scored) if scored else None,
+                "icWins": sum(g["result"] == "win" for g in ic) if season.get("interconferencePostseason") is not None else None,
+                "icLosses": sum(g["result"] == "loss" for g in ic) if season.get("interconferencePostseason") is not None else None,
+                "top25": (season.get("top25") or {}).get("count"),
+                "legend": ((page.get("legend") or {}).get("bySeason") or {}).get(year),
+                "transactions": activity.get("transactions") if activity.get("coverage") == "available" else None,
+                **({k: post[k] for k in ("nationalTitles", "nitTitles", "bowlWins", "playoffTeams", "finalFour", "titleGame")}
+                   if post else {}),
+                "inProgress": year == current_year,
+            }
+        out.append({"slug": slug_name, "name": conf["name"], "active": conf["active"], "logo": conf.get("logo"),
+                    "bg": conf.get("bg"), "ink": conf.get("ink"), "seasons": seasons})
+    return sorted(out, key=lambda c: c["name"].casefold())
 
 
 def _top25_lookup():
@@ -1032,7 +1156,7 @@ def _opponent_links(rows, groups, display):
 def build_payload(standings, current_year=None, ranks=None, max_points=None, trophy_counts=None,
                   display=None, colors=None, postseason=None, complete_postseason_years=None,
                   conference_meta=None, current_members=None, all_seasons=None, matchups=None, activity=None,
-                  active_events=None, legend=None, h2h_postseason=None, interconference=None, top25=None, ccg_winners=None, records=None):
+                  active_events=None, legend=None, h2h_postseason=None, interconference=None, top25=None, ccg_winners=None, records=None, drafts=None, future_picks=None):
     """Build the client contract; extracted for fixture-based regression tests."""
     ranks, max_points, trophy_counts = ranks or {}, max_points or {}, trophy_counts or {}
     display, colors = display or {}, colors or {}
@@ -1047,6 +1171,8 @@ def build_payload(standings, current_year=None, ranks=None, max_points=None, tro
     top25 = top25 or {}
     ccg_winners = ccg_winners or {}
     records = records or {}
+    drafts = drafts or {}
+    future_picks = future_picks or {}
     activity = activity or ({}, set(), {})
     activity_teams, activity_tx_years, activity_conferences = activity
     regular_stats = _regular_matchup_stats(matchups)
@@ -1156,6 +1282,8 @@ def build_payload(standings, current_year=None, ranks=None, max_points=None, tro
                             "headToHeadPostseason": h2h_postseason[year].get(norm, []) if year in h2h_postseason else None,
                             "top25": top25.get((year, norm)),
                             "ccgWinnerRoster": ccg_winners.get((year, norm)),
+                            "drafts": drafts.get((year, norm), []),
+                            "futurePicks": future_picks.get(norm, []) if year == current_year else None,
                             "interconferencePostseason": _opponent_links(interconference[year].get(norm, []), groups, display)
                             if year in interconference else None})
         known_seasons = group.get("knownSeasons", sorted(group["seasons"]))
@@ -1198,7 +1326,7 @@ def write_page(path=PAGE):
   <label for="cf-season">Season <select id="cf-season" aria-label="Season"></select></label>
 </div>
 <header class="cf-head" id="cf-head"><img id="cf-logo" alt="" hidden><div><div class="eyebrow" id="cf-eyebrow">Conference</div><h1 id="cf-name">Loading…</h1><div class="summary" id="cf-summary"></div></div></header>
-<nav class="cf-jump" aria-label="Conference page sections"><a href="#cf-standings">Standings</a><a href="#cf-matchups">Matchups</a><a href="#cf-events">Active events</a><a href="#cf-activity">Team activity</a><a href="#cf-all-time">All-time standings</a><a href="#cf-history">Season history</a><a href="#cf-legend">Legend Score</a><a href="#cf-h2h">Head to head</a><a href="#cf-interconference">Interconference postseason</a><a href="#cf-trophies">Trophy case</a><a href="#cf-ccg-history">Championship history</a><a href="#cf-records">Record book</a></nav>
+<nav class="cf-jump" aria-label="Conference page sections"><a href="#cf-standings">Standings</a><a href="#cf-matchups">Matchups</a><a href="#cf-events">Active events</a><a href="#cf-activity">Team activity</a><a href="#cf-all-time">All-time standings</a><a href="#cf-history">Season history</a><a href="#cf-legend">Legend Score</a><a href="#cf-h2h">Head to head</a><a href="#cf-interconference">Interconference postseason</a><a href="#cf-trophies">Trophy case</a><a href="#cf-ccg-history">Championship history</a><a href="#cf-drafts">Draft history</a><a href="#cf-records">Record book</a></nav>
 <main id="cf-page" hidden>
   <section id="cf-standings"><h2>Regular-season standings</h2>
     <p class="cf-note" id="cf-standings-note"></p>
@@ -1285,6 +1413,13 @@ def write_page(path=PAGE):
     <div class="cf-ccg-feature" id="cf-ccg-feature" hidden></div><p class="cf-note" id="cf-ccg-note"></p>
     <div class="cf-table"><table id="cf-ccg-table"><thead><tr><th>Season</th><th>Champion</th><th>Runner-up</th><th>Final score</th><th class="n">Championships</th></tr></thead><tbody></tbody></table></div>
   </section>
+  <section id="cf-drafts"><h2>Draft history</h2>
+    <div class="cf-all-controls" data-nosnap-part><label id="cf-draft-pick" hidden>Draft <select id="cf-draft-select"></select></label></div>
+    <p class="cf-note" id="cf-draft-summary" aria-live="polite"></p>
+    <div class="cf-table"><table id="cf-draft-table"><thead><tr><th class="n">Pick</th><th>Player</th><th>Pos.</th><th>Team</th><th>NFL</th><th class="n">Overall</th></tr></thead><tbody></tbody></table></div>
+    <div id="cf-future-picks"></div>
+    <p class="cf-note" id="cf-draft-note">Draft boards follow the season selector. Picks come from Sleeper; the 2020–2021 rookie drafts Sleeper has no records for come from the commissioner's draft sheets and are labelled. Team names are as of that season. Traded picks: a board lists the team that made each pick. Future picks list current ownership, with every traded pick marked. Draft grades are not part of this page.</p>
+  </section>
   <section id="cf-records"><h2>Record book</h2>
     <div class="cf-legend-views" role="group" aria-label="Record book view" data-nosnap-part><button type="button" data-records="conference" aria-pressed="true">Conference records</button><button type="button" data-records="national" aria-pressed="false">National records held</button></div>
     <p class="cf-note" id="cf-records-summary" aria-live="polite"></p>
@@ -1302,6 +1437,47 @@ def write_page(path=PAGE):
     # Keep the standard collapsible / Save Image controls shared with every report page.
     from site_common import SECTIONS_JS
     page = page_head(f"{lcfg.brand()} {lcfg.term(cap=True)}", css) + body.replace("{SECTIONS}", SECTIONS_JS)
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_text(page, encoding="utf-8")
+
+
+def write_comparison_page(path=COMPARISON_PAGE):
+    """National Conference Comparison hub (CP-15, task 5.29.12): reads index.json's comparison block.
+    Hidden-dev; the Conferences landing destination does not change without CW's approval."""
+    css = CSS + """
+.cc-views{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.cc-views button{border:0;background:var(--panel);color:var(--ink);padding:6px 12px;font:700 13px var(--num);cursor:pointer}
+.cc-views button+button{border-left:1px solid var(--line)}.cc-views button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+.cc-conf{display:inline-flex;align-items:center;gap:8px;font-weight:700}.cc-conf img{width:30px;height:30px;object-fit:contain;background:#fff;border-radius:6px;padding:2px;box-sizing:border-box}
+.cc-retired{font-weight:400;color:var(--mute);font-size:12px}
+#cc-table th small{display:block;font-weight:400;text-transform:none;letter-spacing:0;color:var(--mute)}
+#cc-table td:first-child{color:inherit;font-weight:inherit}
+#cc-page,#cc-compare{min-width:0;max-width:100%}
+"""
+    body = f"""
+<div class="wrap">
+{menu_html("conference", ("conference",))}
+<header class="cf-head" style="--cf-bg:#14213a;--cf-ink:#fff"><div><div class="eyebrow">National</div><h1>Conference Comparison</h1><div class="summary" id="cc-summary"></div></div></header>
+<main id="cc-page">
+  <section id="cc-compare"><h2>Conferences compared</h2>
+    <div class="cf-all-controls" data-nosnap-part>
+      <label>Season <select id="cc-season"><option value="">All seasons</option></select></label>
+      <div class="cc-views" role="group" aria-label="Figures"><button type="button" data-view="volume" aria-pressed="true">Totals</button><button type="button" data-view="rate" aria-pressed="false">Per 100 team-seasons</button></div>
+      <label><input type="checkbox" id="cc-retired" checked> Include retired conferences</label>
+    </div>
+    <p class="cf-note" id="cc-note" aria-live="polite"></p>
+    <div class="cf-table"><table id="cc-table"><thead><tr></tr></thead><tbody></tbody></table></div>
+    <p class="cf-note">Built from the same data as each Conference page. <b>Totals</b> are volume: they grow with seasons played and conference size. <b>Per 100 team-seasons</b> divides each count by the conference's team-seasons in the selection, so conferences of different sizes and ages compare fairly. Columns marked "rate" are already normalized and are the same in both views. Postseason counts use the Conference Cup's game set: Final Four = the playoff round before the title game; a playoff third-place game counts as a bowl. Interconference record = completed CFP, bowl and NIT games against other conferences. Std. PPG uses standard scoring. Cup wins count completed Conference Cup seasons; Prestige is the latest completed grade in the selection. Historical membership is per season, so a retired conference keeps the seasons it played. — = source data unavailable, not zero. No composite score is shown.</p>
+  </section>
+</main>
+<p class="cf-empty" id="cf-error" role="status" hidden></p>
+</div>
+<script src="assets/conference-comparison.js"></script>
+{{SECTIONS}}
+</body></html>
+"""
+    from site_common import SECTIONS_JS
+    page = page_head(f"{lcfg.brand()} Conference Comparison", css) + body.replace("{SECTIONS}", SECTIONS_JS)
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     Path(path).write_text(page, encoding="utf-8")
 
@@ -1329,7 +1505,9 @@ def build(data_dir=DATA_DIR, page=PAGE):
     index, pages = build_payload(standings, current_year, ranks, max_points, _trophy_summary(), display, colors,
                                  postseason, complete_postseason_years, conference_meta, current_members, all_seasons,
                                  matchups, activity, active_events, legend_lookup(), h2h_postseason, interconference,
-                                 _top25_lookup(), _current_ccg_winners(), record_book())
+                                 _top25_lookup(), _current_ccg_winners(), record_book(),
+                                 _draft_boards(), _future_picks())
+    index["comparison"] = _comparison(pages, _postseason_achievements(current_year), current_year)
     team_names = {team["team"] for page_data in pages.values()
                   for season in page_data["seasons"] for team in season["teams"]}
     index["teamLogos"] = {}
@@ -1348,6 +1526,7 @@ def build(data_dir=DATA_DIR, page=PAGE):
         if old.name not in keep:
             old.unlink()
     write_page(page)
+    write_comparison_page()
     print(f"Wrote {len(pages)} Conference payloads and {page}; seasons {min(index['conferences'][0]['seasons'])}–{current_year}")
     return index, pages
 

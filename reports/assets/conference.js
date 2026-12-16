@@ -711,7 +711,8 @@
   }
 
   function renderRecords() {
-    document.querySelectorAll('[data-records]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.records === recordsView)));
+    $('cf-draft-select').addEventListener('change', () => { if (DATA) renderDrafts(DATA.seasons.find(s => s.year === +$('cf-season').value), +$('cf-season').value); });
+  document.querySelectorAll('[data-records]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.records === recordsView)));
     const book = DATA.records, box = $('cf-records-lists');
     if (!book) {
       box.innerHTML = '';
@@ -725,6 +726,49 @@
     $('cf-records-summary').textContent = national
       ? `${DATA.conference.name} teams in the national record lists · ${lists.reduce((n, l) => n + l.rows.length, 0)} entries · records through ${book.season}.`
       : `${DATA.conference.name} records · records through ${book.season}.`;
+  }
+
+  // CP-14: draft boards for the selected season (Team page draft loader), plus future-pick ownership.
+  function renderDrafts(season, year) {
+    const boards = season?.drafts || [];
+    const pick = $('cf-draft-select'), wrap = $('cf-draft-pick'), body = $('cf-draft-table').tBodies[0];
+    const previous = pick.value;
+    pick.innerHTML = boards.map((b, i) => `<option value="${i}">${esc(b.label)}</option>`).join('');
+    wrap.hidden = boards.length < 2;
+    wrap.style.display = boards.length < 2 ? 'none' : '';  // .cf-all-controls label sets display, which beats [hidden]
+    if (previous && +previous < boards.length) pick.value = previous;
+    const board = boards[+pick.value || 0];
+    const teams = new Map((season?.teams || []).map(t => [String(t.roster), t]));
+    const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
+    if (!board) {
+      body.innerHTML = '';
+      $('cf-draft-table').hidden = true;
+      $('cf-draft-summary').textContent = season ? `No draft records for the ${DATA.conference.name} in ${year}.` :
+        `The ${DATA.conference.name} has no data for ${year}.`;
+    } else {
+      $('cf-draft-table').hidden = false;
+      let html = '', round = null;
+      for (const p of board.picks) {
+        if (p.round !== round) { round = p.round; html += `<tr class="cf-draft-round"><th colspan="6" scope="rowgroup">${esc(ord(round))} round</th></tr>`; }
+        const team = teams.get(String(p.roster));
+        html += `<tr><td class="n">${p.round}.${String(p.pick).padStart(2, '0')}</td>
+          <td>${esc(p.player || '—')}${p.note ? ` <span class="cf-note">(${esc(p.note)})</span>` : ''}</td><td><span class="cf-pos">${esc(p.pos || '—')}</span></td>
+          <td>${team ? teamMarkup(team) : esc(`Roster ${p.roster}`)}</td><td>${esc(p.nfl || '')}</td><td class="n">${p.overall}</td></tr>`;
+      }
+      body.innerHTML = html;
+      $('cf-draft-summary').textContent = `${DATA.conference.name} · ${year} ${board.label.toLowerCase()} · ${board.picks.length} picks, ${board.rounds} rounds` +
+        (board.source === 'sheet' ? ' · from the commissioner’s draft sheets (Sleeper has no records for this draft).' : '.');
+    }
+    const future = season?.futurePicks;
+    const box = $('cf-future-picks');
+    if (!future || !future.length) { box.innerHTML = ''; return; }
+    const name = roster => teams.get(String(roster))?.team || `Roster ${roster}`;
+    const traded = future.filter(f => f.original !== f.owner);
+    const seasons = [...new Set(future.map(f => f.season))];
+    box.innerHTML = `<h3>Future picks · ${seasons[0]}${seasons.length > 1 ? `–${seasons.at(-1)}` : ''}</h3>
+      <p class="cf-note">The ${seasons[0]} rookie draft hasn’t happened yet. Its order is set after the regular season (picks 1–10) and the conference championship (picks 11–12), and isn’t published on this page yet. ${traded.length ? `${traded.length} traded ${traded.length === 1 ? 'pick' : 'picks'}; every other team holds its own.` : 'Every team holds its own picks.'}</p>` +
+      (traded.length ? `<div class="cf-table"><table><thead><tr><th>Pick</th><th>Owner</th><th>Original team</th></tr></thead><tbody>${traded.map(f =>
+        `<tr><td>${f.season} ${esc(ord(f.round))}</td><td>${teams.get(String(f.owner)) ? teamMarkup(teams.get(String(f.owner))) : esc(name(f.owner))}</td><td>via ${esc(name(f.original))}</td></tr>`).join('')}</tbody></table></div>` : '');
   }
 
   function renderHistoricalSections() {
@@ -873,6 +917,7 @@
       renderHistoricalSections();
       renderHeadToHead();
       renderInterconference();
+      renderDrafts(season, +requestedYear);
       $('cf-page').hidden = false;
       $('cf-error').hidden = true;
       updateUrl(conf, requestedYear);
