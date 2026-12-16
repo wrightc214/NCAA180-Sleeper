@@ -103,6 +103,8 @@ CSS = """
 .cf-trophy-row figure{margin:0}.cf-trophy-meta{font-size:13px}.cf-trophy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .cf-ccg-feature{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);margin:10px 0}
 .cf-ccg-feature figure{margin:0}
+.cf-ic-conf{display:inline-flex;align-items:center;gap:8px;font-weight:700}.cf-ic-conf img{width:32px;height:32px;object-fit:contain;background:#fff;border-radius:6px;padding:2px;box-sizing:border-box}
+.cf-table tfoot td{font-weight:700}
 .cf-h2h-scroll{max-height:65vh;overflow:auto;background:var(--panel)}
 .cf-h2h-scroll table{border-collapse:separate;border-spacing:0}
 .cf-table.cf-h2h-scroll th,.cf-table.cf-h2h-scroll td{text-align:center;padding:4px;border-right:1px solid var(--line)}
@@ -486,6 +488,60 @@ def _head_to_head_postseason(history, current, current_year):
     return meetings
 
 
+def _postseason_category(game):
+    """Filter category; a playoff third-place game counts once, as a bowl (as in All-time standings)."""
+    if game.event == "Playoff":
+        return "bowl" if game.stage.startswith("Third Place") else "cfp"
+    return {"Bowl": "bowl", "NIT": "nit"}[game.event]
+
+
+def _interconference_postseason(current_year):
+    """Interconference postseason games by season and conference (CP-10).
+
+    Uses the Conference Cup's game set, classification and dedupe: two-team Playoff, Bowl and NIT
+    games between conferences. Points are standard scoring. A season with no published results is
+    left out (None), never counted as zero.
+    """
+    import conference_cup as cup
+    from postseason_export import league_ids
+
+    names = {(year, league): name for (year, name), league in league_ids().items()}
+    out = {}
+    for year, membership in sorted(cup.index_membership().items()):
+        active = year == current_year
+        if not active and not (Path("data/postseason") / f"{year}.json").is_file():
+            continue
+        games, _issues = cup.unique_games(cup.season_games(year, active), membership)
+        scores = cup.game_scores(year, active)
+        by_conference = out.setdefault(year, {})
+        for game in games.values():
+            if not cup.interconference(game):
+                continue
+            stage_label = game.stage if game.event != "Bowl" else "Bowl"
+            for own, other in (game.teams, game.teams[::-1]):
+                own_name, other_name = names.get((year, own[0]), ""), names.get((year, other[0]), "")
+                if not own_name or not other_name:
+                    continue
+                pf = scores.get((game.event, game.week, own))
+                pa = scores.get((game.event, game.week, other))
+                if game.final and game.winner:
+                    status, result = "Final", "win" if game.winner == own else "loss"
+                else:
+                    status, result = ("Pending" if active else "Unavailable"), None
+                by_conference.setdefault(norm_league(own_name), []).append({
+                    "week": game.week, "event": game.event, "stage": stage_label,
+                    "category": _postseason_category(game), "status": status, "result": result,
+                    "roster": rid(own[1]), "team": tn.season_name(year, own_name, own[1]) or own_name,
+                    "opponentKey": norm_league(other_name), "opponentLeagueName": other_name,
+                    "opponentRoster": rid(other[1]),
+                    "opponentTeam": tn.season_name(year, other_name, other[1]) or other_name,
+                    "pf": pf, "pa": pa,
+                })
+        for rows in by_conference.values():
+            rows.sort(key=lambda row: (row["week"], row["event"], row["team"]))
+    return out
+
+
 def _regular_matchup_stats(matchups):
     """Regular-season record and points from the existing matchup history.
 
@@ -845,10 +901,23 @@ def legend_lookup(seasons_path="data/ManagerSeasons_AllTime.csv", managers_path=
     return out
 
 
+def _opponent_links(rows, groups, display):
+    """Resolve each opponent conference to its page slug and display name."""
+    out = []
+    for row in rows:
+        key = row["opponentKey"]
+        group = groups.get(key)
+        out.append({k: v for k, v in row.items() if k not in ("opponentKey", "opponentLeagueName")} | {
+            "opponentSlug": group["slug"] if group else None,
+            "opponentName": group["name"] if group else display.get(key, re.sub(r"^NCAA\s+", "", row["opponentLeagueName"], flags=re.I).title()),
+        })
+    return out
+
+
 def build_payload(standings, current_year=None, ranks=None, max_points=None, trophy_counts=None,
                   display=None, colors=None, postseason=None, complete_postseason_years=None,
                   conference_meta=None, current_members=None, all_seasons=None, matchups=None, activity=None,
-                  active_events=None, legend=None, h2h_postseason=None):
+                  active_events=None, legend=None, h2h_postseason=None, interconference=None):
     """Build the client contract; extracted for fixture-based regression tests."""
     ranks, max_points, trophy_counts = ranks or {}, max_points or {}, trophy_counts or {}
     display, colors = display or {}, colors or {}
@@ -859,6 +928,7 @@ def build_payload(standings, current_year=None, ranks=None, max_points=None, tro
     active_events = active_events or {}
     legend = legend or {}
     h2h_postseason = h2h_postseason or {}
+    interconference = interconference or {}
     activity = activity or ({}, set(), {})
     activity_teams, activity_tx_years, activity_conferences = activity
     regular_stats = _regular_matchup_stats(matchups)
@@ -964,7 +1034,9 @@ def build_payload(standings, current_year=None, ranks=None, max_points=None, tro
             seasons.append({"year": year, "members": len({t["roster"] for t in teams}), "teams": teams,
                             "matchups": matchups.get((year, norm), []), "activity": activity_summary,
                             "activeEvents": active_events.get((year, norm), []),
-                            "headToHeadPostseason": h2h_postseason[year].get(norm, []) if year in h2h_postseason else None})
+                            "headToHeadPostseason": h2h_postseason[year].get(norm, []) if year in h2h_postseason else None,
+                            "interconferencePostseason": _opponent_links(interconference[year].get(norm, []), groups, display)
+                            if year in interconference else None})
         known_seasons = group.get("knownSeasons", sorted(group["seasons"]))
         active = current_year in known_seasons
         current = next((s for s in seasons if s["year"] == current_year), None)
@@ -1001,7 +1073,7 @@ def write_page(path=PAGE):
   <label for="cf-season">Season <select id="cf-season" aria-label="Season"></select></label>
 </div>
 <header class="cf-head" id="cf-head"><img id="cf-logo" alt="" hidden><div><div class="eyebrow" id="cf-eyebrow">Conference</div><h1 id="cf-name">Loading…</h1><div class="summary" id="cf-summary"></div></div></header>
-<nav class="cf-jump" aria-label="Conference page sections"><a href="#cf-standings">Standings</a><a href="#cf-matchups">Matchups</a><a href="#cf-events">Active events</a><a href="#cf-activity">Team activity</a><a href="#cf-all-time">All-time standings</a><a href="#cf-legend">Legend Score</a><a href="#cf-h2h">Head to head</a><a href="#cf-trophies">Trophy case</a><a href="#cf-ccg-history">Championship history</a></nav>
+<nav class="cf-jump" aria-label="Conference page sections"><a href="#cf-standings">Standings</a><a href="#cf-matchups">Matchups</a><a href="#cf-events">Active events</a><a href="#cf-activity">Team activity</a><a href="#cf-all-time">All-time standings</a><a href="#cf-legend">Legend Score</a><a href="#cf-h2h">Head to head</a><a href="#cf-interconference">Interconference postseason</a><a href="#cf-trophies">Trophy case</a><a href="#cf-ccg-history">Championship history</a></nav>
 <main id="cf-page" hidden>
   <section id="cf-standings"><h2>Regular-season standings</h2>
     <p class="cf-note" id="cf-standings-note"></p>
@@ -1058,6 +1130,21 @@ def write_page(path=PAGE):
       <div id="cf-h2h-meetings"></div>
     </dialog>
   </section>
+  <section id="cf-interconference"><h2>Interconference postseason records</h2>
+    <div class="cf-all-controls" data-nosnap-part>
+      <label>Games <select id="cf-ic-kind"><option value="all">All postseason</option><option value="cfp">CFP</option><option value="bowl">Bowls</option><option value="nit">NIT</option></select></label>
+      <label>From <select id="cf-ic-start"></select></label>
+      <label>Through <select id="cf-ic-end"></select></label>
+    </div>
+    <p class="cf-note" id="cf-ic-summary" aria-live="polite"></p>
+    <div class="cf-table"><table id="cf-ic-table"><thead><tr>
+      <th data-sort="name"><button type="button">Opponent conference</button></th><th class="n" data-sort="games"><button type="button">Games</button></th>
+      <th class="n" data-sort="recordSort"><button type="button">Record</button></th><th class="n" data-sort="winPct"><button type="button">Win %</button></th>
+      <th class="n" data-sort="pf"><button type="button">Points for</button></th><th class="n" data-sort="pa"><button type="button">Points against</button></th>
+      <th class="n" data-sort="margin"><button type="button">Avg. margin</button></th>
+    </tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+    <p class="cf-note" id="cf-ic-note">Completed CFP, bowl and NIT games between this conference and another, the same games the Conference Cup counts head to head. Each game counts once; a playoff third-place game counts as a bowl. NIT and 2020 playoff group stages, and the 2020 four-team NIT semifinals, have no single opponent and are not included. Conference championship games are always within one conference. Points use standard scoring. Seasons without published results are left out, not counted as zero, and unfinished games are not counted.</p>
+  </section>
   <section id="cf-trophies"><h2>Conference trophy case</h2><p class="cf-note" id="cf-trophy-note"></p><div id="cf-national-trophies"></div><div id="cf-trophy-collections"></div></section>
   <section id="cf-ccg-history"><h2>Conference Championship History</h2><div class="cf-all-controls"><label>Featured trophy season <select id="cf-ccg-season"></select></label></div>
     <div class="cf-ccg-feature" id="cf-ccg-feature" hidden></div><p class="cf-note" id="cf-ccg-note"></p>
@@ -1097,9 +1184,10 @@ def build(data_dir=DATA_DIR, page=PAGE):
     current_rows = [row for row in current_postseason.to_dict("records")
                     if row["Year"] == str(current_year) and row["GameID"]]
     h2h_postseason = _head_to_head_postseason(complete_postseason_years, current_rows, current_year)
+    interconference = _interconference_postseason(current_year)
     index, pages = build_payload(standings, current_year, ranks, max_points, _trophy_summary(), display, colors,
                                  postseason, complete_postseason_years, conference_meta, current_members, all_seasons,
-                                 matchups, activity, active_events, legend_lookup(), h2h_postseason)
+                                 matchups, activity, active_events, legend_lookup(), h2h_postseason, interconference)
     team_names = {team["team"] for page_data in pages.values()
                   for season in page_data["seasons"] for team in season["teams"]}
     index["teamLogos"] = {}

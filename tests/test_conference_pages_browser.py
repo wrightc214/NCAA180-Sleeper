@@ -115,6 +115,29 @@ class ConferencePageBrowser(unittest.TestCase):
             return !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); }""")
         self.assertTrue(order)
 
+    def test_interconference_postseason_records(self):
+        """CP-10: opponent-conference W-L with filters, totals and links; group pods are not counted."""
+        data = json.loads((ROOT / "reports/data/conferences/ncaa-acc.json").read_text())
+        games = [g for s in data["seasons"] for g in (s["interconferencePostseason"] or []) if g["status"] == "Final"]
+        self.assertTrue(games, "fixture assumption: the ACC has published interconference games")
+        page = self.open("reports/conference.html?conference=ncaa-acc&season=2026", width=390)
+        section = page.locator("#cf-interconference")
+        self.assertEqual(section.locator(":scope > .snap-btn").count(), 1)
+        total = section.locator("tfoot tr.cf-total td")
+        self.assertEqual(total.nth(1).inner_text(), str(len(games)))
+        wins = sum(g["result"] == "win" for g in games)
+        self.assertEqual(total.nth(2).inner_text(), f"{wins}-{len(games) - wins}")
+        page.select_option("#cf-ic-kind", "nit")
+        nit = [g for g in games if g["category"] == "nit"]
+        self.assertTrue(nit, "fixture assumption: the ACC has interconference NIT games")
+        self.assertEqual(total.nth(1).inner_text(), str(len(nit)))
+        page.select_option("#cf-ic-kind", "all")
+        first = section.locator("tbody tr").first.locator("a")
+        href = first.get_attribute("href")
+        self.assertIn("conference=ncaa-", href)
+        self.assertIn("season=2026", href)
+        self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0, "page overflows")
+
     def test_matrix_logos_follow_the_header_background(self):
         index_url = "/reports/data/conferences/index.json"
         index = json.loads((ROOT / index_url.lstrip("/")).read_text())

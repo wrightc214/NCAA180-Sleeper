@@ -138,6 +138,8 @@ footer{font-size:12px;color:var(--mute)}
 .cf-trophy-row figure{margin:0}.cf-trophy-meta{font-size:13px}.cf-trophy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .cf-ccg-feature{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);margin:10px 0}
 .cf-ccg-feature figure{margin:0}
+.cf-ic-conf{display:inline-flex;align-items:center;gap:8px;font-weight:700}.cf-ic-conf img{width:32px;height:32px;object-fit:contain;background:#fff;border-radius:6px;padding:2px;box-sizing:border-box}
+.cf-table tfoot td{font-weight:700}
 .cf-h2h-scroll{max-height:65vh;overflow:auto;background:var(--panel)}
 .cf-h2h-scroll table{border-collapse:separate;border-spacing:0}
 .cf-table.cf-h2h-scroll th,.cf-table.cf-h2h-scroll td{text-align:center;padding:4px;border-right:1px solid var(--line)}
@@ -188,7 +190,7 @@ footer{font-size:12px;color:var(--mute)}
   <label for="cf-season">Season <select id="cf-season" aria-label="Season"></select></label>
 </div>
 <header class="cf-head" id="cf-head"><img id="cf-logo" alt="" hidden><div><div class="eyebrow" id="cf-eyebrow">Conference</div><h1 id="cf-name">Loading…</h1><div class="summary" id="cf-summary"></div></div></header>
-<nav class="cf-jump" aria-label="Conference page sections"><a href="#cf-standings">Standings</a><a href="#cf-matchups">Matchups</a><a href="#cf-events">Active events</a><a href="#cf-activity">Team activity</a><a href="#cf-all-time">All-time standings</a><a href="#cf-legend">Legend Score</a><a href="#cf-h2h">Head to head</a><a href="#cf-trophies">Trophy case</a><a href="#cf-ccg-history">Championship history</a></nav>
+<nav class="cf-jump" aria-label="Conference page sections"><a href="#cf-standings">Standings</a><a href="#cf-matchups">Matchups</a><a href="#cf-events">Active events</a><a href="#cf-activity">Team activity</a><a href="#cf-all-time">All-time standings</a><a href="#cf-legend">Legend Score</a><a href="#cf-h2h">Head to head</a><a href="#cf-interconference">Interconference postseason</a><a href="#cf-trophies">Trophy case</a><a href="#cf-ccg-history">Championship history</a></nav>
 <main id="cf-page" hidden>
   <section id="cf-standings"><h2>Regular-season standings</h2>
     <p class="cf-note" id="cf-standings-note"></p>
@@ -244,6 +246,21 @@ footer{font-size:12px;color:var(--mute)}
       <h3 id="cf-h2h-detail-title"></h3>
       <div id="cf-h2h-meetings"></div>
     </dialog>
+  </section>
+  <section id="cf-interconference"><h2>Interconference postseason records</h2>
+    <div class="cf-all-controls" data-nosnap-part>
+      <label>Games <select id="cf-ic-kind"><option value="all">All postseason</option><option value="cfp">CFP</option><option value="bowl">Bowls</option><option value="nit">NIT</option></select></label>
+      <label>From <select id="cf-ic-start"></select></label>
+      <label>Through <select id="cf-ic-end"></select></label>
+    </div>
+    <p class="cf-note" id="cf-ic-summary" aria-live="polite"></p>
+    <div class="cf-table"><table id="cf-ic-table"><thead><tr>
+      <th data-sort="name"><button type="button">Opponent conference</button></th><th class="n" data-sort="games"><button type="button">Games</button></th>
+      <th class="n" data-sort="recordSort"><button type="button">Record</button></th><th class="n" data-sort="winPct"><button type="button">Win %</button></th>
+      <th class="n" data-sort="pf"><button type="button">Points for</button></th><th class="n" data-sort="pa"><button type="button">Points against</button></th>
+      <th class="n" data-sort="margin"><button type="button">Avg. margin</button></th>
+    </tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+    <p class="cf-note" id="cf-ic-note">Completed CFP, bowl and NIT games between this conference and another, the same games the Conference Cup counts head to head. Each game counts once; a playoff third-place game counts as a bowl. NIT and 2020 playoff group stages, and the 2020 four-team NIT semifinals, have no single opponent and are not included. Conference championship games are always within one conference. Points use standard scoring. Seasons without published results are left out, not counted as zero, and unfinished games are not counted.</p>
   </section>
   <section id="cf-trophies"><h2>Conference trophy case</h2><p class="cf-note" id="cf-trophy-note"></p><div id="cf-national-trophies"></div><div id="cf-trophy-collections"></div></section>
   <section id="cf-ccg-history"><h2>Conference Championship History</h2><div class="cf-all-controls"><label>Featured trophy season <select id="cf-ccg-season"></select></label></div>

@@ -142,7 +142,8 @@ def current_games(year, finished, scores):
         yield Game(event, week, stage, teams, winner, group, final)
 
 
-def scoring_events(games, membership, points, wildcard_fields=None):
+def unique_games(games, membership):
+    """Drop malformed fixtures and duplicates (same event, week and team slots)."""
     unique = {}
     issues = 0
     for game in games:
@@ -154,6 +155,46 @@ def scoring_events(games, membership, points, wildcard_fields=None):
         if previous and previous != game:
             raise ValueError(f"Conflicting results for fixture {game.identity}")
         unique[game.identity] = game
+    return unique, issues
+
+
+def interconference(game):
+    """A two-team game between conferences. Group pods (NIT groups, the 2020 playoff groups) and
+    the 2020 four-team NIT semifinals have no single opponent, so they have no head-to-head record.
+    (The Cup still credits a postseason win in those four-team semifinals; see scoring_events.)"""
+    return not game.group and len(game.teams) == 2 and game.teams[0][0] != game.teams[1][0]
+
+
+def season_games(year, active):
+    """The Cup's postseason games for a season: the published archive, or the current feed."""
+    archived = archive_games(year)
+    if active or not archived:
+        current = list(current_games(year, 0, {}))
+        if current:
+            return current
+    return archived
+
+
+def game_scores(year, active):
+    """Standard-scoring points per side of each Cup game: {(event, week, team): points}."""
+    out = {}
+    path = DATA / "postseason" / f"{year}.json"
+    if active or not path.is_file():
+        for row in read_rows(DATA / "Postseason_Season.csv"):
+            if int(row["Year"]) == year and row["Round"] in EVENTS and row["Points"] not in ("", None):
+                out[row["Round"], int(row["Week"] or 0), team_key(row)] = float(row["Points"])
+        if out or not path.is_file():
+            return out
+    for row in json.loads(path.read_text(encoding="utf-8"))["games"]:
+        if row["event"] in EVENTS:
+            for side in row["sides"]:
+                if side["points"] is not None:
+                    out[row["event"], row["week"], (side["league_id"], side["roster_id"])] = float(side["points"])
+    return out
+
+
+def scoring_events(games, membership, points, wildcard_fields=None):
+    unique, issues = unique_games(games, membership)
     next_entries = {}
     for event in EVENTS:
         stage_members = defaultdict(set)

@@ -10,6 +10,7 @@
   let INDEX, DATA, sortKey = 'recordSort', sortDirection = -1, myTeam = null, renderToken = 0;
   let activitySortKey = 'team', activitySortDirection = 1;
   let allTimeSortKey = 'overallWins', allTimeSortDirection = -1, TROPHIES = [], trophyPoints = {}, CUP_ANNUAL = {}, legendView = 'team';
+  let icSortKey = 'games', icSortDirection = -1;
 
   function storedMyTeam() {
     try {
@@ -516,6 +517,82 @@
     };
   }
 
+  function conferenceTile(conf) {
+    if (!conf || !conf.logo) return '';
+    // Same white tile as the page header logo (#221): conference art is drawn for a light background.
+    return `<img src="${esc(conf.logo)}" alt="" loading="lazy">`;
+  }
+
+  // CP-10: interconference postseason records, aggregated by opponent conference.
+  function aggregateInterconference(seasons, kind) {
+    const rows = new Map();
+    let pending = 0, unscored = 0;
+    for (const season of seasons) {
+      for (const game of season.interconferencePostseason || []) {
+        if (kind !== 'all' && game.category !== kind) continue;
+        if (game.status !== 'Final' || !game.result) { if (game.status === 'Pending') pending++; continue; }
+        const key = game.opponentSlug || game.opponentName;
+        const row = rows.get(key) || {slug: game.opponentSlug, name: game.opponentName, games: 0, wins: 0, losses: 0,
+          pf: 0, pa: 0, scored: 0};
+        row.games++;
+        row[game.result === 'win' ? 'wins' : 'losses']++;
+        if (Number.isFinite(game.pf) && Number.isFinite(game.pa)) { row.pf += game.pf; row.pa += game.pa; row.scored++; }
+        else unscored++;
+        rows.set(key, row);
+      }
+    }
+    const finish = row => {
+      row.winPct = row.games ? row.wins / row.games : null;
+      row.recordSort = row.winPct ?? -1;
+      row.complete = row.scored === row.games;
+      row.margin = row.scored ? (row.pf - row.pa) / row.scored : null;
+      if (!row.scored) row.pf = row.pa = null;
+      return row;
+    };
+    const list = [...rows.values()].map(finish);
+    const total = finish(list.reduce((t, r) => ({...t, games: t.games + r.games, wins: t.wins + r.wins, losses: t.losses + r.losses,
+      pf: t.pf + (r.pf || 0), pa: t.pa + (r.pa || 0), scored: t.scored + r.scored}), {games: 0, wins: 0, losses: 0, pf: 0, pa: 0, scored: 0}));
+    return {rows: list, total, pending, unscored};
+  }
+
+  function renderInterconference() {
+    const kind = $('cf-ic-kind').value;
+    const from = +$('cf-ic-start').value || -Infinity, through = +$('cf-ic-end').value || Infinity;
+    const start = Math.min(from, through), end = Math.max(from, through);
+    const inRange = year => year >= start && year <= end;
+    const seasons = DATA.seasons.filter(s => inRange(s.year));
+    const covered = seasons.filter(s => Array.isArray(s.interconferencePostseason));
+    const missing = DATA.conference.knownSeasons.filter(year => inRange(year) && !covered.some(s => s.year === year));
+    const {rows, total, pending, unscored} = aggregateInterconference(covered, kind);
+    rows.sort((a, b) => {
+      if (icSortKey === 'name') return a.name.localeCompare(b.name) * icSortDirection;
+      const av = a[icSortKey] ?? -Infinity, bv = b[icSortKey] ?? -Infinity;
+      return (av - bv) * icSortDirection || b.games - a.games || a.name.localeCompare(b.name);
+    });
+    const season = $('cf-season').value;
+    const opponent = row => {
+      const conf = INDEX.conferences.find(c => c.slug === row.slug);
+      const label = `<span class="cf-ic-conf">${conferenceTile(conf)}<span>${esc(row.name)}</span></span>`;
+      return row.slug ? `<a href="conference.html?${new URLSearchParams({conference: row.slug, season})}">${label}</a>` : label;
+    };
+    const points = (row, key) => row[key] == null ? '—' : fmt(row[key]) + (row.complete ? '' : '*');
+    const margin = row => row.margin == null ? '—' : (row.margin > 0 ? '+' : '') + fmt(row.margin) + (row.complete ? '' : '*');
+    const cells = row => `<td class="n">${fmt(row.games)}</td><td class="n">${recordText(row.wins, row.losses)}</td>
+      <td class="n">${pct(row.winPct)}</td><td class="n">${points(row, 'pf')}</td><td class="n">${points(row, 'pa')}</td><td class="n">${margin(row)}</td>`;
+    const table = $('cf-ic-table');
+    table.tBodies[0].innerHTML = rows.length ? rows.map(row => `<tr><td>${opponent(row)}</td>${cells(row)}</tr>`).join('') :
+      `<tr><td colspan="7">${covered.length ? 'No completed interconference games in this selection.' : 'No published postseason results in this selection.'}</td></tr>`;
+    table.tFoot.innerHTML = rows.length ? `<tr class="cf-total"><td>Totals</td>${cells(total)}</tr>` : '';
+    table.querySelectorAll('th[data-sort]').forEach(th => th.setAttribute('aria-sort',
+      th.dataset.sort === icSortKey ? (icSortDirection > 0 ? 'ascending' : 'descending') : 'none'));
+    const range = covered.length ? ` · ${covered[0].year}${covered.length > 1 ? `–${covered.at(-1).year}` : ''}` : '';
+    const notes = [];
+    if (missing.length) notes.push(`No published postseason results for ${missing.join(', ')}.`);
+    if (pending) notes.push(`${counted(pending, 'game')} not yet final.`);
+    if (unscored) notes.push(`* Points exclude ${counted(unscored, 'game')} without a recorded score.`);
+    $('cf-ic-summary').textContent = `${DATA.conference.name} · ${$('cf-ic-kind').selectedOptions[0].textContent}${range}. ` + notes.join(' ');
+  }
+
   function renderHistoricalSections() {
     if (!DATA) return;
     renderAllTime(); renderLegend(); conferenceTrophies(); conferenceChampionshipHistory();
@@ -661,6 +738,7 @@
       renderActiveEvents(season);
       renderHistoricalSections();
       renderHeadToHead();
+      renderInterconference();
       $('cf-page').hidden = false;
       $('cf-error').hidden = true;
       updateUrl(conf, requestedYear);
@@ -743,6 +821,15 @@
   for (const id of ['cf-h2h-kind', 'cf-h2h-start', 'cf-h2h-end']) {
     $(id).addEventListener('change', () => { if (DATA) renderHeadToHead(); });
   }
+  for (const id of ['cf-ic-kind', 'cf-ic-start', 'cf-ic-end']) {
+    $(id).addEventListener('change', () => { if (DATA) renderInterconference(); });
+  }
+  document.querySelectorAll('#cf-ic-table th[data-sort] button').forEach(button => button.addEventListener('click', () => {
+    const key = button.parentElement.dataset.sort;
+    icSortDirection = key === icSortKey ? -icSortDirection : (key === 'name' ? 1 : -1);
+    icSortKey = key;
+    if (DATA) renderInterconference();
+  }));
   $('cf-ccg-season').addEventListener('change',conferenceChampionshipHistory);
   $('cf-conference').addEventListener('change', () => render($('cf-conference').value, +$('cf-season').value));
   $('cf-season').addEventListener('change', () => render($('cf-conference').value, +$('cf-season').value));
@@ -753,7 +840,7 @@
   }).then(index => {
     INDEX = index;
     initAllTimeFilters();
-    for (const id of ['cf-h2h-start', 'cf-h2h-end']) {
+    for (const id of ['cf-h2h-start', 'cf-h2h-end', 'cf-ic-start', 'cf-ic-end']) {
       $(id).innerHTML = '<option value="">All</option>' + INDEX.seasons.map(year => `<option value="${year}">${year}</option>`).join('');
     }
     try { trophyPoints = JSON.parse($('cf-trophy-points').textContent || '{}'); } catch (_) { trophyPoints = {}; }
