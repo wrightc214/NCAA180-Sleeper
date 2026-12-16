@@ -766,7 +766,7 @@
     const traded = future.filter(f => f.original !== f.owner);
     const seasons = [...new Set(future.map(f => f.season))];
     box.innerHTML = `<h3>Future picks · ${seasons[0]}${seasons.length > 1 ? `–${seasons.at(-1)}` : ''}</h3>
-      <p class="cf-note">The ${seasons[0]} rookie draft hasn’t happened yet. Its order is set after the regular season (picks 1–10) and the conference championship (picks 11–12), and isn’t published on this page yet. ${traded.length ? `${traded.length} traded ${traded.length === 1 ? 'pick' : 'picks'}; every other team holds its own.` : 'Every team holds its own picks.'}</p>` +
+      <p class="cf-note">The ${seasons[0]} rookie draft hasn’t happened yet. Its order is set after the regular season and the conference championship, and isn’t published on this page yet. ${traded.length ? `${traded.length} traded ${traded.length === 1 ? 'pick' : 'picks'}; every other team holds its own.` : 'Every team holds its own picks.'}</p>` +
       (traded.length ? `<div class="cf-table"><table><thead><tr><th>Pick</th><th>Owner</th><th>Original team</th></tr></thead><tbody>${traded.map(f =>
         `<tr><td>${f.season} ${esc(ord(f.round))}</td><td>${teams.get(String(f.owner)) ? teamMarkup(teams.get(String(f.owner))) : esc(name(f.owner))}</td><td>via ${esc(name(f.original))}</td></tr>`).join('')}</tbody></table></div>` : '');
   }
