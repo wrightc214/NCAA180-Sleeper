@@ -108,7 +108,8 @@ CSS = """
 .cf-records{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
 .cf-records article{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel)}
 .cf-records h3{font-size:14px;margin:0 0 6px}.cf-records h3 small{display:block;font-weight:400;color:var(--mute);font-size:12px}
-.cf-records ol{list-style:none;margin:0;padding:0}.cf-records li{display:grid;grid-template-columns:2.2em 1fr auto;gap:8px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line)}
+.cf-records ol{list-style:none;margin:0;padding:0}.cf-records article{min-width:0}.cf-records li>span:nth-child(2){min-width:0;overflow-wrap:anywhere}
+.cf-records li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line)}
 .cf-records li:first-child{border-top:0}.cf-records .k{color:var(--mute);font-variant-numeric:tabular-nums}.cf-records .v{font-weight:700;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .cf-records small{display:block;color:var(--mute);font-size:12px}.cf-records .live{font-size:11px;font-weight:700;margin-left:6px;color:var(--accent)}
 #cf-draft-table td:first-child,#cf-future-picks td:first-child{color:inherit;font-weight:inherit}
