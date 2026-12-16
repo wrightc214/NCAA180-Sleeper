@@ -141,9 +141,13 @@ footer{font-size:12px;color:var(--mute)}
 .cf-records{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
 .cf-records article{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel)}
 .cf-records h3{font-size:14px;margin:0 0 6px}.cf-records h3 small{display:block;font-weight:400;color:var(--mute);font-size:12px}
-.cf-records ol{list-style:none;margin:0;padding:0}.cf-records li{display:grid;grid-template-columns:2.2em 1fr auto;gap:8px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line)}
+.cf-records ol{list-style:none;margin:0;padding:0}.cf-records article{min-width:0}.cf-records li>span:nth-child(2){min-width:0;overflow-wrap:anywhere}
+.cf-records li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line)}
 .cf-records li:first-child{border-top:0}.cf-records .k{color:var(--mute);font-variant-numeric:tabular-nums}.cf-records .v{font-weight:700;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .cf-records small{display:block;color:var(--mute);font-size:12px}.cf-records .live{font-size:11px;font-weight:700;margin-left:6px;color:var(--accent)}
+#cf-draft-table td:first-child,#cf-future-picks td:first-child{color:inherit;font-weight:inherit}
+.cf-draft-round th{background:var(--panel);text-align:left;font-weight:800}
+.cf-pos{display:inline-block;min-width:2.4em;padding:1px 6px;border:1px solid var(--line);border-radius:6px;font:700 12px var(--num,sans-serif);text-align:center}
 .cf-ic-conf{display:inline-flex;align-items:center;gap:8px;font-weight:700}.cf-ic-conf img{width:32px;height:32px;object-fit:contain;background:#fff;border-radius:6px;padding:2px;box-sizing:border-box}
 .cf-table tfoot td{font-weight:700}
 .cf-h2h-scroll{max-height:65vh;overflow:auto;background:var(--panel)}
@@ -217,7 +221,7 @@ footer{font-size:12px;color:var(--mute)}
   <label for="cf-season">Season <select id="cf-season" aria-label="Season"></select></label>
 </div>
 <header class="cf-head" id="cf-head"><img id="cf-logo" alt="" hidden><div><div class="eyebrow" id="cf-eyebrow">Conference</div><h1 id="cf-name">Loading…</h1><div class="summary" id="cf-summary"></div></div></header>
-<nav class="cf-jump" aria-label="Conference page sections"><a href="#cf-standings">Standings</a><a href="#cf-matchups">Matchups</a><a href="#cf-events">Active events</a><a href="#cf-activity">Team activity</a><a href="#cf-all-time">All-time standings</a><a href="#cf-history">Season history</a><a href="#cf-legend">Legend Score</a><a href="#cf-h2h">Head to head</a><a href="#cf-interconference">Interconference postseason</a><a href="#cf-trophies">Trophy case</a><a href="#cf-ccg-history">Championship history</a><a href="#cf-records">Record book</a></nav>
+<nav class="cf-jump" aria-label="Conference page sections"><a href="#cf-standings">Standings</a><a href="#cf-matchups">Matchups</a><a href="#cf-events">Active events</a><a href="#cf-activity">Team activity</a><a href="#cf-all-time">All-time standings</a><a href="#cf-history">Season history</a><a href="#cf-legend">Legend Score</a><a href="#cf-h2h">Head to head</a><a href="#cf-interconference">Interconference postseason</a><a href="#cf-trophies">Trophy case</a><a href="#cf-ccg-history">Championship history</a><a href="#cf-drafts">Draft history</a><a href="#cf-records">Record book</a></nav>
 <main id="cf-page" hidden>
   <section id="cf-standings"><h2>Regular-season standings</h2>
     <p class="cf-note" id="cf-standings-note"></p>
@@ -303,6 +307,13 @@ footer{font-size:12px;color:var(--mute)}
   <section id="cf-ccg-history"><h2>Conference Championship History</h2><div class="cf-all-controls"><label>Featured trophy season <select id="cf-ccg-season"></select></label></div>
     <div class="cf-ccg-feature" id="cf-ccg-feature" hidden></div><p class="cf-note" id="cf-ccg-note"></p>
     <div class="cf-table"><table id="cf-ccg-table"><thead><tr><th>Season</th><th>Champion</th><th>Runner-up</th><th>Final score</th><th class="n">Championships</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <section id="cf-drafts"><h2>Draft history</h2>
+    <div class="cf-all-controls" data-nosnap-part><label id="cf-draft-pick" hidden>Draft <select id="cf-draft-select"></select></label></div>
+    <p class="cf-note" id="cf-draft-summary" aria-live="polite"></p>
+    <div class="cf-table"><table id="cf-draft-table"><thead><tr><th class="n">Pick</th><th>Player</th><th>Pos.</th><th>Team</th><th>NFL</th><th class="n">Overall</th></tr></thead><tbody></tbody></table></div>
+    <div id="cf-future-picks"></div>
+    <p class="cf-note" id="cf-draft-note">Draft boards follow the season selector. Picks come from Sleeper; the 2020–2021 rookie drafts Sleeper has no records for come from the commissioner's draft sheets and are labelled. Team names are as of that season. Traded picks: a board lists the team that made each pick. Future picks list current ownership, with every traded pick marked. Draft grades are not part of this page.</p>
   </section>
   <section id="cf-records"><h2>Record book</h2>
     <div class="cf-legend-views" role="group" aria-label="Record book view" data-nosnap-part><button type="button" data-records="conference" aria-pressed="true">Conference records</button><button type="button" data-records="national" aria-pressed="false">National records held</button></div>
