@@ -24,7 +24,9 @@
     if(signal) signal.addEventListener('abort',cancel,{once:true});
     const timeout=setTimeout(()=>controller.abort(),20000);
     try {
-      const r=await fetch(url,{signal:controller.signal,cache:'no-cache'});
+      let r=await fetch(url,{signal:controller.signal,cache:'no-cache'});
+      // Sleeper's CDN can keep serving a cached 404/5xx for a valid league (Dec 17): retry once past the cache.
+      if(!r.ok&&(r.status===404||r.status>=500)&&url.startsWith(cfg?.api?.sleeper||'https://api.sleeper.app'))r=await fetch(`${url}${url.includes('?')?'&':'?'}_=${Date.now()}`,{signal:controller.signal,cache:'no-store'});
       if(!r.ok) {const e=new Error(`Data request failed (HTTP ${r.status})`);e.retry=Number(r.headers.get('Retry-After'))*1000;e.status=r.status;throw e;}
       return await r.json();
     } finally { clearTimeout(timeout);if(signal)signal.removeEventListener('abort',cancel); }

@@ -36,7 +36,10 @@
     signal?.addEventListener('abort',cancel,{once:true});
     if(signal?.aborted)abort.abort();
     const timeout=setTimeout(cancel,20000);
-    try {const r=await fetch(url,{signal:abort.signal,cache:'no-cache'});if(!r.ok)throw Error(`HTTP ${r.status}`);return await r.json();}
+    try {let r=await fetch(url,{signal:abort.signal,cache:'no-cache'});
+      // Sleeper's CDN can keep serving a cached 404/5xx for a valid league (Dec 17): retry once past the cache.
+      if(!r.ok&&(r.status===404||r.status>=500)&&url.startsWith(cfg?.api?.sleeper||'https://api.sleeper.app'))r=await fetch(`${url}${url.includes('?')?'&':'?'}_=${Date.now()}`,{signal:abort.signal,cache:'no-store'});
+      if(!r.ok)throw Error(`HTTP ${r.status}`);return await r.json();}
     finally{clearTimeout(timeout);signal?.removeEventListener('abort',cancel);}
   }
   function options(el,items,value){el.replaceChildren(...items.map(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;return o;}));el.value=String(value);}
