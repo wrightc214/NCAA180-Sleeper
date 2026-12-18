@@ -295,3 +295,4 @@ Year,Week,Key,Kind,At,Data
 2026,14,settled:2026-NIT-GS2-E,settled,2026-12-15T09:37:22Z,"{""points"": [119.08, 145.08, 150.14, 106.88], ""winner"": ""Ivy:9"", ""flipped"": false}"
 2026,14,settled:2026-NIT-GS2-F,settled,2026-12-15T09:37:22Z,"{""points"": [162.54, 137.94, 138.78, 113.84], ""winner"": ""Pac-12:2"", ""flipped"": false}"
 2026,14,settled:2026-NIT-GS2-G,settled,2026-12-15T09:37:22Z,"{""points"": [145.48, 175.26, 125.14, 92.04], ""winner"": ""Sun Belt:3"", ""flipped"": false}"
+2026,15,window:thu-2026-12-17,window,2026-12-18T04:46:13Z,
