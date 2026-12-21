@@ -299,3 +299,7 @@ Year,Week,Key,Kind,At,Data
 2026,15,window:sat-2026-12-19,window,2026-12-20T04:46:05Z,
 2026,15,window:sun-early,window,2026-12-20T21:46:07Z,
 2026,15,window:sun-late,window,2026-12-21T00:39:34Z,
+2026,15,final:2026-BOWL-IndependenceBowl,final,2026-12-21T04:45:58Z,"{""teams"": [{""league_id"": ""1316899936696016896"", ""roster_id"": ""2"", ""slot"": ""Big Ten:2"", ""name"": ""Nebraska"", ""points"": 138.28}, {""league_id"": ""1331774880181399552"", ""roster_id"": ""8"", ""slot"": ""Big 12:8"", ""name"": ""West Virginia"", ""points"": 102.18}], ""winner"": ""Big Ten:2"", ""label"": ""Independence Bowl""}"
+2026,15,final:2026-PO-R3-G04,final,2026-12-21T04:45:58Z,"{""teams"": [{""league_id"": ""1331774544905510912"", ""roster_id"": ""10"", ""slot"": ""Ohio Valley:10"", ""name"": ""Monmouth"", ""points"": 130.54}, {""league_id"": ""1331774741488369664"", ""roster_id"": ""5"", ""slot"": ""Ivy:5"", ""name"": ""Georgetown"", ""points"": 157.04}], ""winner"": ""Ivy:5"", ""label"": ""Elite 8""}"
+2026,15,window:sun-night,window,2026-12-21T04:45:58Z,
+2026,15,sunday,sunday,2026-12-21T04:45:58Z,
