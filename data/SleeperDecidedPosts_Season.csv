@@ -218,5 +218,5 @@ Year,Week,GameID,LeagueID,Kind,Batch,Seq,Line,Winner,Final,TextStatus,TextMessag
 2026,15,2026-BOWL-AlohaBowl,1331774454493122560,result,r20261222T044626Z-bf1a2b,1,Aloha Bowl: UNC Charlotte 156.4 – 103.1 Montana State · Final,1331774454493122560|12,1,caption,,pending,,2026-12-22T04:46:26Z,12
 2026,15,2026-BOWL-GasparillaBowl,1331774695346823168,result,r20261222T044626Z-bf1a2b,1,Gasparilla Bowl: UCONN 190.4 – 175.4 Arkansas State · Final,1331775206619885568|5,1,queued,,queued,,2026-12-22T04:46:26Z,8
 2026,15,2026-BOWL-GasparillaBowl,1331775206619885568,result,r20261222T044626Z-bf1a2b,2,Gasparilla Bowl: UCONN 190.4 – 175.4 Arkansas State · Final,1331775206619885568|5,1,queued,,queued,,2026-12-22T04:46:26Z,5
-2026,15,2026-BOWL-CelebrationBowl,1331774630620332032,result,r20261222T044626Z-bf1a2b,1,Celebration Bowl: Colgate 155.1 – 110.3 Tuskegee · Final,1331774741488369664|8,1,queued,,queued,,2026-12-22T04:46:26Z,11
+2026,15,2026-BOWL-CelebrationBowl,1331774630620332032,result,r20261222T044626Z-bf1a2b,1,Celebration Bowl: Colgate 155.1 – 110.3 Tuskegee · Final,1331774741488369664|8,1,caption,,pending,,2026-12-22T04:46:26Z,11
 2026,15,2026-BOWL-CelebrationBowl,1331774741488369664,result,r20261222T044626Z-bf1a2b,2,Celebration Bowl: Colgate 155.1 – 110.3 Tuskegee · Final,1331774741488369664|8,1,queued,,queued,,2026-12-22T04:46:26Z,8
