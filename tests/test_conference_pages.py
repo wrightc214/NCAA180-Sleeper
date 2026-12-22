@@ -442,3 +442,55 @@ class SeasonHistoryAndRecordBookTests(unittest.TestCase):
         self.assertIn(".tm-chart .series-line.s2", css)
         self.assertIn("--s1", css)
         self.assertNotIn("body:is", css)
+
+
+class DraftsAndComparisonTests(unittest.TestCase):
+    """CP-14 (5.29.11) draft boards and CP-15 (5.29.12) Comparison hub data."""
+
+    def test_postseason_achievements_add_up_each_completed_season(self):
+        archive = sorted(int(p.stem) for p in Path("data/postseason").glob("20*.json"))
+        if not archive:
+            self.skipTest("needs the published postseason archive")
+        out = C._postseason_achievements(max(archive) + 1)
+        for year in archive:
+            rows = out[year].values()
+            total = lambda key: sum(r[key] for r in rows)  # noqa: E731
+            self.assertEqual(total("nationalTitles"), 1, year)
+            self.assertEqual(total("nitTitles"), 1, year)
+            self.assertEqual(total("titleGame"), 2, year)
+            self.assertEqual(total("finalFour"), 4, year)
+
+    def test_draft_boards_follow_the_team_page_loader(self):
+        boards = C._draft_boards()
+        if not boards:
+            self.skipTest("no draft data")
+        for (year, norm), items in boards.items():
+            for board in items:
+                overall = [p["overall"] for p in board["picks"]]
+                self.assertEqual(overall, sorted(overall), (year, norm))
+                self.assertTrue(all(p["roster"] for p in board["picks"]))
+            self.assertEqual([b["label"] for b in items], sorted((b["label"] for b in items), key=lambda l: l != "Rookie draft"))
+        sheets = [b for items in boards.values() for b in items if b["source"] == "sheet"]
+        self.assertTrue(sheets and all(b["label"] == "Rookie draft" for b in sheets))
+
+    def test_future_picks_and_roster_map_counts_are_not_hard_coded(self):
+        picks = C._future_picks()
+        for rows in picks.values():
+            self.assertEqual(len({(r["season"], r["round"], r["original"]) for r in rows}), len(rows))
+        import roster_map
+        self.assertNotIn("15 conferences", roster_map.MAP_BODY)
+        self.assertIn("{{CONFERENCES}} conferences · {{TEAMS}} teams", roster_map.MAP_BODY)
+
+    def test_comparison_uses_the_page_payloads(self):
+        rows = pd.DataFrame([
+            {"Year": 2025, "LeagueID": "a", "LeagueName": "NCAA ACC", "RosterID": "1", "Wins": "8", "Losses": "3",
+             "Ties": "0", "PointsFor": "1100", "PointsAgainst": "1000"},
+        ])
+        index, pages = C.build_payload(rows, current_year=2025)
+        hub = C._comparison(pages, {2025: {norm_league("NCAA ACC"): {"nationalTitles": 1, "nitTitles": 0, "bowlWins": 2,
+                                                                      "playoffTeams": 3, "finalFour": 1, "titleGame": 1}}}, 2026)
+        season = hub[0]["seasons"][2025]
+        self.assertEqual((season["members"], season["pf"], season["games"], season["nationalTitles"]), (1, 1100.0, 11, 1))
+        self.assertIsNone(season["icWins"])  # no published interconference data: unavailable, not zero
+        hub = C._comparison(pages, {}, 2026)
+        self.assertNotIn("nationalTitles", hub[0]["seasons"][2025])  # season without results: no zeros

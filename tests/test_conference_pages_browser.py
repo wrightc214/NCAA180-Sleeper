@@ -182,6 +182,43 @@ class ConferencePageBrowser(unittest.TestCase):
         self.assertTrue(all(1 <= k <= 10 for k in ranks))
         self.assertEqual(conf.locator("#cf-records > .snap-btn").count(), 1)
 
+    def test_draft_history_board_and_future_picks(self):
+        """CP-14: the season's board in pick order with round headers; future picks mark trades."""
+        data = json.loads((ROOT / "reports/data/conferences/ncaa-big-10.json").read_text())
+        season = next(s for s in data["seasons"] if s["year"] == 2026)
+        board = season["drafts"][0]
+        page = self.open("reports/conference.html?conference=ncaa-big-10&season=2026", width=390)
+        rows = page.locator("#cf-draft-table tbody tr:not(.cf-draft-round)")
+        self.assertEqual(rows.count(), len(board["picks"]))
+        self.assertEqual(page.locator("#cf-draft-table tbody tr.cf-draft-round").count(), board["rounds"])
+        self.assertFalse(page.locator("#cf-draft-pick").is_visible())  # one draft: no picker
+        traded = [f for f in season["futurePicks"] if f["original"] != f["owner"]]
+        self.assertEqual(page.locator("#cf-future-picks tbody tr").count(), len(traded))
+        self.assertEqual(page.locator("#cf-drafts > .snap-btn").count(), 1)
+        self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+        page.select_option("#cf-season", "2020")
+        page.wait_for_function("document.getElementById('cf-draft-summary').textContent.includes('2020')")
+        self.assertIn("draft sheets", page.locator("#cf-draft-summary").inner_text())
+
+    def test_conference_comparison_hub(self):
+        """CP-15: one row per conference, titles add up, the rate view relabels counts, links go to Conference pages."""
+        index = json.loads((ROOT / "reports/data/conferences/index.json").read_text())
+        page = self.open("reports/conference-comparison.html", width=390)
+        rows = page.locator("#cc-table tbody tr")
+        self.assertEqual(rows.count(), len(index["comparison"]))
+        col = page.evaluate("[...document.querySelectorAll('#cc-table thead th')].findIndex(th => th.dataset.sort === 'nationalTitles')")
+        titles = page.evaluate(f"[...document.querySelectorAll('#cc-table tbody tr')].map(tr => parseFloat(tr.cells[{col}].textContent) || 0)")
+        done = {y for c in index["comparison"] for y, s in c["seasons"].items() if "nationalTitles" in s and not s["inProgress"]}
+        self.assertEqual(sum(titles), len(done))
+        self.assertIn("conference.html?conference=", rows.first.locator("a").get_attribute("href"))
+        page.click(".cc-views button[data-view='rate']")
+        self.assertIn("per 100 team-seasons", page.locator("#cc-table thead").inner_text())
+        self.assertNotIn("Points\n", page.locator("#cc-table thead").inner_text())
+        page.uncheck("#cc-retired")
+        self.assertEqual(rows.count(), sum(1 for c in index["comparison"] if c["active"]))
+        self.assertEqual(page.locator("#cc-compare > .snap-btn").count(), 1)
+        self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+
     def test_matrix_logos_follow_the_header_background(self):
         index_url = "/reports/data/conferences/index.json"
         index = json.loads((ROOT / index_url.lstrip("/")).read_text())
