@@ -1,13 +1,13 @@
 {
   "year": 2026,
-  "rendered_week": 15,
+  "rendered_week": 16,
   "cards": [
     {
       "id": "e8",
       "png": "app/elite-8-and-beyond.png",
       "title": "Elite 8 & Beyond",
       "weeks": [
-        15
+        16
       ],
       "leagues": [
         "1316899756005412864",

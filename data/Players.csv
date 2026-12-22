@@ -12,7 +12,7 @@ player_id,first_name,last_name,position,status,team
 12507,Omarion,Hampton,RB,Active,LAC
 11439,Jaleel,McLaughlin,RB,Active,LAC
 13302,Adam,Randall,RB,Active,BAL
-11629,Devontez,Walker,WR,Active,BAL
+11629,Devontez,Walker,WR,Inactive,BAL
 13295,Behren,Morton,QB,Active,NE
 12493,Oronde,Gadsden,TE,Active,LAC
 12699,LaJohntay,Wester,WR,Active,NYG
@@ -26,7 +26,7 @@ player_id,first_name,last_name,position,status,team
 12971,Ke'Shawn,Williams,WR,Active,ARI
 6016,Dax,Raymond,TE,Active,PIT
 11157,Brycen,Tremayne,WR,Active,CAR
-8116,Pierre,Strong Jr.,RB,Active,GB
+8116,Pierre,Strong,RB,Active,PIT
 7585,Davis,Mills,QB,Active,HOU
 8025,Adam,Prentice,FB,Active,DEN
 2359,Ameer,Abdullah,RB,Active,JAX
@@ -58,6 +58,7 @@ NE,New England,Patriots,DEF,,NE
 10228,Charlie,Jones,WR,Active,NYG
 829,Andy,Dalton,QB,Active,ATL
 10222,Jayden,Reed,WR,Inactive,GB
+11311,Jason,Brownlee,WR,Active,LV
 11370,Chris,Brooks,RB,Active,GB
 11574,Dylan,Laube,RB,Active,LV
 6323,Andrew,Beck,RB,Active,NYJ
@@ -111,7 +112,7 @@ BAL,Baltimore,Ravens,DEF,,BAL
 11635,Ladd,McConkey,WR,Active,LAC
 13347,Demond,Claiborne,RB,Inactive,MIN
 12475,Ricky,White III,WR,Active,SEA
-8154,Brian,Robinson Jr.,RB,Inactive,ATL
+8154,Brian,Robinson Jr.,RB,Active,ATL
 11806,Casey,Washington,WR,Active,CAR
 6111,Jake,Browning,QB,Active,LAC
 11273,Ben,VanSumeren,RB,Inactive,KC
@@ -147,7 +148,7 @@ IND,Indianapolis,Colts,DEF,,IND
 260,Josh,Johnson,QB,Active,ARI
 13557,Athan,Kaliakmanis,QB,Active,WAS
 8259,Cameron,Dicker,K,Active,LAC
-10220,Will,Mallory,TE,Active,IND
+10220,Will,Mallory,TE,Inactive,IND
 13249,Thomas,Gordon,TE,Active,DET
 8205,Isiah,Pacheco,RB,Active,DET
 1166,Kirk,Cousins,QB,Active,MIN
@@ -172,7 +173,7 @@ SEA,Seattle,Seahawks,DEF,,SEA
 8177,Grant,Calcaterra,TE,Active,PHI
 8125,Calvin,Austin III,WR,Inactive,NYG
 7746,Austin,Trammell,WR,Active,JAX
-7587,Dyami,Brown,WR,Active,WAS
+7587,Dyami,Brown,WR,Inactive,WAS
 13422,Jaren,Kanak,TE,Inactive,TEN
 LV,Las Vegas,Raiders,DEF,,LV
 7839,Evan,McPherson,K,Active,CIN
@@ -232,7 +233,7 @@ NYJ,New York,Jets,DEF,,NYJ
 11651,Isaac,Guerendo,RB,Active,SF
 14020,Dean,Patterson IV,WR,Active,TB
 13272,Carson,Beck,QB,Active,ARI
-12700,Gavin,Bartholomew,TE,Active,MIN
+12700,Gavin,Bartholomew,TE,Inactive,MIN
 3271,Tyler,Higbee,TE,Active,LAR
 12761,Jordan,Moore,WR,Active,CIN
 11638,Ricky,Pearsall,WR,Inactive,SF
@@ -249,7 +250,7 @@ DAL,Dallas,Cowboys,DEF,,DAL
 5973,Josh,Oliver,TE,Inactive,MIN
 8408,Jordan,Mason,RB,Active,MIN
 12884,Quincy,Skinner Jr.,WR,Active,GB
-13603,Gregory,Desrosiers Jr.,RB,Active,LAC
+13603,Gregory,Desrosiers,RB,Active,LAC
 11650,Luke,McCaffrey,WR,Inactive,WAS
 4195,Jake,Elliott,K,Active,PHI
 13296,Caleb,Douglas,WR,Active,MIA
@@ -261,7 +262,7 @@ DAL,Dallas,Cowboys,DEF,,DAL
 8137,George,Pickens,WR,Active,DAL
 8135,Treylon,Burks,WR,Active,WAS
 7694,Tommy,Tremble,TE,Active,CAR
-9484,Tucker,Kraft,TE,Active,GB
+9484,Tucker,Kraft,TE,Inactive,GB
 10215,Jake,Haener,QB,Active,NYG
 11597,Theo,Johnson,TE,Active,NYG
 11576,Braelon,Allen,RB,Active,NYJ
@@ -331,7 +332,7 @@ LAC,Los Angeles,Chargers,DEF,,LAC
 2750,DeAndre,Carter,WR,Active,DET
 9493,Puka,Nacua,WR,Inactive,LAR
 13321,Dan,Villari,TE,Active,LAR
-13968,Drew,Stevens,K,Active,WAS
+13968,Drew,Stevens,K,Inactive,WAS
 10226,Andrei,Iosivas,WR,Active,CIN
 13116,Tre,Watson,TE,Active,MIA
 12765,Keleki,Latu,TE,Active,BUF
@@ -354,6 +355,7 @@ CLE,Cleveland,Browns,DEF,,CLE
 7591,Justin,Fields,QB,Active,KC
 4866,Saquon,Barkley,RB,Active,PHI
 8170,James,Mitchell,TE,Active,DAL
+13110,Zach,Horton,TE,Active,LAR
 12036,Ian,Wheeler,RB,Active,LAC
 5119,Jason,Sanders,K,Active,NYJ
 5967,Tony,Pollard,RB,Active,TEN
@@ -440,6 +442,7 @@ LAR,Los Angeles,Rams,DEF,,LAR
 13287,Jeremiyah,Love,RB,Inactive,ARI
 6869,Adam,Trautman,TE,Active,DEN
 13830,Kyle,Dixon,WR,Active,NE
+13923,Joshua,Pitsenberger,RB,Active,HOU
 9509,Bijan,Robinson,RB,Active,ATL
 7525,DeVonta,Smith,WR,Active,PHI
 11292,Tommy,DeVito,QB,Active,NE
@@ -449,6 +452,7 @@ LAR,Los Angeles,Rams,DEF,,LAR
 8207,Tyler,Goodson,RB,Inactive,DAL
 12490,Bhayshul,Tuten,RB,Active,JAX
 1945,Chris,Boswell,K,Active,PIT
+12457,Jaydon,Blue,RB,Active,NO
 7039,Cody,White,WR,Active,MIN
 8112,Drake,London,WR,Active,ATL
 11632,Malik,Nabers,WR,Active,NYG
@@ -488,7 +492,7 @@ GB,Green Bay,Packers,DEF,,GB
 13904,Jacob,De Jesus,WR,Active,SEA
 3702,Andy,Jones,WR,Inactive,NYG
 10234,Derius,Davis,WR,Active,LAC
-7531,Feleipe,Franks,TE,Active,CAR
+7531,Feleipe,Franks,TE,Inactive,CAR
 11786,Cam,Little,K,Active,JAX
 8148,Jameson,Williams,WR,Active,DET
 10444,Cedric,Tillman,WR,Active,NO
@@ -551,9 +555,9 @@ GB,Green Bay,Packers,DEF,,GB
 13281,Jordyn,Tyson,WR,Active,NO
 11581,MarShawn,Lloyd,RB,Active,GB
 13303,Cade,Klubnik,QB,Active,NYJ
+13962,Cameron,Dorner,WR,Active,TEN
 4080,Zay,Jones,WR,Active,ARI
 4147,Samaje,Perine,RB,Active,CIN
-14058,Malick,Meiga,WR,Active,MIA
 12538,Brady,Cook,QB,Active,MIA
 13010,Jordan,Waters,RB,Active,LAR
 7720,Kene,Nwangwu,RB,Active,NYJ
@@ -565,6 +569,7 @@ GB,Green Bay,Packers,DEF,,GB
 12526,Tetairoa,McMillan,WR,Active,CAR
 11058,Blake,Grupe,K,Inactive,LAR
 13276,Omar,Cooper Jr.,WR,Active,NYJ
+11210,Malik,Heath,WR,Active,WAS
 13963,Nick,DeGennaro,WR,Active,WAS
 13121,Ben,Yurosek,TE,Active,MIN
 3678,Wil,Lutz,K,Active,DEN
@@ -590,13 +595,13 @@ GB,Green Bay,Packers,DEF,,GB
 12534,Kyle,Monangai,RB,Active,CHI
 8195,Ronnie,Rivers,RB,Active,LAR
 13890,Michael,Briscoe,WR,Active,MIN
+12154,Messiah,Swinson,TE,Active,CAR
 1642,Levine,Toilolo,TE,Inactive,NYG
 13597,Matthew,Caldwell,QB,Inactive,LAR
 8849,Tanner,Conner,TE,Active,NE
 13533,Barion,Brown,WR,Active,NO
 5189,Eddy,Pineiro,K,Active,SF
 13337,Emmett,Johnson,RB,Active,KC
-13101,Gage,Larvadain,WR,Active,BAL
 11631,Brian,Thomas Jr.,WR,Active,JAX
 5892,David,Montgomery,RB,Inactive,HOU
 2118,Eric,Ebron,TE,Inactive,PIT
@@ -619,6 +624,7 @@ MIA,Miami,Dolphins,DEF,,MIA
 12502,Gunnar,Helm,TE,Active,TEN
 7571,Rashod,Bateman,WR,Active,BAL
 13577,Dallen,Bentley,TE,Active,DEN
+13357,Lance,Mason,TE,Active,NE
 8924,Thomas,Odukoya,TE,Active,KC
 11306,Xavier,Gipson,WR,Active,NYG
 5927,Terry,McLaurin,WR,Inactive,WAS
@@ -658,12 +664,13 @@ PHI,Philadelphia,Eagles,DEF,,PHI
 7600,Pat,Freiermuth,TE,Active,PIT
 8527,Dareke,Young,WR,Active,LV
 11199,Emari,Demercado,RB,Active,HOU
+12860,Theo,Wease Jr.,WR,Active,LAC
 12688,Cam,Miller,QB,Active,GB
 4922,Garrett,Scantling,WR,Active,ATL
 12486,Dillon,Gabriel,QB,Active,CLE
 10212,Josh,Whyle,TE,Inactive,GB
 11381,Travis,Vokolek,TE,Active,ARI
-8161,Malik,Willis,QB,Inactive,MIA
+8161,Malik,Willis,QB,Active,MIA
 11729,Sione,Vaki,RB,Active,DET
 8228,Jaylen,Warren,RB,Active,PIT
 11562,Spencer,Rattler,QB,Active,NO
@@ -679,6 +686,7 @@ SF,San Francisco,49ers,DEF,,SF
 13408,Tanner,Koziol,TE,Active,JAX
 12817,Jake,Briningstool,TE,Active,KC
 5857,Noah,Fant,TE,Active,NO
+13066,Ben,Sauls,K,Active,NYG
 12500,Quinn,Ewers,QB,Active,JAX
 5154,Trent,Sherfield,WR,Active,BUF
 9224,Chase,Brown,RB,Active,CIN
@@ -714,7 +722,6 @@ TEN,Tennessee,Titans,DEF,,TEN
 11625,Adonai,Mitchell,WR,Active,NYJ
 12389,Hayden,Rucci,TE,Active,PHI
 13274,Germie,Bernard,WR,Active,PIT
-7537,Jaret,Patterson,RB,Active,DEN
 12471,DJ,Giddens,RB,Active,IND
 12467,Jordan,James,RB,Active,SF
 8114,Erik,Ezukanma,WR,Active,PHI
@@ -744,7 +751,7 @@ TEN,Tennessee,Titans,DEF,,TEN
 13346,Denzel,Boston,WR,Active,CLE
 8126,Wan'Dale,Robinson,WR,Inactive,TEN
 8249,Lucas,Krull,TE,Active,DEN
-13712,Hayden,Large,TE,Inactive,CHI
+13712,Hayden,Large,TE,Active,CHI
 13345,Jonah,Coleman,RB,Active,DEN
 11168,Xavier,Smith,WR,Active,LAR
 6853,Van,Jefferson,WR,Active,WAS
@@ -772,14 +779,12 @@ CHI,Chicago,Bears,DEF,,CHI
 12883,Joshua,Simon,TE,Active,CAR
 3200,Sterling,Shepard,WR,Active,NYJ
 6175,Kerrith,Whyte,RB,Active,GB
-4718,Dare,Ogunbowale,RB,Active,HOU
-7559,Ihmir,Smith-Marsette,WR,Active,BAL
 11748,Bub,Means,WR,Active,ARI
 5744,Eldridge,Massington,WR,Active,NO
 12412,Terrell,Jennings,RB,Active,NE
 8200,Kevin,Austin Jr.,WR,Active,NO
 CIN,Cincinnati,Bengals,DEF,,CIN
-12711,Tyler,Loop,K,Inactive,BAL
+12711,Tyler,Loop,K,Active,BAL
 9482,Michael,Mayer,TE,Active,LV
 138,Ben,Roethlisberger,QB,Active,PIT
 2020,Cairo,Santos,K,Active,CHI
@@ -794,7 +799,7 @@ CIN,Cincinnati,Bengals,DEF,,CIN
 8162,Sam,Howell,QB,Active,DAL
 11560,Caleb,Williams,QB,Active,CHI
 13434,Will,Kacmarek,TE,Active,MIA
-6012,Travis,Homer,RB,Active,PIT
+6012,Travis,Homer,RB,Inactive,PIT
 9490,Tyler,Scott,WR,Active,LAR
 4349,Taquan,Mizzell,RB,Inactive,NYG
 6798,Jalen,Reagor,WR,Active,MIA
@@ -804,6 +809,7 @@ CIN,Cincinnati,Bengals,DEF,,CIN
 13308,Bauer,Sharp,TE,Active,TB
 11716,Tip,Reiman,TE,Active,ARI
 13319,Oscar,Delp,TE,Active,NO
+5113,Cedrick,Wilson Jr.,WR,Active,DET
 11783,Ryan,Flournoy,WR,Active,DAL
 4683,Aaron,Bailey,QB,Active,BAL
 10871,Luke,Schoonmaker,TE,Active,DAL
@@ -811,6 +817,7 @@ CIN,Cincinnati,Bengals,DEF,,CIN
 12746,JP,Richardson,WR,Active,CHI
 2747,Jason,Myers,K,Active,SEA
 3257,Jacoby,Brissett,QB,Active,BAL
+5230,Michael,Badgley,K,Active,PIT
 9758,C.J.,Stroud,QB,Active,HOU
 10231,Elijah,Higgins,TE,Active,ARI
 4972,Mason,Rudolph,QB,Active,PIT
@@ -823,7 +830,6 @@ DEN,Denver,Broncos,DEF,,DEN
 9502,Tank,Dell,WR,Active,HOU
 2307,Marcus,Mariota,QB,Active,WAS
 11539,Jake,Bates,K,Active,DET
-11056,Jared,Wayne,WR,Active,MIA
 1466,Travis,Kelce,TE,Active,KC
 8214,Cole,Turner,TE,Inactive,MIA
 4017,Deshaun,Watson,QB,Inactive,CLE
@@ -838,7 +844,7 @@ DEN,Denver,Broncos,DEF,,DEN
 2505,Darren,Waller,TE,Active,CAR
 11034,Jalen,Brooks,WR,Inactive,ARI
 12045,Jack,Westover,TE,Active,WAS
-6451,Stephen,Carlson,TE,Active,CHI
+6451,Stephen,Carlson,TE,Inactive,CHI
 8210,Chig,Okonkwo,TE,Active,WAS
 12670,KeAndre,Lambert-Smith,WR,Active,LAC
 13306,Taylen,Green,QB,Active,CLE
@@ -856,7 +862,7 @@ DEN,Denver,Broncos,DEF,,DEN
 13580,Carsen,Ryan,TE,Active,CLE
 5850,Josh,Jacobs,RB,Active,GB
 9753,Zach,Charbonnet,RB,Active,SEA
-12267,Qadir,Ismail,WR,Active,CHI
+12267,Qadir,Ismail,TE,Active,CHI
 4314,Johnny,Mundt,TE,Active,PHI
 7527,Mac,Jones,QB,Active,SF
 13350,Joe,Fagnano,QB,Active,BAL
@@ -872,7 +878,7 @@ DEN,Denver,Broncos,DEF,,DEN
 13314,Luke,Altmyer,QB,Active,DET
 5001,Dalton,Schultz,TE,Active,HOU
 11643,Jaylen,Wright,RB,Active,MIA
-13827,Tanner,Arkin,TE,Active,NE
+13827,Tanner,Arkin,TE,Active,GB
 12658,Jackson,Hawes,TE,Active,BUF
 13602,Jack,Strand,QB,Active,ATL
 12788,Will,Sheppard,WR,Active,MIA
@@ -888,7 +894,6 @@ DEN,Denver,Broncos,DEF,,DEN
 5849,Kyler,Murray,QB,Active,MIN
 5409,Tanner,Hudson,TE,Inactive,CIN
 13663,Wesley,Grimes,WR,Active,SF
-12889,Beaux,Collins,WR,Active,ATL
 11068,Mitch,Tinsley,WR,Active,CIN
 6819,Michael,Pittman Jr.,WR,Active,PIT
 11575,Ray,Davis,RB,Active,BUF
@@ -915,6 +920,7 @@ KC,Kansas City,Chiefs,DEF,,KC
 6806,J.K.,Dobbins,RB,Active,JAX
 6813,Jonathan,Taylor,RB,Active,IND
 11564,Drake,Maye,QB,Active,NE
+13312,Josh,Kattus,TE,Active,MIN
 6828,A.J.,Dillon,RB,Active,PHI
 11820,Devin,Culp,TE,Active,MIN
 13743,Joseph,Manjack IV,WR,Active,NYJ
@@ -926,7 +932,7 @@ MIN,Minnesota,Vikings,DEF,,MIN
 2334,Phillip,Dorsett,WR,Active,ARI
 6865,Colby,Parkinson,TE,Active,LAR
 13294,Makai,Lemon,WR,Active,PHI
-7922,Riley,Patterson,K,Active,BAL
+7922,Riley,Patterson,K,Active,WAS
 12505,Jalen,Royals,WR,Inactive,KC
 12501,Matthew,Golden,WR,Active,GB
 3309,Wendell,Smallwood,RB,Active,WAS

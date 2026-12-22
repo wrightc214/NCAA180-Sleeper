@@ -3429,8 +3429,8 @@
    "logo_html": "<img src=\"../assets/logos/teams/San%20Jose%20State.png\" alt=\"\">"
   },
   "Ole Miss": {
-   "background": "#14213D",
-   "text": "#FFFFFF",
+   "background": "#142142",
+   "text": "#48C6E4",
    "logo": "../assets/logos/teams/Ole%20Miss.png",
    "logo_html": "<img src=\"../assets/logos/teams/Ole%20Miss.png\" alt=\"\">"
   },
@@ -3549,7 +3549,7 @@
    "logo_html": "<img src=\"../assets/logos/teams/Northern%20Iowa.png\" alt=\"\">"
   }
  },
- "generated": "2026-12-01T23:15:15Z",
+ "generated": "2026-12-22T09:38:00Z",
  "note": "Unofficial. Field = CCG winners + top (field_size - #CCGs) of everyone else, by win %, points for, points against; a tie that decides the last spot goes to a real coin toss.",
  "play_ins": []
 }

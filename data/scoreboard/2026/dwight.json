@@ -438,12 +438,22 @@
           "requested_handle": "laxbro000",
           "seed": 8
         },
-        "winner": null,
-        "frozen": false,
-        "score_a": 0.0,
-        "score_b": 0.0,
-        "snapshot_a": null,
-        "snapshot_b": null
+        "winner": {
+          "league_id": "1316899936696016896",
+          "roster_id": "6",
+          "league": "NCAA BIG 10",
+          "team": "Wisconsin",
+          "user_id": "460511267564548096",
+          "username": "laxbro000",
+          "display_name": "laxbro000",
+          "requested_handle": "laxbro000",
+          "seed": 8
+        },
+        "frozen": true,
+        "score_a": 133.08,
+        "score_b": 152.64,
+        "snapshot_a": 133.08,
+        "snapshot_b": 152.64
       },
       {
         "a": {
@@ -468,12 +478,22 @@
           "requested_handle": "ethanh",
           "seed": 5
         },
-        "winner": null,
-        "frozen": false,
-        "score_a": 0.0,
-        "score_b": 0.0,
-        "snapshot_a": null,
-        "snapshot_b": null
+        "winner": {
+          "league_id": "1316899936696016896",
+          "roster_id": "2",
+          "league": "NCAA BIG 10",
+          "team": "Nebraska",
+          "user_id": "438178170542223360",
+          "username": "ethanh",
+          "display_name": "EthanH",
+          "requested_handle": "ethanh",
+          "seed": 5
+        },
+        "frozen": true,
+        "score_a": 121.66,
+        "score_b": 138.28,
+        "snapshot_a": 121.66,
+        "snapshot_b": 138.28
       },
       {
         "a": {
@@ -498,12 +518,22 @@
           "requested_handle": "agrakush",
           "seed": 7
         },
-        "winner": null,
-        "frozen": false,
-        "score_a": 0.0,
-        "score_b": 0.0,
-        "snapshot_a": null,
-        "snapshot_b": null
+        "winner": {
+          "league_id": "1316899756005412864",
+          "roster_id": "5",
+          "league": "NCAA BIG SKY",
+          "team": "Stony Brook",
+          "user_id": "465934519652839424",
+          "username": "agrakush",
+          "display_name": "agrakush",
+          "requested_handle": "agrakush",
+          "seed": 7
+        },
+        "frozen": true,
+        "score_a": 141.74,
+        "score_b": 165.98,
+        "snapshot_a": 141.74,
+        "snapshot_b": 165.98
       },
       {
         "a": {
@@ -528,32 +558,82 @@
           "requested_handle": "whiskyscientist",
           "seed": 11
         },
+        "winner": {
+          "league_id": "1331774544905510912",
+          "roster_id": "11",
+          "league": "NCAA OHIO VALLEY",
+          "team": "North Alabama",
+          "user_id": "638193564806897664",
+          "username": "romantryert",
+          "display_name": "Romantryert",
+          "requested_handle": "romantryert",
+          "seed": 3
+        },
+        "frozen": true,
+        "score_a": 162.74,
+        "score_b": 122.54,
+        "snapshot_a": 162.74,
+        "snapshot_b": 122.54
+      }
+    ],
+    [
+      {
+        "a": {
+          "league_id": "1316899936696016896",
+          "roster_id": "6",
+          "league": "NCAA BIG 10",
+          "team": "Wisconsin",
+          "user_id": "460511267564548096",
+          "username": "laxbro000",
+          "display_name": "laxbro000",
+          "requested_handle": "laxbro000",
+          "seed": 8
+        },
+        "b": {
+          "league_id": "1316899936696016896",
+          "roster_id": "2",
+          "league": "NCAA BIG 10",
+          "team": "Nebraska",
+          "user_id": "438178170542223360",
+          "username": "ethanh",
+          "display_name": "EthanH",
+          "requested_handle": "ethanh",
+          "seed": 5
+        },
         "winner": null,
         "frozen": false,
         "score_a": 0.0,
         "score_b": 0.0,
         "snapshot_a": null,
         "snapshot_b": null
-      }
-    ],
-    [
-      {
-        "a": null,
-        "b": null,
-        "winner": null,
-        "frozen": false,
-        "score_a": null,
-        "score_b": null,
-        "snapshot_a": null,
-        "snapshot_b": null
       },
       {
-        "a": null,
-        "b": null,
+        "a": {
+          "league_id": "1316899756005412864",
+          "roster_id": "5",
+          "league": "NCAA BIG SKY",
+          "team": "Stony Brook",
+          "user_id": "465934519652839424",
+          "username": "agrakush",
+          "display_name": "agrakush",
+          "requested_handle": "agrakush",
+          "seed": 7
+        },
+        "b": {
+          "league_id": "1331774544905510912",
+          "roster_id": "11",
+          "league": "NCAA OHIO VALLEY",
+          "team": "North Alabama",
+          "user_id": "638193564806897664",
+          "username": "romantryert",
+          "display_name": "Romantryert",
+          "requested_handle": "romantryert",
+          "seed": 3
+        },
         "winner": null,
         "frozen": false,
-        "score_a": null,
-        "score_b": null,
+        "score_a": 0.0,
+        "score_b": 0.0,
         "snapshot_a": null,
         "snapshot_b": null
       }

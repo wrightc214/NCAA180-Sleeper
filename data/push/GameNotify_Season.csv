@@ -303,3 +303,5 @@ Year,Week,Key,Kind,At,Data
 2026,15,final:2026-PO-R3-G04,final,2026-12-21T04:45:58Z,"{""teams"": [{""league_id"": ""1331774544905510912"", ""roster_id"": ""10"", ""slot"": ""Ohio Valley:10"", ""name"": ""Monmouth"", ""points"": 130.54}, {""league_id"": ""1331774741488369664"", ""roster_id"": ""5"", ""slot"": ""Ivy:5"", ""name"": ""Georgetown"", ""points"": 157.04}], ""winner"": ""Ivy:5"", ""label"": ""Elite 8""}"
 2026,15,window:sun-night,window,2026-12-21T04:45:58Z,
 2026,15,sunday,sunday,2026-12-21T04:45:58Z,
+2026,15,settled:2026-BOWL-IndependenceBowl,settled,2026-12-22T09:37:28Z,"{""points"": [138.28, 102.18], ""winner"": ""Big Ten:2"", ""flipped"": false}"
+2026,15,settled:2026-PO-R3-G04,settled,2026-12-22T09:37:28Z,"{""points"": [130.54, 157.04], ""winner"": ""Ivy:5"", ""flipped"": false}"

@@ -1439,183 +1439,183 @@ Year,Week,LeagueID,LeagueName,RosterID,Team,Owner,W,L,T,PPG,DynastyTotal,PlayerD
 2026,10,1331775206619885568,NCAA BIG EAST & CO.,7,Syracuse,CodeKhaos,8,2,0,161.34,87587,72253,15334,"Acquired: 2027 1st (Army, late) · Traded away: 2027 3rd (to Army), 2028 2nd (to Notre Dame) Own 2027 picks project late.",52533,1.653,1.0
 2026,10,1331775206619885568,NCAA BIG EAST & CO.,8,Army,Claser,8,2,0,132.46,48115,35276,12839,"Acquired: 2027 3rd (Syracuse, late) · Traded away: 2027 1st (to Syracuse), 2027 3rd (to USF) Own 2027 picks project late.",24793,0.356,1.0
 2026,10,1331775206619885568,NCAA BIG EAST & CO.,9,UCF,JEANTY,4,6,0,115.02,61870,46133,15737,"Holds all its own picks, 2027–29.",27713,-0.428,1.0
-2026,11,1316899756005412864,NCAA BIG SKY,1,Rhode Island,WillyP15,4,7,0,121.74,76781,59509,17272,"Acquired: 2027 3rd (Portland State, late)",29342,-0.087,1.0
-2026,11,1316899756005412864,NCAA BIG SKY,10,Northern Iowa,thejockytype,0,11,0,63.45,47614,15021,32593,"Acquired: 2027 1st (Stony Brook), 2027 1st (William & Mary, late), 2027 2nd (Stony Brook), 2028 1st (Stony Brook), 2028 1st (William & Mary), 2028 2nd (Stony Brook), 2028 4th (Stony Brook) Own 2027 picks project early.",1026,-2.749,1.0
-2026,11,1316899756005412864,NCAA BIG SKY,11,Maine,mgrant55,3,8,0,102.87,53609,28253,25356,"Acquired: 2027 1st (Youngstown State, late), 2027 2nd (Youngstown State, late), 2028 1st (Youngstown State) Own 2027 picks project early.",12903,-0.949,1.0
-2026,11,1316899756005412864,NCAA BIG SKY,12,Youngstown State,mssullivan2022,10,1,0,153.87,56360,46704,9656,"Traded away: 2027 1st (to Maine), 2027 2nd (to Maine), 2028 1st (to Maine) Own 2027 picks project late.",42381,1.38,1.0
-2026,11,1316899756005412864,NCAA BIG SKY,2,Villanova,PapaCrowther,6,5,0,111.49,49032,32490,16542,Acquired: 2027 3rd (Eastern Washington) · Traded away: 2027 4th (to Eastern Washington),17108,-0.555,1.0
-2026,11,1316899756005412864,NCAA BIG SKY,3,William & Mary,Beastchewy15,9,2,0,159.63,80500,69393,11107,"Traded away: 2027 1st (to Northern Iowa), 2028 1st (to Northern Iowa) Own 2027 picks project late.",48514,1.643,1.0
-2026,11,1316899756005412864,NCAA BIG SKY,4,Eastern Washington,Elestial,7,4,0,123.93,49434,34322,15112,"Acquired: 2027 4th (Villanova) · Traded away: 2027 3rd (to Villanova), 2028 3rd (to Portland State)",23072,0.013,1.0
-2026,11,1316899756005412864,NCAA BIG SKY,5,Stony Brook,agrakush,6,5,0,136.98,72744,65922,6822,"Traded away: 2027 1st (to Northern Iowa), 2027 2nd (to Northern Iowa), 2027 4th (to Montana State), 2028 1st (to Northern Iowa), 2028 2nd (to Northern Iowa), 2028 4th (to Northern Iowa)",35227,0.609,1.0
-2026,11,1316899756005412864,NCAA BIG SKY,6,Montana State,Elwayluva7,7,4,0,146.47,85940,68844,17096,Acquired: 2027 4th (Stony Brook),41035,1.042,1.0
-2026,11,1316899756005412864,NCAA BIG SKY,7,Richmond,fballfreek80,5,6,0,120.74,55415,39112,16303,"Holds all its own picks, 2027–29.",17106,-0.133,1.0
-2026,11,1316899756005412864,NCAA BIG SKY,8,Portland State,Vitus,8,3,0,156.37,78041,62228,15813,Acquired: 2028 3rd (Eastern Washington) · Traded away: 2027 3rd (to Rhode Island) Own 2027 picks project late.,44654,1.494,1.0
-2026,11,1316899756005412864,NCAA BIG SKY,9,Weber State,Pinky7373,1,10,0,61.29,45645,26463,19182,"Holds all its own picks, 2027–29. Own 2027 picks project early.",11051,-2.848,1.0
-2026,11,1316899936696016896,NCAA BIG 10,1,Purdue,Mo00,7,4,0,127.93,53474,37964,15510,Traded away: 2027 4th (to Michigan),29656,0.196,1.0
-2026,11,1316899936696016896,NCAA BIG 10,10,Illinois,richardson98,7,4,0,137.21,69066,52763,16303,"Holds all its own picks, 2027–29.",34009,0.619,1.0
-2026,11,1316899936696016896,NCAA BIG 10,11,Iowa,Schuflakka,10,1,0,160.72,80649,69070,11579,"Traded away: 2027 1st (to Wisconsin), 2027 3rd (to Penn State), 2028 4th (to Penn State) Own 2027 picks project late.",47446,1.693,1.0
-2026,11,1316899936696016896,NCAA BIG 10,12,Michigan,chrispychicken,6,5,0,142.34,70521,53425,17096,Acquired: 2027 4th (Purdue),39311,0.854,1.0
-2026,11,1316899936696016896,NCAA BIG 10,2,Nebraska,EthanH,7,4,0,149.44,78603,63896,14707,Traded away: 2027 2nd (to Wisconsin),28525,1.178,1.0
-2026,11,1316899936696016896,NCAA BIG 10,3,Northwestern,kfitch3p,3,8,0,72.75,54781,35599,19182,"Holds all its own picks, 2027–29. Own 2027 picks project early.",15231,-2.324,1.0
-2026,11,1316899936696016896,NCAA BIG 10,4,Michigan State,EndZoneAllDay1,0,11,0,79.93,49279,30097,19182,"Holds all its own picks, 2027–29. Own 2027 picks project early.",18610,-1.996,1.0
-2026,11,1316899936696016896,NCAA BIG 10,5,Penn State,Justahippo,5,6,0,121.38,67387,49100,18287,"Acquired: 2027 3rd (Iowa, late), 2027 3rd (Wisconsin), 2028 4th (Iowa) · Traded away: 2027 4th (to Wisconsin)",24313,-0.104,1.0
-2026,11,1316899936696016896,NCAA BIG 10,6,Wisconsin,laxbro000,6,5,0,129.03,68908,45237,23671,"Acquired: 2027 1st (Iowa, late), 2027 1st (Ohio State), 2027 2nd (Nebraska), 2027 4th (Penn State), 2028 4th (Ohio State) · Traded away: 2027 3rd (to Penn State)",24950,0.246,1.0
-2026,11,1316899936696016896,NCAA BIG 10,7,Minnesota,linkoftime1,8,3,0,155.26,72696,56866,15830,"Holds all its own picks, 2027–29. Own 2027 picks project late.",50950,1.444,1.0
-2026,11,1316899936696016896,NCAA BIG 10,8,Indiana,ChAiNSmOkErTk,1,10,0,73.46,42446,23264,19182,"Holds all its own picks, 2027–29. Own 2027 picks project early.",11289,-2.292,1.0
-2026,11,1316899936696016896,NCAA BIG 10,9,Ohio State,Klashified,6,5,0,125.74,45577,32779,12798,"Traded away: 2027 1st (to Wisconsin), 2028 4th (to Wisconsin)",21867,0.096,1.0
-2026,11,1331774454493122560,NCAA WILD,1,Montana,LanceBoneau,7,4,0,155.1,79754,67365,12389,"Acquired: 2027 3rd (South Dakota) · Traded away: 2027 1st (to Old Dominion), 2028 1st (to Old Dominion)",36210,1.436,1.0
-2026,11,1331774454493122560,NCAA WILD,10,Old Dominion,olddominion2020,10,1,0,149.52,84869,64093,20776,"Acquired: 2027 1st (Montana), 2028 1st (Montana) Own 2027 picks project late.",41708,1.181,1.0
-2026,11,1331774454493122560,NCAA WILD,11,South Dakota,TheScorer,6,5,0,125.22,64549,53989,10560,"Traded away: 2027 2nd (to Citadel), 2027 3rd (to Montana), 2027 4th (to Citadel), 2028 2nd (to Citadel), 2028 3rd (to San Jose State)",36133,0.072,1.0
-2026,11,1331774454493122560,NCAA WILD,12,UNC Charlotte,DBGiants,8,3,0,133.35,56679,44517,12162,"Traded away: 2027 2nd (to Citadel), 2028 1st (to Citadel) Own 2027 picks project late.",34943,0.443,1.0
-2026,11,1331774454493122560,NCAA WILD,2,James Madison,Hart123,7,4,0,138.59,71403,55100,16303,"Holds all its own picks, 2027–29.",29139,0.682,1.0
-2026,11,1331774454493122560,NCAA WILD,3,North Dakota State,4thdownTD,3,8,0,118.05,60377,41195,19182,"Holds all its own picks, 2027–29. Own 2027 picks project early.",21676,-0.256,1.0
-2026,11,1331774454493122560,NCAA WILD,4,Central Michigan,itsonlyfairs,6,5,0,120.63,48975,32672,16303,"Holds all its own picks, 2027–29.",23821,-0.138,1.0
-2026,11,1331774454493122560,NCAA WILD,5,Wichita State,FareedB,5,6,0,116.51,53322,37019,16303,"Holds all its own picks, 2027–29.",32251,-0.326,1.0
-2026,11,1331774454493122560,NCAA WILD,6,Eastern Michigan,ThomasHarris,5,6,0,121.51,60131,43828,16303,"Holds all its own picks, 2027–29.",26124,-0.098,1.0
-2026,11,1331774454493122560,NCAA WILD,7,San Jose State,mrflack,2,9,0,99.74,49906,29772,20134,Acquired: 2028 3rd (South Dakota) Own 2027 picks project early.,14041,-1.092,1.0
-2026,11,1331774454493122560,NCAA WILD,8,Citadel,lmkl,5,6,0,126.97,65243,41513,23730,"Acquired: 2027 2nd (South Dakota), 2027 2nd (UNC Charlotte, late), 2027 4th (South Dakota), 2028 1st (UNC Charlotte), 2028 2nd (South Dakota)",19992,0.151,1.0
-2026,11,1331774454493122560,NCAA WILD,9,Central Arkansas,MrBarryMcCockiner,2,9,0,85.68,58758,39576,19182,"Holds all its own picks, 2027–29. Own 2027 picks project early.",26696,-1.734,1.0
-2026,11,1331774544905510912,NCAA OHIO VALLEY,1,Belmont,Mistafyer,8,3,0,132.02,61634,45804,15830,"Holds all its own picks, 2027–29. Own 2027 picks project late.",30187,0.382,1.0
-2026,11,1331774544905510912,NCAA OHIO VALLEY,10,Monmouth,edgeofdefeat,9,2,0,126.55,64384,50274,14110,"Traded away: 2027 3rd (to Morehead State), 2027 4th (to Morehead State) Own 2027 picks project late.",32282,0.132,1.0
-2026,11,1331774544905510912,NCAA OHIO VALLEY,11,North Alabama,Romantryert,7,4,0,155.19,62504,50300,12204,"Traded away: 2027 1st (to Charleston Southern), 2028 2nd (to Charleston Southern)",47342,1.44,1.0
-2026,11,1331774544905510912,NCAA OHIO VALLEY,12,North Carolina Central,Firephool,4,7,0,127.41,66080,49777,16303,"Holds all its own picks, 2027–29.",28669,0.172,1.0
-2026,11,1331774544905510912,NCAA OHIO VALLEY,2,ETSU,LMarkiewicz04,8,3,0,156.67,57998,49294,8704,"Traded away: 2027 1st (to Charleston Southern), 2027 2nd (to Charleston Southern), 2028 1st (to Charleston Southern), 2028 3rd (to Charleston Southern) Own 2027 picks project late.",40348,1.508,1.0
-2026,11,1331774544905510912,NCAA OHIO VALLEY,3,Kennesaw State,srcav,3,8,0,108.53,53462,34280,19182,"Holds all its own picks, 2027–29. Own 2027 picks project early.",19155,-0.69,1.0
-2026,11,1331774544905510912,NCAA OHIO VALLEY,4,Chattanooga,ethansherwood22,7,4,0,145.93,74421,59714,14707,Traded away: 2027 2nd (to Charleston Southern),46414,1.018,1.0
-2026,11,1331774544905510912,NCAA OHIO VALLEY,5,Eastern Kentucky,Dreev,5,6,0,121.9,69399,53096,16303,"Holds all its own picks, 2027–29.",25324,-0.08,1.0
-2026,11,1331774544905510912,NCAA OHIO VALLEY,6,Charleston Southern,leathershoe4,4,7,0,102.63,54019,24895,29124,"Acquired: 2027 1st (ETSU, late), 2027 1st (North Alabama), 2027 2nd (Chattanooga), 2027 2nd (ETSU, late), 2028 1st (ETSU), 2028 2nd (North Alabama), 2028 3rd (ETSU)",5375,-0.96,1.0
-2026,11,1331774544905510912,NCAA OHIO VALLEY,7,Delaware,charlielol,5,6,0,131.13,63302,46999,16303,"Holds all its own picks, 2027–29.",32648,0.342,1.0
-2026,11,1331774544905510912,NCAA OHIO VALLEY,8,Morehead State,mooremc,2,9,0,103.18,67675,46773,20902,"Acquired: 2027 3rd (Monmouth, late), 2027 4th (Monmouth, late) Own 2027 picks project early.",28290,-0.935,1.0
-2026,11,1331774544905510912,NCAA OHIO VALLEY,9,Jacksonville State,pontes021,4,7,0,116.29,58791,42488,16303,"Holds all its own picks, 2027–29.",18042,-0.336,1.0
-2026,11,1331774599196585984,NCAA MOUNTAIN WEST,1,Hawaii,RicochetRay,8,3,0,162.22,74720,60156,14564,"Acquired: 2027 3rd (Boise State, early) · Traded away: 2027 1st (to Boise State) Own 2027 picks project late.",55218,1.761,1.0
-2026,11,1331774599196585984,NCAA MOUNTAIN WEST,10,Nevada,postdeezy,3,8,0,112.13,53876,39553,14323,Traded away: 2027 1st (to Boise State) Own 2027 picks project early.,25124,-0.526,1.0
-2026,11,1331774599196585984,NCAA MOUNTAIN WEST,11,UNLV,bdub3,10,1,0,146.02,69724,55517,14207,"Acquired: 2027 4th (Boise State, early) · Traded away: 2027 1st (to Boise State) Own 2027 picks project late.",31210,1.022,1.0
-2026,11,1331774599196585984,NCAA MOUNTAIN WEST,12,San Diego State,noahdaboa,5,6,0,115.03,59130,47152,11978,"Traded away: 2027 1st (to Boise State), 2027 2nd (to Fresno State)",28333,-0.394,1.0
-2026,11,1331774599196585984,NCAA MOUNTAIN WEST,2,Boise State,jmdorsey00,0,11,0,107.28,67008,33316,33692,"Acquired: 2027 1st (BYU, late), 2027 1st (Hawaii, late), 2027 1st (Nevada, early), 2027 1st (San Diego State), 2027 1st (UNLV, late), 2027 4th (Fresno State, late), 2028 4th (BYU) · Traded away: 2027 3rd (to Hawaii), 2027 4th (to UNLV) Own 2027 picks project early.",17422,-0.748,1.0
-2026,11,1331774599196585984,NCAA MOUNTAIN WEST,3,Wyoming,HonoredMexican,7,4,0,128.09,62252,45949,16303,"Holds all its own picks, 2027–29.",30887,0.203,1.0
-2026,11,1331774599196585984,NCAA MOUNTAIN WEST,4,Air Force,Biggunnz21,1,10,0,81.94,30468,11286,19182,"Holds all its own picks, 2027–29. Own 2027 picks project early.",6660,-1.905,1.0
-2026,11,1331774599196585984,NCAA MOUNTAIN WEST,5,NIU,Pipedawg21,3,8,0,118.71,65323,46141,19182,"Holds all its own picks, 2027–29. Own 2027 picks project early.",21612,-0.225,1.0
-2026,11,1331774599196585984,NCAA MOUNTAIN WEST,6,BYU,KlondikeBar,9,2,0,151.89,71637,59840,11797,"Traded away: 2027 1st (to Boise State), 2027 4th (to Fresno State), 2028 4th (to Boise State) Own 2027 picks project late.",35631,1.29,1.0
-2026,11,1331774599196585984,NCAA MOUNTAIN WEST,7,Fresno State,Vikes1819,8,3,0,145.36,70616,53190,17426,"Acquired: 2027 2nd (San Diego State), 2027 4th (BYU, late) · Traded away: 2027 4th (to Boise State) Own 2027 picks project late.",33274,0.992,1.0
-2026,11,1331774599196585984,NCAA MOUNTAIN WEST,8,Colorado State,bkoldham,7,4,0,145.12,70512,54209,16303,"Holds all its own picks, 2027–29.",37111,0.981,1.0
-2026,11,1331774599196585984,NCAA MOUNTAIN WEST,9,New Mexico,Mrhawke19,5,6,0,113.09,61369,45066,16303,"Holds all its own picks, 2027–29.",23374,-0.482,1.0
-2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,1,North Carolina A&T,PhantomXX,8,3,0,147.05,79310,63480,15830,"Holds all its own picks, 2027–29. Own 2027 picks project late.",36006,1.069,1.0
-2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,10,Jackson State,bb7661KING,3,8,0,116.32,56008,36826,19182,"Holds all its own picks, 2027–29. Own 2027 picks project early.",22258,-0.335,1.0
-2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,11,Tuskegee,Jerryb83,7,4,0,126.5,66515,50212,16303,"Holds all its own picks, 2027–29.",26932,0.13,1.0
-2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,12,Grambling State,scoobydaeaglemahomes,2,9,0,96.06,57451,36541,20910,"Acquired: 2028 3rd (Howard), 2028 4th (Howard) Own 2027 picks project early.",23646,-1.26,1.0
-2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,2,Alabama A&M,B41Pakman,1,10,0,71.03,49689,30507,19182,"Holds all its own picks, 2027–29. Own 2027 picks project early.",13594,-2.403,1.0
-2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,3,Delaware State,lcummings,6,5,0,117.24,58897,42594,16303,"Holds all its own picks, 2027–29.",33700,-0.293,1.0
-2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,4,Southern,memphismaniac,9,2,0,138.19,70471,54641,15830,"Holds all its own picks, 2027–29. Own 2027 picks project late.",43987,0.664,1.0
-2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,5,Florida A&M,DaMagic436,7,4,0,120.34,64896,48593,16303,"Holds all its own picks, 2027–29.",32153,-0.151,1.0
-2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,6,Howard,DeanFalcon,7,4,0,117.07,54288,39713,14575,"Traded away: 2028 3rd (to Grambling State), 2028 4th (to Grambling State)",20651,-0.3,1.0
-2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,7,Mississippi Valley State,StrikerS091,7,4,0,110.39,61568,45265,16303,"Holds all its own picks, 2027–29.",26382,-0.606,1.0
-2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,8,Alcorn State,wblack2012,5,6,0,115.12,69634,53331,16303,"Holds all its own picks, 2027–29.",37031,-0.39,1.0
-2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,9,Bethune - Cookman,Pookieboom,4,7,0,103.15,65410,49107,16303,"Holds all its own picks, 2027–29.",33857,-0.936,1.0
-2026,11,1331774695346823168,NCAA USA,1,Troy,dh671,6,5,0,135.1,63358,47055,16303,"Holds all its own picks, 2027–29.",39212,0.523,1.0
-2026,11,1331774695346823168,NCAA USA,10,Florida International,Woolley69,4,7,0,110.37,62814,46511,16303,"Holds all its own picks, 2027–29.",34294,-0.606,1.0
-2026,11,1331774695346823168,NCAA USA,11,Louisiana,bshouseman,1,10,0,96.18,57175,37024,20151,"Acquired: 2027 3rd (Middle Tennessee State, late) Own 2027 picks project early.",14942,-1.254,1.0
-2026,11,1331774695346823168,NCAA USA,12,Louisiana Monroe,BroncoZzz,5,6,0,109.96,40279,26348,13931,"Traded away: 2027 2nd (to Western Kentucky), 2028 4th (to Western Kentucky)",20940,-0.625,1.0
-2026,11,1331774695346823168,NCAA USA,2,North Texas,jonathansj2,1,10,0,99.81,57598,35791,21807,"Acquired: 2027 1st (Middle Tennessee State, late), 2027 1st (Texas State) · Traded away: 2027 3rd (to Texas State), 2028 2nd (to Texas State) Own 2027 picks project early.",20104,-1.089,1.0
-2026,11,1331774695346823168,NCAA USA,3,Florida Atlantic,Botro,6,5,0,137.27,61911,47204,14707,Traded away: 2027 2nd (to Western Kentucky),27710,0.622,1.0
-2026,11,1331774695346823168,NCAA USA,4,South Alabama,GRIDIRONGANG81,5,6,0,130.99,72585,56282,16303,"Holds all its own picks, 2027–29.",36008,0.335,1.0
-2026,11,1331774695346823168,NCAA USA,5,Georgia State,JustTouchdown1221,8,3,0,147.67,83556,67726,15830,"Holds all its own picks, 2027–29. Own 2027 picks project late.",40728,1.097,1.0
-2026,11,1331774695346823168,NCAA USA,6,Western Kentucky,PatrickT21,5,6,0,120.6,62050,41779,20271,"Acquired: 2027 2nd (Florida Atlantic), 2027 2nd (Louisiana Monroe), 2028 4th (Louisiana Monroe)",19821,-0.139,1.0
-2026,11,1331774695346823168,NCAA USA,7,Middle Tennessee State,arandrea,11,0,0,153.92,72458,58507,13951,"Acquired: 2027 2nd (Texas State) · Traded away: 2027 1st (to North Texas), 2027 3rd (to Louisiana) Own 2027 picks project late.",38580,1.383,1.0
-2026,11,1331774695346823168,NCAA USA,8,Arkansas State,krichknowsbest,8,3,0,135.9,61801,45971,15830,"Holds all its own picks, 2027–29. Own 2027 picks project late.",33640,0.56,1.0
-2026,11,1331774695346823168,NCAA USA,9,Texas State,masshole4eva,6,5,0,122.48,55385,40797,14588,"Acquired: 2027 3rd (North Texas, early), 2028 2nd (North Texas) · Traded away: 2027 1st (to North Texas), 2027 2nd (to Middle Tennessee State)",27848,-0.053,1.0
-2026,11,1331774741488369664,NCAA IVY,1,Brown,FlynnD,9,2,0,161.85,91932,82870,9062,"Acquired: 2028 4th (Penn) · Traded away: 2027 1st (to Penn), 2027 2nd (to Bucknell), 2028 1st (to Penn), 2028 2nd (to Penn) Own 2027 picks project late.",49446,1.745,1.0
-2026,11,1331774741488369664,NCAA IVY,10,Princeton,BLACK93BOIZS,1,10,0,98.15,31862,23530,8332,"Acquired: 2027 4th (Harvard, early) · Traded away: 2027 1st (to Penn), 2027 2nd (to Penn), 2027 3rd (to Harvard), 2028 1st (to Penn), 2028 2nd (to Harvard) Own 2027 picks project early.",16537,-1.164,1.0
-2026,11,1331774741488369664,NCAA IVY,11,Dartmouth,jtheadrick98,9,2,0,147.6,70880,57556,13324,Traded away: 2027 1st (to Lehigh) Own 2027 picks project late.,44155,1.094,1.0
-2026,11,1331774741488369664,NCAA IVY,12,Cornell,cobrapanther99,8,3,0,133.99,65686,49856,15830,"Holds all its own picks, 2027–29. Own 2027 picks project late.",37430,0.472,1.0
-2026,11,1331774741488369664,NCAA IVY,2,Harvard,KennethNZ,3,8,0,103.07,59471,36515,22956,"Acquired: 2027 2nd (Lehigh, early), 2027 3rd (Princeton, early), 2028 2nd (Princeton) · Traded away: 2027 4th (to Princeton) Own 2027 picks project early.",15186,-0.94,1.0
-2026,11,1331774741488369664,NCAA IVY,3,Bucknell,Jrodr71,4,7,0,123.43,53312,35558,17754,"Acquired: 2027 2nd (Brown, late)",21197,-0.01,1.0
-2026,11,1331774741488369664,NCAA IVY,4,Columbia,alecgagnon2001,6,5,0,121.69,66049,49746,16303,"Holds all its own picks, 2027–29.",27961,-0.089,1.0
-2026,11,1331774741488369664,NCAA IVY,5,Georgetown,ccassidy,8,3,0,165.85,69642,53812,15830,"Holds all its own picks, 2027–29. Own 2027 picks project late.",36185,1.927,1.0
-2026,11,1331774741488369664,NCAA IVY,6,Lehigh,Iloveyyounghoes,3,8,0,116.2,54028,34387,19641,"Acquired: 2027 1st (Dartmouth, late) · Traded away: 2027 2nd (to Harvard) Own 2027 picks project early.",15868,-0.34,1.0
-2026,11,1331774741488369664,NCAA IVY,7,Penn,Hambnr,5,6,0,109.45,60314,29571,30743,"Acquired: 2027 1st (Brown, late), 2027 1st (Princeton, early), 2027 2nd (Princeton, early), 2028 1st (Brown), 2028 1st (Princeton), 2028 2nd (Brown) · Traded away: 2028 4th (to Brown)",13018,-0.648,1.0
-2026,11,1331774741488369664,NCAA IVY,8,Colgate,PhilupMynuts,6,5,0,140.64,70780,54477,16303,"Holds all its own picks, 2027–29.",38318,0.776,1.0
-2026,11,1331774741488369664,NCAA IVY,9,Yale,BrynJ9618,4,7,0,113.88,64223,47920,16303,"Holds all its own picks, 2027–29.",31322,-0.446,1.0
-2026,11,1331774804222545920,NCAA PIONEER,1,Wofford,doseofthestars,4,7,0,117.27,58912,42609,16303,"Holds all its own picks, 2027–29.",30652,-0.291,1.0
-2026,11,1331774804222545920,NCAA PIONEER,10,Furman,JMullen175,4,7,0,110.52,62264,45961,16303,"Holds all its own picks, 2027–29.",30620,-0.6,1.0
-2026,11,1331774804222545920,NCAA PIONEER,11,UT Martin,FatPat1251,7,4,0,135.8,62788,46485,16303,"Holds all its own picks, 2027–29.",34730,0.555,1.0
-2026,11,1331774804222545920,NCAA PIONEER,12,Davidson,YikesOnBikes,8,3,0,131.51,63362,50038,13324,Traded away: 2027 1st (to Dayton) Own 2027 picks project late.,37771,0.359,1.0
-2026,11,1331774804222545920,NCAA PIONEER,2,Holy Cross,DownLoMoJo,6,5,0,129.75,67546,51243,16303,"Holds all its own picks, 2027–29.",27588,0.279,1.0
-2026,11,1331774804222545920,NCAA PIONEER,3,Murray State,MyFingerPoints,6,5,0,139.63,67873,51570,16303,"Holds all its own picks, 2027–29.",36311,0.73,1.0
-2026,11,1331774804222545920,NCAA PIONEER,4,Butler,Daphud,5,6,0,118.77,78035,60281,17754,"Acquired: 2027 2nd (Campbell, late)",27209,-0.223,1.0
-2026,11,1331774804222545920,NCAA PIONEER,5,Tennessee State,EBurkhart,2,9,0,95.25,41618,22436,19182,"Holds all its own picks, 2027–29. Own 2027 picks project early.",13016,-1.297,1.0
-2026,11,1331774804222545920,NCAA PIONEER,6,SE Missouri State,BDAVIS309,2,9,0,117.46,60202,41020,19182,"Holds all its own picks, 2027–29. Own 2027 picks project early.",25669,-0.283,1.0
-2026,11,1331774804222545920,NCAA PIONEER,7,Dayton,Ortizz,6,5,0,118.75,67945,49136,18809,"Acquired: 2027 1st (Davidson, late)",25591,-0.224,1.0
-2026,11,1331774804222545920,NCAA PIONEER,8,Campbell,CrownMeKing,10,1,0,153.85,67238,52859,14379,Traded away: 2027 2nd (to Butler) Own 2027 picks project late.,35783,1.379,1.0
-2026,11,1331774804222545920,NCAA PIONEER,9,Austin Peay,DictatorBerry,6,5,0,119.33,57326,41023,16303,"Holds all its own picks, 2027–29.",22928,-0.197,1.0
-2026,11,1331774846710849536,NCAA SUN BELT,1,Temple,bruceble,8,3,0,135.67,66011,50181,15830,"Holds all its own picks, 2027–29. Own 2027 picks project late.",24327,0.549,1.0
-2026,11,1331774846710849536,NCAA SUN BELT,10,UAB,Fr3shBC11,0,11,0,64.7,50934,31752,19182,"Holds all its own picks, 2027–29. Own 2027 picks project early.",13923,-2.692,1.0
-2026,11,1331774846710849536,NCAA SUN BELT,11,Louisiana Tech,Resolhjk,4,7,0,118.36,53611,37308,16303,"Holds all its own picks, 2027–29.",27010,-0.242,1.0
-2026,11,1331774846710849536,NCAA SUN BELT,12,UTSA,utsa,6,5,0,122.1,57415,41112,16303,"Holds all its own picks, 2027–29.",23881,-0.071,1.0
-2026,11,1331774846710849536,NCAA SUN BELT,2,UTEP,Tommybuckets000,4,7,0,109.96,54100,37797,16303,"Holds all its own picks, 2027–29.",32089,-0.625,1.0
-2026,11,1331774846710849536,NCAA SUN BELT,3,Tulane,claym89,5,6,0,121.24,73659,57356,16303,"Holds all its own picks, 2027–29.",26856,-0.11,1.0
-2026,11,1331774846710849536,NCAA SUN BELT,4,Rice,lucchityler,2,9,0,104.77,50876,31694,19182,"Holds all its own picks, 2027–29. Own 2027 picks project early.",24274,-0.862,1.0
-2026,11,1331774846710849536,NCAA SUN BELT,5,Marshall,PackMan1212,5,6,0,115.46,72395,56092,16303,"Holds all its own picks, 2027–29.",32182,-0.374,1.0
-2026,11,1331774846710849536,NCAA SUN BELT,6,Tulsa,Raidersforte,9,2,0,145.7,65635,49805,15830,"Holds all its own picks, 2027–29. Own 2027 picks project late.",36859,1.007,1.0
-2026,11,1331774846710849536,NCAA SUN BELT,7,Georgia Southern,alphabeasttt,5,6,0,132.04,54823,38520,16303,"Holds all its own picks, 2027–29.",32696,0.383,1.0
-2026,11,1331774846710849536,NCAA SUN BELT,8,Memphis,yoboihawks,9,2,0,140.35,73342,57512,15830,"Holds all its own picks, 2027–29. Own 2027 picks project late.",34060,0.763,1.0
-2026,11,1331774846710849536,NCAA SUN BELT,9,Southern Miss,denvermanning,9,2,0,145.79,79217,63387,15830,"Holds all its own picks, 2027–29. Own 2027 picks project late.",42829,1.011,1.0
-2026,11,1331774880181399552,NCAA BIG 12,1,Texas Tech,Orphan,2,9,0,90.71,62221,43039,19182,"Holds all its own picks, 2027–29. Own 2027 picks project early.",22972,-1.504,1.0
-2026,11,1331774880181399552,NCAA BIG 12,10,Kansas,FalconsRULE7,1,10,0,90.11,50750,31568,19182,"Holds all its own picks, 2027–29. Own 2027 picks project early.",16667,-1.532,1.0
-2026,11,1331774880181399552,NCAA BIG 12,11,TCU,CousinMose15,4,7,0,125.0,65964,48692,17272,"Acquired: 2027 3rd (Kansas State, late)",29031,0.062,1.0
-2026,11,1331774880181399552,NCAA BIG 12,12,Oklahoma State,Gangly22,2,9,0,105.09,50907,30974,19933,"Acquired: 2027 4th (Texas A&M, late) Own 2027 picks project early.",20233,-0.847,1.0
-2026,11,1331774880181399552,NCAA BIG 12,2,Iowa State,trev7293,4,7,0,89.04,44125,27822,16303,"Holds all its own picks, 2027–29.",19772,-1.58,1.0
-2026,11,1331774880181399552,NCAA BIG 12,3,Missouri,DavidJimm,9,2,0,132.88,65732,48933,16799,"Acquired: 2027 3rd (Texas A&M, late) Own 2027 picks project late.",32630,0.422,1.0
-2026,11,1331774880181399552,NCAA BIG 12,4,Texas A&M,deadheadshane,8,3,0,138.18,79448,63769,15679,"Acquired: 2027 4th (Oklahoma), 2028 4th (Oklahoma) · Traded away: 2027 3rd (to Missouri), 2027 4th (to Oklahoma State) Own 2027 picks project late.",38219,0.663,1.0
-2026,11,1331774880181399552,NCAA BIG 12,5,Baylor,robertlouis7,9,2,0,161.6,87777,71947,15830,"Holds all its own picks, 2027–29. Own 2027 picks project late.",51604,1.733,1.0
-2026,11,1331774880181399552,NCAA BIG 12,6,Texas,elianbruger,7,4,0,125.72,54184,37881,16303,"Holds all its own picks, 2027–29.",26255,0.095,1.0
-2026,11,1331774880181399552,NCAA BIG 12,7,Kansas State,Frankeen,8,3,0,146.0,68704,53843,14861,Traded away: 2027 3rd (to TCU) Own 2027 picks project late.,35477,1.021,1.0
-2026,11,1331774880181399552,NCAA BIG 12,8,West Virginia,alicho,7,4,0,134.77,61824,45521,16303,"Holds all its own picks, 2027–29.",26377,0.508,1.0
-2026,11,1331774880181399552,NCAA BIG 12,9,Oklahoma,rchau56,5,6,0,126.46,64568,49834,14734,"Traded away: 2027 4th (to Texas A&M), 2028 4th (to Texas A&M)",28184,0.128,1.0
-2026,11,1331774915392577536,NCAA ACC,1,Virginia,ChrisW21,6,5,0,135.81,57014,41743,15271,Traded away: 2027 3rd (to Virginia Tech),36388,0.555,1.0
-2026,11,1331774915392577536,NCAA ACC,10,NC State,EerieHush,9,2,0,145.73,72545,56984,15561,"Acquired: 2027 2nd (Clemson, late) · Traded away: 2027 3rd (to Clemson), 2027 4th (to Virginia Tech) Own 2027 picks project late.",41057,1.008,1.0
-2026,11,1331774915392577536,NCAA ACC,11,Louisville,Campbell8,3,8,0,109.72,54247,35065,19182,"Holds all its own picks, 2027–29. Own 2027 picks project early.",22162,-0.636,1.0
-2026,11,1331774915392577536,NCAA ACC,12,Clemson,dilbennett,10,1,0,159.78,74329,58981,15348,"Acquired: 2027 3rd (NC State, late) · Traded away: 2027 2nd (to NC State) Own 2027 picks project late.",44335,1.65,1.0
-2026,11,1331774915392577536,NCAA ACC,2,North Carolina,MattyBent,4,7,0,117.28,56367,40064,16303,"Holds all its own picks, 2027–29.",22101,-0.291,1.0
-2026,11,1331774915392577536,NCAA ACC,3,Georgia Tech,spendawg,7,4,0,135.94,66631,54427,12204,"Traded away: 2027 1st (to Virginia Tech), 2028 2nd (to Virginia Tech)",40611,0.561,1.0
-2026,11,1331774915392577536,NCAA ACC,4,Virginia Tech,landonh12,5,6,0,115.36,73837,51205,22632,"Acquired: 2027 1st (Georgia Tech), 2027 3rd (Duke, early), 2027 3rd (Virginia), 2027 4th (NC State, late), 2028 2nd (Georgia Tech) · Traded away: 2027 4th (to Duke)",17730,-0.379,1.0
-2026,11,1331774915392577536,NCAA ACC,5,FSU,Yarby,6,5,0,138.75,56503,42929,13574,Traded away: 2027 1st (to Boston College),33262,0.689,1.0
-2026,11,1331774915392577536,NCAA ACC,6,Wake Forest,WhiskyScientist,3,8,0,123.3,67850,48668,19182,"Holds all its own picks, 2027–29. Own 2027 picks project early.",30852,-0.016,1.0
-2026,11,1331774915392577536,NCAA ACC,7,Duke,fatalbeast,3,8,0,112.52,62053,43318,18735,Acquired: 2027 4th (Virginia Tech) · Traded away: 2027 3rd (to Virginia Tech) Own 2027 picks project early.,22654,-0.508,1.0
-2026,11,1331774915392577536,NCAA ACC,8,Boston College,eperedetto,7,4,0,128.53,68136,47864,20272,"Acquired: 2027 1st (FSU), 2027 3rd (Miami, early)",27857,0.223,1.0
-2026,11,1331774915392577536,NCAA ACC,9,Miami,markandrewsisthegoat,3,8,0,103.31,50318,32376,17942,Traded away: 2027 3rd (to Boston College) Own 2027 picks project early.,15292,-0.929,1.0
-2026,11,1331775106527006720,NCAA PAC 12,1,Arizona,nshox2,2,9,0,104.51,57941,33377,24564,"Acquired: 2027 1st (USC), 2027 2nd (Oregon State), 2027 3rd (Oregon State), 2027 4th (Stanford, early), 2028 1st (USC), 2028 4th (Washington State) · Traded away: 2027 3rd (to Washington State), 2027 4th (to Washington State), 2028 3rd (to Washington State), 2028 4th (to Washington State) Own 2027 picks project early.",15726,-0.874,1.0
-2026,11,1331775106527006720,NCAA PAC 12,10,California,ImagineWiigons,3,8,0,93.69,46848,19559,27289,"Acquired: 2027 2nd (Arizona State, late), 2027 2nd (Washington), 2027 3rd (UCLA, late), 2028 1st (Washington), 2029 1st (Washington) Own 2027 picks project early.",13503,-1.368,1.0
-2026,11,1331775106527006720,NCAA PAC 12,11,Utah,seniormeow,4,7,0,119.69,59477,43174,16303,"Holds all its own picks, 2027–29.",24823,-0.181,1.0
-2026,11,1331775106527006720,NCAA PAC 12,12,UCLA,lmerkouSaints,8,3,0,134.35,66188,50610,15578,"Acquired: 2027 2nd (Washington State, late), 2027 3rd (Washington State, late) · Traded away: 2027 3rd (to California), 2027 4th (to Oregon), 2028 3rd (to Colorado) Own 2027 picks project late.",31038,0.489,1.0
-2026,11,1331775106527006720,NCAA PAC 12,2,USC,KamaraGOAT41,5,6,0,125.08,64452,53175,11277,"Acquired: 2028 3rd (Washington State) · Traded away: 2027 1st (to Arizona), 2027 3rd (to Oregon), 2028 1st (to Arizona)",41456,0.066,1.0
-2026,11,1331775106527006720,NCAA PAC 12,3,Oregon State,Dunebuggy619,5,6,0,129.81,71549,54146,17403,"Acquired: 2027 1st (Washington State, late), 2028 1st (Washington State), 2028 2nd (Washington State), 2029 3rd (Washington State) · Traded away: 2027 2nd (to Arizona), 2027 3rd (to Arizona), 2027 4th (to Washington State), 2028 3rd (to Washington State), 2028 4th (to Washington State), 2029 4th (to Washington State)",30139,0.281,1.0
-2026,11,1331775106527006720,NCAA PAC 12,4,Washington State,chzhead412,11,0,0,159.22,81797,69774,12023,"Acquired: 2027 3rd (Arizona, early), 2027 3rd (Colorado, late), 2027 4th (Arizona, early), 2027 4th (Oregon State), 2028 3rd (Arizona), 2028 3rd (Oregon State), 2028 4th (Arizona), 2028 4th (Oregon State), 2029 4th (Oregon State) · Traded away: 2027 1st (to Oregon State), 2027 2nd (to UCLA), 2027 3rd (to UCLA), 2027 4th (to Washington), 2028 1st (to Oregon State), 2028 2nd (to Oregon State), 2028 3rd (to USC), 2028 4th (to Arizona), 2029 3rd (to Oregon State)",49423,1.625,1.0
-2026,11,1331775106527006720,NCAA PAC 12,5,Stanford,laynemercer,3,8,0,128.38,54182,35883,18299,Traded away: 2027 4th (to Arizona) Own 2027 picks project early.,19481,0.216,1.0
-2026,11,1331775106527006720,NCAA PAC 12,6,Washington,samggannon,5,6,0,112.79,48247,36880,11367,"Acquired: 2027 4th (Washington State, late) · Traded away: 2027 2nd (to California), 2028 1st (to California), 2029 1st (to California)",24223,-0.496,1.0
-2026,11,1331775106527006720,NCAA PAC 12,7,Arizona State,wrightc214,9,2,0,160.69,81547,69632,11915,"Traded away: 2027 2nd (to California), 2027 4th (to Oregon), 2028 3rd (to Oregon), 2029 4th (to Oregon) Own 2027 picks project late.",48405,1.692,1.0
-2026,11,1331775106527006720,NCAA PAC 12,8,Colorado,keppin,10,1,0,150.63,74872,59059,15813,Acquired: 2028 3rd (UCLA) · Traded away: 2027 3rd (to Washington State) Own 2027 picks project late.,32768,1.232,1.0
-2026,11,1331775106527006720,NCAA PAC 12,9,Oregon,ScottyW13,1,10,0,89.53,52249,28820,23429,"Acquired: 2027 3rd (USC), 2027 4th (Arizona State, late), 2027 4th (UCLA, late), 2028 3rd (Arizona State), 2029 4th (Arizona State) Own 2027 picks project early.",12674,-1.558,1.0
-2026,11,1331775170712444928,NCAA SEC,1,Florida,tedman546,3,8,0,95.55,50690,31508,19182,"Holds all its own picks, 2027–29. Own 2027 picks project early.",17166,-1.283,1.0
-2026,11,1331775170712444928,NCAA SEC,10,South Carolina,Neilsondug,8,3,0,116.24,80657,63376,17281,"Acquired: 2027 2nd (Kentucky, late) Own 2027 picks project late.",42888,-0.338,1.0
-2026,11,1331775170712444928,NCAA SEC,11,Alabama,devbovino,2,9,0,89.65,74390,55208,19182,"Holds all its own picks, 2027–29. Own 2027 picks project early.",34594,-1.553,1.0
-2026,11,1331775170712444928,NCAA SEC,12,Arkansas,JosephMarin07,5,6,0,113.65,66425,50122,16303,"Holds all its own picks, 2027–29.",33730,-0.457,1.0
-2026,11,1331775170712444928,NCAA SEC,2,LSU,errand,8,3,0,134.03,59216,43386,15830,"Holds all its own picks, 2027–29. Own 2027 picks project late.",32904,0.474,1.0
-2026,11,1331775170712444928,NCAA SEC,3,Tennessee,ChadLowe,5,6,0,112.12,51746,35443,16303,"Holds all its own picks, 2027–29.",19977,-0.526,1.0
-2026,11,1331775170712444928,NCAA SEC,4,Auburn,egbdf,8,3,0,152.67,67848,52018,15830,"Holds all its own picks, 2027–29. Own 2027 picks project late.",35235,1.326,1.0
-2026,11,1331775170712444928,NCAA SEC,5,Ole Miss,ryank45,2,9,0,98.38,48153,28971,19182,"Holds all its own picks, 2027–29. Own 2027 picks project early.",18475,-1.154,1.0
-2026,11,1331775170712444928,NCAA SEC,6,Mississippi State,thatmansanti,6,5,0,147.02,76541,60238,16303,"Holds all its own picks, 2027–29.",46278,1.067,1.0
-2026,11,1331775170712444928,NCAA SEC,7,Georgia,kodakjack,6,5,0,117.35,51618,35315,16303,"Holds all its own picks, 2027–29.",21906,-0.288,1.0
-2026,11,1331775170712444928,NCAA SEC,8,Kentucky,Stumpy44,10,1,0,149.04,77908,66035,11873,"Traded away: 2027 1st (to Vanderbilt), 2027 2nd (to South Carolina) Own 2027 picks project late.",33078,1.16,1.0
-2026,11,1331775170712444928,NCAA SEC,9,Vanderbilt,Orphan,3,8,0,85.12,53722,32034,21688,"Acquired: 2027 1st (Kentucky, late) Own 2027 picks project early.",10288,-1.76,1.0
-2026,11,1331775206619885568,NCAA BIG EAST & CO.,1,Rutgers,sblau24,4,7,0,124.25,57213,40910,16303,"Holds all its own picks, 2027–29.",25116,0.027,1.0
-2026,11,1331775206619885568,NCAA BIG EAST & CO.,10,USF,MacATac,1,10,0,94.42,60089,39938,20151,"Acquired: 2027 3rd (Army, late) Own 2027 picks project early.",22043,-1.335,1.0
-2026,11,1331775206619885568,NCAA BIG EAST & CO.,11,Navy,Ianiners,4,7,0,94.92,60515,44212,16303,"Holds all its own picks, 2027–29.",24131,-1.312,1.0
-2026,11,1331775206619885568,NCAA BIG EAST & CO.,12,Notre Dame,ryno,4,7,0,124.79,70170,49991,20179,"Acquired: 2027 1st (UCONN, late), 2028 2nd (Syracuse)",24604,0.052,1.0
-2026,11,1331775206619885568,NCAA BIG EAST & CO.,2,Maryland,hurlken,4,7,0,106.96,50840,34537,16303,"Holds all its own picks, 2027–29.",18555,-0.762,1.0
-2026,11,1331775206619885568,NCAA BIG EAST & CO.,3,South Dakota State,averagedude23,3,8,0,121.42,59146,39964,19182,"Holds all its own picks, 2027–29. Own 2027 picks project early.",27057,-0.102,1.0
-2026,11,1331775206619885568,NCAA BIG EAST & CO.,4,Pittsburgh,vinceA762,8,3,0,137.85,65986,50156,15830,"Holds all its own picks, 2027–29. Own 2027 picks project late.",31001,0.649,1.0
-2026,11,1331775206619885568,NCAA BIG EAST & CO.,5,UCONN,NastyS8ntChance,8,3,0,140.99,65029,51705,13324,Traded away: 2027 1st (to Notre Dame) Own 2027 picks project late.,29565,0.792,1.0
-2026,11,1331775206619885568,NCAA BIG EAST & CO.,6,Coastal Carolina,joonbug,7,4,0,153.38,61757,45454,16303,"Holds all its own picks, 2027–29.",39643,1.358,1.0
-2026,11,1331775206619885568,NCAA BIG EAST & CO.,7,Syracuse,CodeKhaos,9,2,0,162.37,91566,75569,15997,"Acquired: 2027 1st (Army, late) · Traded away: 2027 3rd (to Army), 2028 2nd (to Notre Dame) Own 2027 picks project late.",53658,1.768,1.0
-2026,11,1331775206619885568,NCAA BIG EAST & CO.,8,Army,Claser,9,2,0,130.75,47056,33732,13324,"Acquired: 2027 3rd (Syracuse, late) · Traded away: 2027 1st (to Syracuse), 2027 3rd (to USF) Own 2027 picks project late.",26685,0.324,1.0
-2026,11,1331775206619885568,NCAA BIG EAST & CO.,9,UCF,JEANTY,5,6,0,116.04,63489,47186,16303,"Holds all its own picks, 2027–29.",30207,-0.348,1.0
+2026,11,1316899756005412864,NCAA BIG SKY,1,Rhode Island,WillyP15,4,7,0,121.74,76974,59569,17405,"Acquired: 2027 3rd (Portland State, late)",29245,-0.087,1.0
+2026,11,1316899756005412864,NCAA BIG SKY,10,Northern Iowa,thejockytype,0,11,0,63.45,47975,15000,32975,"Acquired: 2027 1st (Stony Brook), 2027 1st (William & Mary, late), 2027 2nd (Stony Brook), 2028 1st (Stony Brook), 2028 1st (William & Mary), 2028 2nd (Stony Brook), 2028 4th (Stony Brook) Own 2027 picks project early.",1008,-2.749,1.0
+2026,11,1316899756005412864,NCAA BIG SKY,11,Maine,mgrant55,3,8,0,102.87,53731,28070,25661,"Acquired: 2027 1st (Youngstown State, late), 2027 2nd (Youngstown State, late), 2028 1st (Youngstown State) Own 2027 picks project early.",12982,-0.949,1.0
+2026,11,1316899756005412864,NCAA BIG SKY,12,Youngstown State,mssullivan2022,10,1,0,153.87,55979,46277,9702,"Traded away: 2027 1st (to Maine), 2027 2nd (to Maine), 2028 1st (to Maine) Own 2027 picks project late.",43082,1.38,1.0
+2026,11,1316899756005412864,NCAA BIG SKY,2,Villanova,PapaCrowther,6,5,0,111.49,49629,32916,16713,Acquired: 2027 3rd (Eastern Washington) · Traded away: 2027 4th (to Eastern Washington),17388,-0.555,1.0
+2026,11,1316899756005412864,NCAA BIG SKY,3,William & Mary,Beastchewy15,9,2,0,159.63,83191,72000,11191,"Traded away: 2027 1st (to Northern Iowa), 2028 1st (to Northern Iowa) Own 2027 picks project late.",48693,1.643,1.0
+2026,11,1316899756005412864,NCAA BIG SKY,4,Eastern Washington,Elestial,7,4,0,123.93,49917,34714,15203,"Acquired: 2027 4th (Villanova) · Traded away: 2027 3rd (to Villanova), 2028 3rd (to Portland State)",23117,0.013,1.0
+2026,11,1316899756005412864,NCAA BIG SKY,5,Stony Brook,agrakush,6,5,0,136.98,72837,65976,6861,"Traded away: 2027 1st (to Northern Iowa), 2027 2nd (to Northern Iowa), 2027 4th (to Montana State), 2028 1st (to Northern Iowa), 2028 2nd (to Northern Iowa), 2028 4th (to Northern Iowa)",36056,0.609,1.0
+2026,11,1316899756005412864,NCAA BIG SKY,6,Montana State,Elwayluva7,7,4,0,146.47,83790,66588,17202,Acquired: 2027 4th (Stony Brook),38194,1.042,1.0
+2026,11,1316899756005412864,NCAA BIG SKY,7,Richmond,fballfreek80,5,6,0,120.74,57256,40823,16433,"Holds all its own picks, 2027–29.",17539,-0.133,1.0
+2026,11,1316899756005412864,NCAA BIG SKY,8,Portland State,Vitus,8,3,0,156.37,79035,63079,15956,Acquired: 2028 3rd (Eastern Washington) · Traded away: 2027 3rd (to Rhode Island) Own 2027 picks project late.,44496,1.494,1.0
+2026,11,1316899756005412864,NCAA BIG SKY,9,Weber State,Pinky7373,1,10,0,61.29,46130,26745,19385,"Holds all its own picks, 2027–29. Own 2027 picks project early.",11120,-2.848,1.0
+2026,11,1316899936696016896,NCAA BIG 10,1,Purdue,Mo00,7,4,0,127.93,52771,37107,15664,Traded away: 2027 4th (to Michigan),29648,0.196,1.0
+2026,11,1316899936696016896,NCAA BIG 10,10,Illinois,richardson98,7,4,0,137.21,70215,53782,16433,"Holds all its own picks, 2027–29.",34269,0.619,1.0
+2026,11,1316899936696016896,NCAA BIG 10,11,Iowa,Schuflakka,10,1,0,160.72,81065,69380,11685,"Traded away: 2027 1st (to Wisconsin), 2027 3rd (to Penn State), 2028 4th (to Penn State) Own 2027 picks project late.",41580,1.693,1.0
+2026,11,1316899936696016896,NCAA BIG 10,12,Michigan,chrispychicken,6,5,0,142.34,71814,54612,17202,Acquired: 2027 4th (Purdue),39624,0.854,1.0
+2026,11,1316899936696016896,NCAA BIG 10,2,Nebraska,EthanH,7,4,0,149.44,80445,65649,14796,Traded away: 2027 2nd (to Wisconsin),28887,1.178,1.0
+2026,11,1316899936696016896,NCAA BIG 10,3,Northwestern,kfitch3p,3,8,0,72.75,54593,35208,19385,"Holds all its own picks, 2027–29. Own 2027 picks project early.",16049,-2.324,1.0
+2026,11,1316899936696016896,NCAA BIG 10,4,Michigan State,EndZoneAllDay1,0,11,0,79.93,50058,30673,19385,"Holds all its own picks, 2027–29. Own 2027 picks project early.",19075,-1.996,1.0
+2026,11,1316899936696016896,NCAA BIG 10,5,Penn State,Justahippo,5,6,0,121.38,68162,49704,18458,"Acquired: 2027 3rd (Iowa, late), 2027 3rd (Wisconsin), 2028 4th (Iowa) · Traded away: 2027 4th (to Wisconsin)",25163,-0.104,1.0
+2026,11,1316899936696016896,NCAA BIG 10,6,Wisconsin,laxbro000,6,5,0,129.03,71077,47228,23849,"Acquired: 2027 1st (Iowa, late), 2027 1st (Ohio State), 2027 2nd (Nebraska), 2027 4th (Penn State), 2028 4th (Ohio State) · Traded away: 2027 3rd (to Penn State)",25197,0.246,1.0
+2026,11,1316899936696016896,NCAA BIG 10,7,Minnesota,linkoftime1,8,3,0,155.26,72957,56979,15978,"Holds all its own picks, 2027–29. Own 2027 picks project late.",51420,1.444,1.0
+2026,11,1316899936696016896,NCAA BIG 10,8,Indiana,ChAiNSmOkErTk,1,10,0,73.46,42567,23182,19385,"Holds all its own picks, 2027–29. Own 2027 picks project early.",10682,-2.292,1.0
+2026,11,1316899936696016896,NCAA BIG 10,9,Ohio State,Klashified,6,5,0,125.74,44998,32076,12922,"Traded away: 2027 1st (to Wisconsin), 2028 4th (to Wisconsin)",21751,0.096,1.0
+2026,11,1331774454493122560,NCAA WILD,1,Montana,LanceBoneau,7,4,0,155.1,79679,67174,12505,"Acquired: 2027 3rd (South Dakota) · Traded away: 2027 1st (to Old Dominion), 2028 1st (to Old Dominion)",36682,1.436,1.0
+2026,11,1331774454493122560,NCAA WILD,10,Old Dominion,olddominion2020,10,1,0,149.52,87317,66362,20955,"Acquired: 2027 1st (Montana), 2028 1st (Montana) Own 2027 picks project late.",42673,1.181,1.0
+2026,11,1331774454493122560,NCAA WILD,11,South Dakota,TheScorer,6,5,0,125.22,66116,55504,10612,"Traded away: 2027 2nd (to Citadel), 2027 3rd (to Montana), 2027 4th (to Citadel), 2028 2nd (to Citadel), 2028 3rd (to San Jose State)",37553,0.072,1.0
+2026,11,1331774454493122560,NCAA WILD,12,UNC Charlotte,DBGiants,8,3,0,133.35,57450,45200,12250,"Traded away: 2027 2nd (to Citadel), 2028 1st (to Citadel) Own 2027 picks project late.",35254,0.443,1.0
+2026,11,1331774454493122560,NCAA WILD,2,James Madison,Hart123,7,4,0,138.59,72678,56245,16433,"Holds all its own picks, 2027–29.",29527,0.682,1.0
+2026,11,1331774454493122560,NCAA WILD,3,North Dakota State,4thdownTD,3,8,0,118.05,57705,38320,19385,"Holds all its own picks, 2027–29. Own 2027 picks project early.",14010,-0.256,1.0
+2026,11,1331774454493122560,NCAA WILD,4,Central Michigan,itsonlyfairs,6,5,0,120.63,49115,32682,16433,"Holds all its own picks, 2027–29.",23775,-0.138,1.0
+2026,11,1331774454493122560,NCAA WILD,5,Wichita State,FareedB,5,6,0,116.51,53802,37369,16433,"Holds all its own picks, 2027–29.",32117,-0.326,1.0
+2026,11,1331774454493122560,NCAA WILD,6,Eastern Michigan,ThomasHarris,5,6,0,121.51,60280,43847,16433,"Holds all its own picks, 2027–29.",24940,-0.098,1.0
+2026,11,1331774454493122560,NCAA WILD,7,San Jose State,mrflack,2,9,0,99.74,50197,29862,20335,Acquired: 2028 3rd (South Dakota) Own 2027 picks project early.,14029,-1.092,1.0
+2026,11,1331774454493122560,NCAA WILD,8,Citadel,lmkl,5,6,0,126.97,66012,42029,23983,"Acquired: 2027 2nd (South Dakota), 2027 2nd (UNC Charlotte, late), 2027 4th (South Dakota), 2028 1st (UNC Charlotte), 2028 2nd (South Dakota)",19822,0.151,1.0
+2026,11,1331774454493122560,NCAA WILD,9,Central Arkansas,MrBarryMcCockiner,2,9,0,85.68,59688,40303,19385,"Holds all its own picks, 2027–29. Own 2027 picks project early.",26962,-1.734,1.0
+2026,11,1331774544905510912,NCAA OHIO VALLEY,1,Belmont,Mistafyer,8,3,0,132.02,61916,45938,15978,"Holds all its own picks, 2027–29. Own 2027 picks project late.",30411,0.382,1.0
+2026,11,1331774544905510912,NCAA OHIO VALLEY,10,Monmouth,edgeofdefeat,9,2,0,126.55,64270,49993,14277,"Traded away: 2027 3rd (to Morehead State), 2027 4th (to Morehead State) Own 2027 picks project late.",32269,0.132,1.0
+2026,11,1331774544905510912,NCAA OHIO VALLEY,11,North Alabama,Romantryert,7,4,0,155.19,60974,48695,12279,"Traded away: 2027 1st (to Charleston Southern), 2028 2nd (to Charleston Southern)",39890,1.44,1.0
+2026,11,1331774544905510912,NCAA OHIO VALLEY,12,North Carolina Central,Firephool,4,7,0,127.41,67604,51171,16433,"Holds all its own picks, 2027–29.",29069,0.172,1.0
+2026,11,1331774544905510912,NCAA OHIO VALLEY,2,ETSU,LMarkiewicz04,8,3,0,156.67,58575,49823,8752,"Traded away: 2027 1st (to Charleston Southern), 2027 2nd (to Charleston Southern), 2028 1st (to Charleston Southern), 2028 3rd (to Charleston Southern) Own 2027 picks project late.",40935,1.508,1.0
+2026,11,1331774544905510912,NCAA OHIO VALLEY,3,Kennesaw State,srcav,3,8,0,108.53,53954,34569,19385,"Holds all its own picks, 2027–29. Own 2027 picks project early.",18760,-0.69,1.0
+2026,11,1331774544905510912,NCAA OHIO VALLEY,4,Chattanooga,ethansherwood22,7,4,0,145.93,74772,59976,14796,Traded away: 2027 2nd (to Charleston Southern),47013,1.018,1.0
+2026,11,1331774544905510912,NCAA OHIO VALLEY,5,Eastern Kentucky,Dreev,5,6,0,121.9,70615,54182,16433,"Holds all its own picks, 2027–29.",25171,-0.08,1.0
+2026,11,1331774544905510912,NCAA OHIO VALLEY,6,Charleston Southern,leathershoe4,4,7,0,102.63,54378,24928,29450,"Acquired: 2027 1st (ETSU, late), 2027 1st (North Alabama), 2027 2nd (Chattanooga), 2027 2nd (ETSU, late), 2028 1st (ETSU), 2028 2nd (North Alabama), 2028 3rd (ETSU)",4896,-0.96,1.0
+2026,11,1331774544905510912,NCAA OHIO VALLEY,7,Delaware,charlielol,5,6,0,131.13,63583,47150,16433,"Holds all its own picks, 2027–29.",33621,0.342,1.0
+2026,11,1331774544905510912,NCAA OHIO VALLEY,8,Morehead State,mooremc,2,9,0,103.18,69525,48439,21086,"Acquired: 2027 3rd (Monmouth, late), 2027 4th (Monmouth, late) Own 2027 picks project early.",28445,-0.935,1.0
+2026,11,1331774544905510912,NCAA OHIO VALLEY,9,Jacksonville State,pontes021,4,7,0,116.29,59729,43296,16433,"Holds all its own picks, 2027–29.",18212,-0.336,1.0
+2026,11,1331774599196585984,NCAA MOUNTAIN WEST,1,Hawaii,RicochetRay,8,3,0,162.22,72685,57988,14697,"Acquired: 2027 3rd (Boise State, early) · Traded away: 2027 1st (to Boise State) Own 2027 picks project late.",50998,1.761,1.0
+2026,11,1331774599196585984,NCAA MOUNTAIN WEST,10,Nevada,postdeezy,3,8,0,112.13,54532,40059,14473,Traded away: 2027 1st (to Boise State) Own 2027 picks project early.,25474,-0.526,1.0
+2026,11,1331774599196585984,NCAA MOUNTAIN WEST,11,UNLV,bdub3,10,1,0,146.02,71961,57659,14302,"Acquired: 2027 4th (Boise State, early) · Traded away: 2027 1st (to Boise State) Own 2027 picks project late.",30957,1.022,1.0
+2026,11,1331774599196585984,NCAA MOUNTAIN WEST,12,San Diego State,noahdaboa,5,6,0,115.03,58972,46914,12058,"Traded away: 2027 1st (to Boise State), 2027 2nd (to Fresno State)",28432,-0.394,1.0
+2026,11,1331774599196585984,NCAA MOUNTAIN WEST,2,Boise State,jmdorsey00,0,11,0,107.28,67290,33248,34042,"Acquired: 2027 1st (BYU, late), 2027 1st (Hawaii, late), 2027 1st (Nevada, early), 2027 1st (San Diego State), 2027 1st (UNLV, late), 2027 4th (Fresno State, late), 2028 4th (BYU) · Traded away: 2027 3rd (to Hawaii), 2027 4th (to UNLV) Own 2027 picks project early.",16678,-0.748,1.0
+2026,11,1331774599196585984,NCAA MOUNTAIN WEST,3,Wyoming,HonoredMexican,7,4,0,128.09,62591,46158,16433,"Holds all its own picks, 2027–29.",31588,0.203,1.0
+2026,11,1331774599196585984,NCAA MOUNTAIN WEST,4,Air Force,Biggunnz21,1,10,0,81.94,31065,11680,19385,"Holds all its own picks, 2027–29. Own 2027 picks project early.",6022,-1.905,1.0
+2026,11,1331774599196585984,NCAA MOUNTAIN WEST,5,NIU,Pipedawg21,3,8,0,118.71,65710,46325,19385,"Holds all its own picks, 2027–29. Own 2027 picks project early.",22110,-0.225,1.0
+2026,11,1331774599196585984,NCAA MOUNTAIN WEST,6,BYU,KlondikeBar,9,2,0,151.89,72072,60144,11928,"Traded away: 2027 1st (to Boise State), 2027 4th (to Fresno State), 2028 4th (to Boise State) Own 2027 picks project late.",35860,1.29,1.0
+2026,11,1331774599196585984,NCAA MOUNTAIN WEST,7,Fresno State,Vikes1819,8,3,0,145.36,71523,53908,17615,"Acquired: 2027 2nd (San Diego State), 2027 4th (BYU, late) · Traded away: 2027 4th (to Boise State) Own 2027 picks project late.",33604,0.992,1.0
+2026,11,1331774599196585984,NCAA MOUNTAIN WEST,8,Colorado State,bkoldham,7,4,0,145.12,72320,55887,16433,"Holds all its own picks, 2027–29.",37249,0.981,1.0
+2026,11,1331774599196585984,NCAA MOUNTAIN WEST,9,New Mexico,Mrhawke19,5,6,0,113.09,61366,44933,16433,"Holds all its own picks, 2027–29.",23784,-0.482,1.0
+2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,1,North Carolina A&T,PhantomXX,8,3,0,147.05,80080,64102,15978,"Holds all its own picks, 2027–29. Own 2027 picks project late.",35675,1.069,1.0
+2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,10,Jackson State,bb7661KING,3,8,0,116.32,57096,37711,19385,"Holds all its own picks, 2027–29. Own 2027 picks project early.",22721,-0.335,1.0
+2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,11,Tuskegee,Jerryb83,7,4,0,126.5,67714,51281,16433,"Holds all its own picks, 2027–29.",27178,0.13,1.0
+2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,12,Grambling State,scoobydaeaglemahomes,2,9,0,96.06,55026,33918,21108,"Acquired: 2028 3rd (Howard), 2028 4th (Howard) Own 2027 picks project early.",16770,-1.26,1.0
+2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,2,Alabama A&M,B41Pakman,1,10,0,71.03,49745,30360,19385,"Holds all its own picks, 2027–29. Own 2027 picks project early.",14078,-2.403,1.0
+2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,3,Delaware State,lcummings,6,5,0,117.24,58853,42420,16433,"Holds all its own picks, 2027–29.",33984,-0.293,1.0
+2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,4,Southern,memphismaniac,9,2,0,138.19,72239,56261,15978,"Holds all its own picks, 2027–29. Own 2027 picks project late.",44168,0.664,1.0
+2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,5,Florida A&M,DaMagic436,7,4,0,120.34,65218,48785,16433,"Holds all its own picks, 2027–29.",32615,-0.151,1.0
+2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,6,Howard,DeanFalcon,7,4,0,117.07,53960,39250,14710,"Traded away: 2028 3rd (to Grambling State), 2028 4th (to Grambling State)",20717,-0.3,1.0
+2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,7,Mississippi Valley State,StrikerS091,7,4,0,110.39,62231,45798,16433,"Holds all its own picks, 2027–29.",25966,-0.606,1.0
+2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,8,Alcorn State,wblack2012,5,6,0,115.12,69875,53442,16433,"Holds all its own picks, 2027–29.",37871,-0.39,1.0
+2026,11,1331774630620332032,NCAA HISTORICALLY BLACK,9,Bethune - Cookman,Pookieboom,4,7,0,103.15,67537,51104,16433,"Holds all its own picks, 2027–29.",34350,-0.936,1.0
+2026,11,1331774695346823168,NCAA USA,1,Troy,dh671,6,5,0,135.1,64531,48098,16433,"Holds all its own picks, 2027–29.",38955,0.523,1.0
+2026,11,1331774695346823168,NCAA USA,10,Florida International,Woolley69,4,7,0,110.37,62686,46253,16433,"Holds all its own picks, 2027–29.",34675,-0.606,1.0
+2026,11,1331774695346823168,NCAA USA,11,Louisiana,bshouseman,1,10,0,96.18,57232,36875,20357,"Acquired: 2027 3rd (Middle Tennessee State, late) Own 2027 picks project early.",14457,-1.254,1.0
+2026,11,1331774695346823168,NCAA USA,12,Louisiana Monroe,BroncoZzz,5,6,0,109.96,40554,26531,14023,"Traded away: 2027 2nd (to Western Kentucky), 2028 4th (to Western Kentucky)",21104,-0.625,1.0
+2026,11,1331774695346823168,NCAA USA,2,North Texas,jonathansj2,1,10,0,99.81,57830,35842,21988,"Acquired: 2027 1st (Middle Tennessee State, late), 2027 1st (Texas State) · Traded away: 2027 3rd (to Texas State), 2028 2nd (to Texas State) Own 2027 picks project early.",20825,-1.089,1.0
+2026,11,1331774695346823168,NCAA USA,3,Florida Atlantic,Botro,6,5,0,137.27,64065,49269,14796,Traded away: 2027 2nd (to Western Kentucky),27441,0.622,1.0
+2026,11,1331774695346823168,NCAA USA,4,South Alabama,GRIDIRONGANG81,5,6,0,130.99,72818,56385,16433,"Holds all its own picks, 2027–29.",36517,0.335,1.0
+2026,11,1331774695346823168,NCAA USA,5,Georgia State,JustTouchdown1221,8,3,0,147.67,84004,68026,15978,"Holds all its own picks, 2027–29. Own 2027 picks project late.",40650,1.097,1.0
+2026,11,1331774695346823168,NCAA USA,6,Western Kentucky,PatrickT21,5,6,0,120.6,63789,43309,20480,"Acquired: 2027 2nd (Florida Atlantic), 2027 2nd (Louisiana Monroe), 2028 4th (Louisiana Monroe)",20434,-0.139,1.0
+2026,11,1331774695346823168,NCAA USA,7,Middle Tennessee State,arandrea,11,0,0,153.92,73413,59318,14095,"Acquired: 2027 2nd (Texas State) · Traded away: 2027 1st (to North Texas), 2027 3rd (to Louisiana) Own 2027 picks project late.",38472,1.383,1.0
+2026,11,1331774695346823168,NCAA USA,8,Arkansas State,krichknowsbest,8,3,0,135.9,61997,46019,15978,"Holds all its own picks, 2027–29. Own 2027 picks project late.",33642,0.56,1.0
+2026,11,1331774695346823168,NCAA USA,9,Texas State,masshole4eva,6,5,0,122.48,53002,38261,14741,"Acquired: 2027 3rd (North Texas, early), 2028 2nd (North Texas) · Traded away: 2027 1st (to North Texas), 2027 2nd (to Middle Tennessee State)",21365,-0.053,1.0
+2026,11,1331774741488369664,NCAA IVY,1,Brown,FlynnD,9,2,0,161.85,91578,82519,9059,"Acquired: 2028 4th (Penn) · Traded away: 2027 1st (to Penn), 2027 2nd (to Bucknell), 2028 1st (to Penn), 2028 2nd (to Penn) Own 2027 picks project late.",49427,1.745,1.0
+2026,11,1331774741488369664,NCAA IVY,10,Princeton,BLACK93BOIZS,1,10,0,98.15,31675,23346,8329,"Acquired: 2027 4th (Harvard, early) · Traded away: 2027 1st (to Penn), 2027 2nd (to Penn), 2027 3rd (to Harvard), 2028 1st (to Penn), 2028 2nd (to Harvard) Own 2027 picks project early.",17084,-1.164,1.0
+2026,11,1331774741488369664,NCAA IVY,11,Dartmouth,jtheadrick98,9,2,0,147.6,71543,58113,13430,Traded away: 2027 1st (to Lehigh) Own 2027 picks project late.,44238,1.094,1.0
+2026,11,1331774741488369664,NCAA IVY,12,Cornell,cobrapanther99,8,3,0,133.99,63694,47716,15978,"Holds all its own picks, 2027–29. Own 2027 picks project late.",31400,0.472,1.0
+2026,11,1331774741488369664,NCAA IVY,2,Harvard,KennethNZ,3,8,0,103.07,60549,37259,23290,"Acquired: 2027 2nd (Lehigh, early), 2027 3rd (Princeton, early), 2028 2nd (Princeton) · Traded away: 2027 4th (to Princeton) Own 2027 picks project early.",15252,-0.94,1.0
+2026,11,1331774741488369664,NCAA IVY,3,Bucknell,Jrodr71,4,7,0,123.43,53485,35563,17922,"Acquired: 2027 2nd (Brown, late)",21599,-0.01,1.0
+2026,11,1331774741488369664,NCAA IVY,4,Columbia,alecgagnon2001,6,5,0,121.69,66775,50342,16433,"Holds all its own picks, 2027–29.",27668,-0.089,1.0
+2026,11,1331774741488369664,NCAA IVY,5,Georgetown,ccassidy,8,3,0,165.85,71629,55651,15978,"Holds all its own picks, 2027–29. Own 2027 picks project late.",36486,1.927,1.0
+2026,11,1331774741488369664,NCAA IVY,6,Lehigh,Iloveyyounghoes,3,8,0,116.2,55331,35492,19839,"Acquired: 2027 1st (Dartmouth, late) · Traded away: 2027 2nd (to Harvard) Own 2027 picks project early.",14942,-0.34,1.0
+2026,11,1331774741488369664,NCAA IVY,7,Penn,Hambnr,5,6,0,109.45,61412,30304,31108,"Acquired: 2027 1st (Brown, late), 2027 1st (Princeton, early), 2027 2nd (Princeton, early), 2028 1st (Brown), 2028 1st (Princeton), 2028 2nd (Brown) · Traded away: 2028 4th (to Brown)",13266,-0.648,1.0
+2026,11,1331774741488369664,NCAA IVY,8,Colgate,PhilupMynuts,6,5,0,140.64,72740,56307,16433,"Holds all its own picks, 2027–29.",38885,0.776,1.0
+2026,11,1331774741488369664,NCAA IVY,9,Yale,BrynJ9618,4,7,0,113.88,63537,47104,16433,"Holds all its own picks, 2027–29.",32500,-0.446,1.0
+2026,11,1331774804222545920,NCAA PIONEER,1,Wofford,doseofthestars,4,7,0,117.27,60870,44437,16433,"Holds all its own picks, 2027–29.",31305,-0.291,1.0
+2026,11,1331774804222545920,NCAA PIONEER,10,Furman,JMullen175,4,7,0,110.52,62854,46421,16433,"Holds all its own picks, 2027–29.",30811,-0.6,1.0
+2026,11,1331774804222545920,NCAA PIONEER,11,UT Martin,FatPat1251,7,4,0,135.8,62855,46422,16433,"Holds all its own picks, 2027–29.",34953,0.555,1.0
+2026,11,1331774804222545920,NCAA PIONEER,12,Davidson,YikesOnBikes,8,3,0,131.51,63769,50339,13430,Traded away: 2027 1st (to Dayton) Own 2027 picks project late.,37829,0.359,1.0
+2026,11,1331774804222545920,NCAA PIONEER,2,Holy Cross,DownLoMoJo,6,5,0,129.75,67131,50698,16433,"Holds all its own picks, 2027–29.",27744,0.279,1.0
+2026,11,1331774804222545920,NCAA PIONEER,3,Murray State,MyFingerPoints,6,5,0,139.63,68716,52283,16433,"Holds all its own picks, 2027–29.",36953,0.73,1.0
+2026,11,1331774804222545920,NCAA PIONEER,4,Butler,Daphud,5,6,0,118.77,79127,61205,17922,"Acquired: 2027 2nd (Campbell, late)",27431,-0.223,1.0
+2026,11,1331774804222545920,NCAA PIONEER,5,Tennessee State,EBurkhart,2,9,0,95.25,41863,22478,19385,"Holds all its own picks, 2027–29. Own 2027 picks project early.",13359,-1.297,1.0
+2026,11,1331774804222545920,NCAA PIONEER,6,SE Missouri State,BDAVIS309,2,9,0,117.46,59353,39968,19385,"Holds all its own picks, 2027–29. Own 2027 picks project early.",19270,-0.283,1.0
+2026,11,1331774804222545920,NCAA PIONEER,7,Dayton,Ortizz,6,5,0,118.75,69263,50282,18981,"Acquired: 2027 1st (Davidson, late)",26027,-0.224,1.0
+2026,11,1331774804222545920,NCAA PIONEER,8,Campbell,CrownMeKing,10,1,0,153.85,67702,53213,14489,Traded away: 2027 2nd (to Butler) Own 2027 picks project late.,35871,1.379,1.0
+2026,11,1331774804222545920,NCAA PIONEER,9,Austin Peay,DictatorBerry,6,5,0,119.33,57814,41381,16433,"Holds all its own picks, 2027–29.",23468,-0.197,1.0
+2026,11,1331774846710849536,NCAA SUN BELT,1,Temple,bruceble,8,3,0,135.67,67739,51761,15978,"Holds all its own picks, 2027–29. Own 2027 picks project late.",24719,0.549,1.0
+2026,11,1331774846710849536,NCAA SUN BELT,10,UAB,Fr3shBC11,0,11,0,64.7,50913,31528,19385,"Holds all its own picks, 2027–29. Own 2027 picks project early.",14426,-2.692,1.0
+2026,11,1331774846710849536,NCAA SUN BELT,11,Louisiana Tech,Resolhjk,4,7,0,118.36,54296,37863,16433,"Holds all its own picks, 2027–29.",27238,-0.242,1.0
+2026,11,1331774846710849536,NCAA SUN BELT,12,UTSA,utsa,6,5,0,122.1,59043,42610,16433,"Holds all its own picks, 2027–29.",24047,-0.071,1.0
+2026,11,1331774846710849536,NCAA SUN BELT,2,UTEP,Tommybuckets000,4,7,0,109.96,54421,37988,16433,"Holds all its own picks, 2027–29.",32676,-0.625,1.0
+2026,11,1331774846710849536,NCAA SUN BELT,3,Tulane,claym89,5,6,0,121.24,74416,57983,16433,"Holds all its own picks, 2027–29.",26914,-0.11,1.0
+2026,11,1331774846710849536,NCAA SUN BELT,4,Rice,lucchityler,2,9,0,104.77,48317,28932,19385,"Holds all its own picks, 2027–29. Own 2027 picks project early.",16414,-0.862,1.0
+2026,11,1331774846710849536,NCAA SUN BELT,5,Marshall,PackMan1212,5,6,0,115.46,72809,56376,16433,"Holds all its own picks, 2027–29.",32612,-0.374,1.0
+2026,11,1331774846710849536,NCAA SUN BELT,6,Tulsa,Raidersforte,9,2,0,145.7,67272,51294,15978,"Holds all its own picks, 2027–29. Own 2027 picks project late.",36833,1.007,1.0
+2026,11,1331774846710849536,NCAA SUN BELT,7,Georgia Southern,alphabeasttt,5,6,0,132.04,55554,39121,16433,"Holds all its own picks, 2027–29.",33161,0.383,1.0
+2026,11,1331774846710849536,NCAA SUN BELT,8,Memphis,yoboihawks,9,2,0,140.35,73716,57738,15978,"Holds all its own picks, 2027–29. Own 2027 picks project late.",34490,0.763,1.0
+2026,11,1331774846710849536,NCAA SUN BELT,9,Southern Miss,denvermanning,9,2,0,145.79,79745,63767,15978,"Holds all its own picks, 2027–29. Own 2027 picks project late.",43068,1.011,1.0
+2026,11,1331774880181399552,NCAA BIG 12,1,Texas Tech,Orphan,2,9,0,90.71,62619,43234,19385,"Holds all its own picks, 2027–29. Own 2027 picks project early.",23185,-1.504,1.0
+2026,11,1331774880181399552,NCAA BIG 12,10,Kansas,FalconsRULE7,1,10,0,90.11,52149,32764,19385,"Holds all its own picks, 2027–29. Own 2027 picks project early.",17122,-1.532,1.0
+2026,11,1331774880181399552,NCAA BIG 12,11,TCU,CousinMose15,4,7,0,125.0,66748,49343,17405,"Acquired: 2027 3rd (Kansas State, late)",28508,0.062,1.0
+2026,11,1331774880181399552,NCAA BIG 12,12,Oklahoma State,Gangly22,2,9,0,105.09,51718,31604,20114,"Acquired: 2027 4th (Texas A&M, late) Own 2027 picks project early.",20602,-0.847,1.0
+2026,11,1331774880181399552,NCAA BIG 12,2,Iowa State,trev7293,4,7,0,89.04,45374,28941,16433,"Holds all its own picks, 2027–29.",20627,-1.58,1.0
+2026,11,1331774880181399552,NCAA BIG 12,3,Missouri,DavidJimm,9,2,0,132.88,64720,47770,16950,"Acquired: 2027 3rd (Texas A&M, late) Own 2027 picks project late.",26404,0.422,1.0
+2026,11,1331774880181399552,NCAA BIG 12,4,Texas A&M,deadheadshane,8,3,0,138.18,80771,64952,15819,"Acquired: 2027 4th (Oklahoma), 2028 4th (Oklahoma) · Traded away: 2027 3rd (to Missouri), 2027 4th (to Oklahoma State) Own 2027 picks project late.",39101,0.663,1.0
+2026,11,1331774880181399552,NCAA BIG 12,5,Baylor,robertlouis7,9,2,0,161.6,87858,71880,15978,"Holds all its own picks, 2027–29. Own 2027 picks project late.",51802,1.733,1.0
+2026,11,1331774880181399552,NCAA BIG 12,6,Texas,elianbruger,7,4,0,125.72,54492,38059,16433,"Holds all its own picks, 2027–29.",25228,0.095,1.0
+2026,11,1331774880181399552,NCAA BIG 12,7,Kansas State,Frankeen,8,3,0,146.0,68926,53920,15006,Traded away: 2027 3rd (to TCU) Own 2027 picks project late.,35219,1.021,1.0
+2026,11,1331774880181399552,NCAA BIG 12,8,West Virginia,alicho,7,4,0,134.77,62351,45918,16433,"Holds all its own picks, 2027–29.",26695,0.508,1.0
+2026,11,1331774880181399552,NCAA BIG 12,9,Oklahoma,rchau56,5,6,0,126.46,64942,50051,14891,"Traded away: 2027 4th (to Texas A&M), 2028 4th (to Texas A&M)",28313,0.128,1.0
+2026,11,1331774915392577536,NCAA ACC,1,Virginia,ChrisW21,6,5,0,135.81,57553,42169,15384,Traded away: 2027 3rd (to Virginia Tech),36489,0.555,1.0
+2026,11,1331774915392577536,NCAA ACC,10,NC State,EerieHush,9,2,0,145.73,70495,54729,15766,"Acquired: 2027 2nd (Clemson, late) · Traded away: 2027 3rd (to Clemson), 2027 4th (to Virginia Tech) Own 2027 picks project late.",35176,1.008,1.0
+2026,11,1331774915392577536,NCAA ACC,11,Louisville,Campbell8,3,8,0,109.72,55360,35975,19385,"Holds all its own picks, 2027–29. Own 2027 picks project early.",22607,-0.636,1.0
+2026,11,1331774915392577536,NCAA ACC,12,Clemson,dilbennett,10,1,0,159.78,73518,58057,15461,"Acquired: 2027 3rd (NC State, late) · Traded away: 2027 2nd (to NC State) Own 2027 picks project late.",45279,1.65,1.0
+2026,11,1331774915392577536,NCAA ACC,2,North Carolina,MattyBent,4,7,0,117.28,56980,40547,16433,"Holds all its own picks, 2027–29.",22779,-0.291,1.0
+2026,11,1331774915392577536,NCAA ACC,3,Georgia Tech,spendawg,7,4,0,135.94,67816,55537,12279,"Traded away: 2027 1st (to Virginia Tech), 2028 2nd (to Virginia Tech)",41404,0.561,1.0
+2026,11,1331774915392577536,NCAA ACC,4,Virginia Tech,landonh12,5,6,0,115.36,74531,51668,22863,"Acquired: 2027 1st (Georgia Tech), 2027 3rd (Duke, early), 2027 3rd (Virginia), 2027 4th (NC State, late), 2028 2nd (Georgia Tech) · Traded away: 2027 4th (to Duke)",18055,-0.379,1.0
+2026,11,1331774915392577536,NCAA ACC,5,FSU,Yarby,6,5,0,138.75,57661,43966,13695,Traded away: 2027 1st (to Boston College),33470,0.689,1.0
+2026,11,1331774915392577536,NCAA ACC,6,Wake Forest,WhiskyScientist,3,8,0,123.3,69305,49920,19385,"Holds all its own picks, 2027–29. Own 2027 picks project early.",31588,-0.016,1.0
+2026,11,1331774915392577536,NCAA ACC,7,Duke,fatalbeast,3,8,0,112.52,65085,46198,18887,Acquired: 2027 4th (Virginia Tech) · Traded away: 2027 3rd (to Virginia Tech) Own 2027 picks project early.,22785,-0.508,1.0
+2026,11,1331774915392577536,NCAA ACC,8,Boston College,eperedetto,7,4,0,128.53,67540,47102,20438,"Acquired: 2027 1st (FSU), 2027 3rd (Miami, early)",27901,0.223,1.0
+2026,11,1331774915392577536,NCAA ACC,9,Miami,markandrewsisthegoat,3,8,0,103.31,50534,32416,18118,Traded away: 2027 3rd (to Boston College) Own 2027 picks project early.,15824,-0.929,1.0
+2026,11,1331775106527006720,NCAA PAC 12,1,Arizona,nshox2,2,9,0,104.51,58365,33534,24831,"Acquired: 2027 1st (USC), 2027 2nd (Oregon State), 2027 3rd (Oregon State), 2027 4th (Stanford, early), 2028 1st (USC), 2028 4th (Washington State) · Traded away: 2027 3rd (to Washington State), 2027 4th (to Washington State), 2028 3rd (to Washington State), 2028 4th (to Washington State) Own 2027 picks project early.",16161,-0.874,1.0
+2026,11,1331775106527006720,NCAA PAC 12,10,California,ImagineWiigons,3,8,0,93.69,46537,18926,27611,"Acquired: 2027 2nd (Arizona State, late), 2027 2nd (Washington), 2027 3rd (UCLA, late), 2028 1st (Washington), 2029 1st (Washington) Own 2027 picks project early.",13946,-1.368,1.0
+2026,11,1331775106527006720,NCAA PAC 12,11,Utah,seniormeow,4,7,0,119.69,60484,44051,16433,"Holds all its own picks, 2027–29.",25340,-0.181,1.0
+2026,11,1331775106527006720,NCAA PAC 12,12,UCLA,lmerkouSaints,8,3,0,134.35,67581,51793,15788,"Acquired: 2027 2nd (Washington State, late), 2027 3rd (Washington State, late) · Traded away: 2027 3rd (to California), 2027 4th (to Oregon), 2028 3rd (to Colorado) Own 2027 picks project late.",31418,0.489,1.0
+2026,11,1331775106527006720,NCAA PAC 12,2,USC,KamaraGOAT41,5,6,0,125.08,66370,55013,11357,"Acquired: 2028 3rd (Washington State) · Traded away: 2027 1st (to Arizona), 2027 3rd (to Oregon), 2028 1st (to Arizona)",41954,0.066,1.0
+2026,11,1331775106527006720,NCAA PAC 12,3,Oregon State,Dunebuggy619,5,6,0,129.81,72422,54820,17602,"Acquired: 2027 1st (Washington State, late), 2028 1st (Washington State), 2028 2nd (Washington State), 2029 3rd (Washington State) · Traded away: 2027 2nd (to Arizona), 2027 3rd (to Arizona), 2027 4th (to Washington State), 2028 3rd (to Washington State), 2028 4th (to Washington State), 2029 4th (to Washington State)",30976,0.281,1.0
+2026,11,1331775106527006720,NCAA PAC 12,4,Washington State,chzhead412,11,0,0,159.22,82987,70943,12044,"Acquired: 2027 3rd (Arizona, early), 2027 3rd (Colorado, late), 2027 4th (Arizona, early), 2027 4th (Oregon State), 2028 3rd (Arizona), 2028 3rd (Oregon State), 2028 4th (Arizona), 2028 4th (Oregon State), 2029 4th (Oregon State) · Traded away: 2027 1st (to Oregon State), 2027 2nd (to UCLA), 2027 3rd (to UCLA), 2027 4th (to Washington), 2028 1st (to Oregon State), 2028 2nd (to Oregon State), 2028 3rd (to USC), 2028 4th (to Arizona), 2029 3rd (to Oregon State)",49119,1.625,1.0
+2026,11,1331775106527006720,NCAA PAC 12,5,Stanford,laynemercer,3,8,0,128.38,55200,36687,18513,Traded away: 2027 4th (to Arizona) Own 2027 picks project early.,19533,0.216,1.0
+2026,11,1331775106527006720,NCAA PAC 12,6,Washington,samggannon,5,6,0,112.79,48221,36824,11397,"Acquired: 2027 4th (Washington State, late) · Traded away: 2027 2nd (to California), 2028 1st (to California), 2029 1st (to California)",24047,-0.496,1.0
+2026,11,1331775106527006720,NCAA PAC 12,7,Arizona State,wrightc214,9,2,0,160.69,82268,70225,12043,"Traded away: 2027 2nd (to California), 2027 4th (to Oregon), 2028 3rd (to Oregon), 2029 4th (to Oregon) Own 2027 picks project late.",48928,1.692,1.0
+2026,11,1331775106527006720,NCAA PAC 12,8,Colorado,keppin,10,1,0,150.63,75767,59811,15956,Acquired: 2028 3rd (UCLA) · Traded away: 2027 3rd (to Washington State) Own 2027 picks project late.,31902,1.232,1.0
+2026,11,1331775106527006720,NCAA PAC 12,9,Oregon,ScottyW13,1,10,0,89.53,49636,26027,23609,"Acquired: 2027 3rd (USC), 2027 4th (Arizona State, late), 2027 4th (UCLA, late), 2028 3rd (Arizona State), 2029 4th (Arizona State) Own 2027 picks project early.",5976,-1.558,1.0
+2026,11,1331775170712444928,NCAA SEC,1,Florida,tedman546,3,8,0,95.55,52953,33568,19385,"Holds all its own picks, 2027–29. Own 2027 picks project early.",17773,-1.283,1.0
+2026,11,1331775170712444928,NCAA SEC,10,South Carolina,Neilsondug,8,3,0,116.24,81377,63910,17467,"Acquired: 2027 2nd (Kentucky, late) Own 2027 picks project late.",42431,-0.338,1.0
+2026,11,1331775170712444928,NCAA SEC,11,Alabama,devbovino,2,9,0,89.65,73666,54281,19385,"Holds all its own picks, 2027–29. Own 2027 picks project early.",30421,-1.553,1.0
+2026,11,1331775170712444928,NCAA SEC,12,Arkansas,JosephMarin07,5,6,0,113.65,67122,50689,16433,"Holds all its own picks, 2027–29.",33654,-0.457,1.0
+2026,11,1331775170712444928,NCAA SEC,2,LSU,errand,8,3,0,134.03,59541,43563,15978,"Holds all its own picks, 2027–29. Own 2027 picks project late.",33149,0.474,1.0
+2026,11,1331775170712444928,NCAA SEC,3,Tennessee,ChadLowe,5,6,0,112.12,52259,35826,16433,"Holds all its own picks, 2027–29.",20482,-0.526,1.0
+2026,11,1331775170712444928,NCAA SEC,4,Auburn,egbdf,8,3,0,152.67,67933,51955,15978,"Holds all its own picks, 2027–29. Own 2027 picks project late.",35423,1.326,1.0
+2026,11,1331775170712444928,NCAA SEC,5,Ole Miss,ryank45,2,9,0,98.38,48553,29168,19385,"Holds all its own picks, 2027–29. Own 2027 picks project early.",18652,-1.154,1.0
+2026,11,1331775170712444928,NCAA SEC,6,Mississippi State,thatmansanti,6,5,0,147.02,77468,61035,16433,"Holds all its own picks, 2027–29.",46786,1.067,1.0
+2026,11,1331775170712444928,NCAA SEC,7,Georgia,kodakjack,6,5,0,117.35,51760,35327,16433,"Holds all its own picks, 2027–29.",21945,-0.288,1.0
+2026,11,1331775170712444928,NCAA SEC,8,Kentucky,Stumpy44,10,1,0,149.04,79387,67446,11941,"Traded away: 2027 1st (to Vanderbilt), 2027 2nd (to South Carolina) Own 2027 picks project late.",33673,1.16,1.0
+2026,11,1331775170712444928,NCAA SEC,9,Vanderbilt,Orphan,3,8,0,85.12,53529,31596,21933,"Acquired: 2027 1st (Kentucky, late) Own 2027 picks project early.",9464,-1.76,1.0
+2026,11,1331775206619885568,NCAA BIG EAST & CO.,1,Rutgers,sblau24,4,7,0,124.25,57699,41266,16433,"Holds all its own picks, 2027–29.",25536,0.027,1.0
+2026,11,1331775206619885568,NCAA BIG EAST & CO.,10,USF,MacATac,1,10,0,94.42,60373,40016,20357,"Acquired: 2027 3rd (Army, late) Own 2027 picks project early.",21927,-1.335,1.0
+2026,11,1331775206619885568,NCAA BIG EAST & CO.,11,Navy,Ianiners,4,7,0,94.92,61133,44700,16433,"Holds all its own picks, 2027–29.",24216,-1.312,1.0
+2026,11,1331775206619885568,NCAA BIG EAST & CO.,12,Notre Dame,ryno,4,7,0,124.79,70151,49754,20397,"Acquired: 2027 1st (UCONN, late), 2028 2nd (Syracuse)",25003,0.052,1.0
+2026,11,1331775206619885568,NCAA BIG EAST & CO.,2,Maryland,hurlken,4,7,0,106.96,49069,32636,16433,"Holds all its own picks, 2027–29.",12014,-0.762,1.0
+2026,11,1331775206619885568,NCAA BIG EAST & CO.,3,South Dakota State,averagedude23,3,8,0,121.42,59306,39921,19385,"Holds all its own picks, 2027–29. Own 2027 picks project early.",26928,-0.102,1.0
+2026,11,1331775206619885568,NCAA BIG EAST & CO.,4,Pittsburgh,vinceA762,8,3,0,137.85,66582,50604,15978,"Holds all its own picks, 2027–29. Own 2027 picks project late.",32178,0.649,1.0
+2026,11,1331775206619885568,NCAA BIG EAST & CO.,5,UCONN,NastyS8ntChance,8,3,0,140.99,67336,53906,13430,Traded away: 2027 1st (to Notre Dame) Own 2027 picks project late.,30434,0.792,1.0
+2026,11,1331775206619885568,NCAA BIG EAST & CO.,6,Coastal Carolina,joonbug,7,4,0,153.38,63407,46974,16433,"Holds all its own picks, 2027–29.",39532,1.358,1.0
+2026,11,1331775206619885568,NCAA BIG EAST & CO.,7,Syracuse,CodeKhaos,9,2,0,162.37,92341,76203,16138,"Acquired: 2027 1st (Army, late) · Traded away: 2027 3rd (to Army), 2028 2nd (to Notre Dame) Own 2027 picks project late.",53040,1.768,1.0
+2026,11,1331775206619885568,NCAA BIG EAST & CO.,8,Army,Claser,9,2,0,130.75,47382,33952,13430,"Acquired: 2027 3rd (Syracuse, late) · Traded away: 2027 1st (to Syracuse), 2027 3rd (to USF) Own 2027 picks project late.",26937,0.324,1.0
+2026,11,1331775206619885568,NCAA BIG EAST & CO.,9,UCF,JEANTY,5,6,0,116.04,64345,47912,16433,"Holds all its own picks, 2027–29.",30403,-0.348,1.0

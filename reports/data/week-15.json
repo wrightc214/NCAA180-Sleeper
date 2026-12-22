@@ -1,0 +1,339 @@
+{
+ "week": 15,
+ "phase": "post",
+ "round": "Elite 8",
+ "avg": 144.04,
+ "median": 148.76,
+ "games": 12,
+ "top_scores": [
+  {
+   "Team": "UCONN",
+   "Lg": "Big East",
+   "Owner": "NastyS8ntChance",
+   "P": 190.4,
+   "Opp": "Arkansas State",
+   "PA": 175.4,
+   "Margin": 15.0,
+   "Game": "Gasparilla Bowl",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Dartmouth",
+   "Lg": "Ivy",
+   "Owner": "jtheadrick98",
+   "P": 176.74,
+   "Opp": "Washington State",
+   "PA": 161.7,
+   "Margin": 15.04,
+   "Game": "Rose Bowl \u00b7 Elite 8",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Arkansas State",
+   "Lg": "CUSA",
+   "Owner": "krichknowsbest",
+   "P": 175.4,
+   "Opp": "UCONN",
+   "PA": 190.4,
+   "Margin": -15.0,
+   "Game": "Gasparilla Bowl",
+   "Outcome": "Loss"
+  },
+  {
+   "Team": "Iowa",
+   "Lg": "Big Ten",
+   "Owner": "Schuflakka",
+   "P": 171.98,
+   "Opp": "Arizona State",
+   "PA": 133.08,
+   "Margin": 38.9,
+   "Game": "Peach Bowl \u00b7 Elite 8",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "North Alabama",
+   "Lg": "Ohio Valley",
+   "Owner": "Romantryert",
+   "P": 162.74,
+   "Opp": "UCLA",
+   "PA": 129.78,
+   "Margin": 32.96,
+   "Game": "Music City Bowl",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Washington State",
+   "Lg": "Pac-12",
+   "Owner": "chzhead412",
+   "P": 161.7,
+   "Opp": "Dartmouth",
+   "PA": 176.74,
+   "Margin": -15.04,
+   "Game": "Rose Bowl \u00b7 Elite 8",
+   "Outcome": "Loss"
+  },
+  {
+   "Team": "Georgetown",
+   "Lg": "Ivy",
+   "Owner": "ccassidy",
+   "P": 157.04,
+   "Opp": "Monmouth",
+   "PA": 130.54,
+   "Margin": 26.5,
+   "Game": "Sugar Bowl \u00b7 Elite 8",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "UNC Charlotte",
+   "Lg": "Wild",
+   "Owner": "DBGiants",
+   "P": 156.4,
+   "Opp": "Montana State",
+   "PA": 103.1,
+   "Margin": 53.3,
+   "Game": "Aloha Bowl",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "LSU",
+   "Lg": "SEC",
+   "Owner": "errand",
+   "P": 155.24,
+   "Opp": "Colorado State",
+   "PA": 151.08,
+   "Margin": 4.16,
+   "Game": "Holiday Bowl",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Colgate",
+   "Lg": "Ivy",
+   "Owner": "PhilupMynuts",
+   "P": 155.1,
+   "Opp": "Tuskegee",
+   "PA": 110.28,
+   "Margin": 44.82,
+   "Game": "Celebration Bowl",
+   "Outcome": "Win"
+  }
+ ],
+ "leagues": [
+  {
+   "Lg": "CUSA",
+   "Avg": 175.4
+  },
+  {
+   "Lg": "Big East",
+   "Avg": 170.94
+  },
+  {
+   "Lg": "Ivy",
+   "Avg": 162.96
+  },
+  {
+   "Lg": "Wild",
+   "Avg": 156.4
+  },
+  {
+   "Lg": "SEC",
+   "Avg": 155.24
+  },
+  {
+   "Lg": "Big Ten",
+   "Avg": 155.13
+  },
+  {
+   "Lg": "Mountain West",
+   "Avg": 148.76
+  },
+  {
+   "Lg": "Ohio Valley",
+   "Avg": 146.64
+  },
+  {
+   "Lg": "Pac-12",
+   "Avg": 141.52
+  },
+  {
+   "Lg": "ACC",
+   "Avg": 132.81
+  },
+  {
+   "Lg": "Pioneer",
+   "Avg": 124.4
+  },
+  {
+   "Lg": "HBCU",
+   "Avg": 110.28
+  },
+  {
+   "Lg": "Sun Belt",
+   "Avg": 107.98
+  },
+  {
+   "Lg": "Big Sky",
+   "Avg": 103.1
+  },
+  {
+   "Lg": "Big 12",
+   "Avg": 102.18
+  }
+ ],
+ "awards": {
+  "high": {
+   "Team": "UCONN",
+   "Lg": "Big East",
+   "Owner": "NastyS8ntChance",
+   "P": 190.4,
+   "Opp": "Arkansas State",
+   "PA": 175.4,
+   "Margin": 15.0,
+   "Game": "Gasparilla Bowl",
+   "Outcome": "Win"
+  },
+  "low": {
+   "Team": "West Virginia",
+   "Lg": "Big 12",
+   "Owner": "alicho",
+   "P": 102.18,
+   "Opp": "Nebraska",
+   "PA": 138.28,
+   "Margin": -36.1,
+   "Game": "Independence Bowl",
+   "Outcome": "Loss"
+  },
+  "blowout": {
+   "Team": "UNC Charlotte",
+   "Lg": "Wild",
+   "Owner": "DBGiants",
+   "P": 156.4,
+   "Opp": "Montana State",
+   "PA": 103.1,
+   "Margin": 53.3,
+   "Game": "Aloha Bowl",
+   "Outcome": "Win"
+  },
+  "closest": {
+   "Team": "LSU",
+   "Lg": "SEC",
+   "Owner": "errand",
+   "P": 155.24,
+   "Opp": "Colorado State",
+   "PA": 151.08,
+   "Margin": 4.16,
+   "Game": "Holiday Bowl",
+   "Outcome": "Win"
+  },
+  "lucky": {
+   "Team": "Nebraska",
+   "Lg": "Big Ten",
+   "Owner": "EthanH",
+   "P": 138.28,
+   "Opp": "West Virginia",
+   "PA": 102.18,
+   "Margin": 36.1,
+   "Game": "Independence Bowl",
+   "Outcome": "Win"
+  },
+  "badbeat": {
+   "Team": "Arkansas State",
+   "Lg": "CUSA",
+   "Owner": "krichknowsbest",
+   "P": 175.4,
+   "Opp": "UCONN",
+   "PA": 190.4,
+   "Margin": -15.0,
+   "Game": "Gasparilla Bowl",
+   "Outcome": "Loss"
+  },
+  "bench": {
+   "Team": "Arizona State",
+   "Lg": "Pac-12",
+   "Owner": "wrightc214",
+   "P": 133.08,
+   "Opp": "Iowa",
+   "PA": 171.98,
+   "Margin": -38.9,
+   "Game": "Peach Bowl \u00b7 Elite 8",
+   "Outcome": "Loss",
+   "Bench": 179.76
+  },
+  "ybs": {
+   "Team": "Temple",
+   "Lg": "Sun Belt",
+   "Owner": "bruceble",
+   "P": 107.98,
+   "Opp": "Coastal Carolina",
+   "PA": 151.48,
+   "Margin": -43.5,
+   "Game": "New Orleans Bowl",
+   "Outcome": "Loss",
+   "Max": 179.36,
+   "Left": 71.38
+  },
+  "exceed": {
+   "Team": "UCONN",
+   "Lg": "Big East",
+   "Owner": "NastyS8ntChance",
+   "P": 190.4,
+   "Opp": "Arkansas State",
+   "PA": 175.4,
+   "Margin": 15.0,
+   "Game": "Gasparilla Bowl",
+   "Outcome": "Win",
+   "Proj": 144.66,
+   "Over": 45.74
+  }
+ },
+ "players": [
+  {
+   "Pos": "QB",
+   "Name": "Caleb Williams",
+   "NFL": "CHI",
+   "Pts": 32.54,
+   "Started": 12
+  },
+  {
+   "Pos": "QB",
+   "Name": "Josh Allen",
+   "NFL": "BUF",
+   "Pts": 32.54,
+   "Started": 14
+  },
+  {
+   "Pos": "RB",
+   "Name": "Jahmyr Gibbs",
+   "NFL": "DET",
+   "Pts": 30.2,
+   "Started": 12
+  },
+  {
+   "Pos": "WR",
+   "Name": "Tetairoa McMillan",
+   "NFL": "CAR",
+   "Pts": 34.1,
+   "Started": 15
+  },
+  {
+   "Pos": "TE",
+   "Name": "Brock Bowers",
+   "NFL": "LV",
+   "Pts": 20.0,
+   "Started": 14
+  },
+  {
+   "Pos": "K",
+   "Name": "Jason Myers",
+   "NFL": "SEA",
+   "Pts": 15.0,
+   "Started": 5
+  },
+  {
+   "Pos": "DEF",
+   "Name": "Detroit Lions",
+   "NFL": "DET",
+   "Pts": 19.0,
+   "Started": 8
+  }
+ ]
+}

@@ -9,22 +9,22 @@ Year,Round,Stage,Week,GameID,BowlName,PlayoffRound,Seed,LeagueID,LeagueName,Rost
 2026,Bowl,Bowl,16,2026-BOWL-LibertyBowl,Liberty Bowl,,,1331775206619885568,NCAA BIG EAST & CO.,4,Pittsburgh,vinceA762,8,1516.38,7,NCAA BIG 12,Kansas State,,,,Pending,,Pending,4934387
 2026,Bowl,Bowl,16,2026-BOWL-AlamoBowl,Alamo Bowl,,,1331774741488369664,NCAA IVY,12,Cornell,cobrapanther99,8,1473.9,12,NCAA PIONEER,Davidson,,,,Pending,,Pending,4934387
 2026,Bowl,Bowl,16,2026-BOWL-AlamoBowl,Alamo Bowl,,,1331774804222545920,NCAA PIONEER,12,Davidson,YikesOnBikes,8,1446.56,12,NCAA IVY,Cornell,,,,Pending,,Pending,4934387
-2026,Bowl,Bowl,15,2026-BOWL-TangerineBowl,Tangerine Bowl,,,1331774915392577536,NCAA ACC,8,Boston College,eperedetto,7,1413.82,3,NCAA PIONEER,Murray State,,,,Pending,,Pending,4934387
-2026,Bowl,Bowl,15,2026-BOWL-TangerineBowl,Tangerine Bowl,,,1331774804222545920,NCAA PIONEER,3,Murray State,MyFingerPoints,6,1535.88,8,NCAA ACC,Boston College,,,,Pending,,Pending,4934387
-2026,Bowl,Bowl,15,2026-BOWL-IndependenceBowl,Independence Bowl,,,1316899936696016896,NCAA BIG 10,2,Nebraska,EthanH,7,1643.8,8,NCAA BIG 12,West Virginia,,,,Pending,,Pending,4934387
-2026,Bowl,Bowl,15,2026-BOWL-IndependenceBowl,Independence Bowl,,,1331774880181399552,NCAA BIG 12,8,West Virginia,alicho,7,1482.44,2,NCAA BIG 10,Nebraska,,,,Pending,,Pending,4934387
-2026,Bowl,Bowl,15,2026-BOWL-NewOrleansBowl,New Orleans Bowl,,,1331775206619885568,NCAA BIG EAST & CO.,6,Coastal Carolina,joonbug,7,1687.16,1,NCAA SUN BELT,Temple,,,,Pending,,Pending,4934387
-2026,Bowl,Bowl,15,2026-BOWL-NewOrleansBowl,New Orleans Bowl,,,1331774846710849536,NCAA SUN BELT,1,Temple,bruceble,8,1492.42,6,NCAA BIG EAST & CO.,Coastal Carolina,,,,Pending,,Pending,4934387
-2026,Bowl,Bowl,15,2026-BOWL-HolidayBowl,Holiday Bowl,,,1331774599196585984,NCAA MOUNTAIN WEST,8,Colorado State,bkoldham,7,1596.32,2,NCAA SEC,LSU,,,,Pending,,Pending,4934387
-2026,Bowl,Bowl,15,2026-BOWL-HolidayBowl,Holiday Bowl,,,1331775170712444928,NCAA SEC,2,LSU,errand,8,1474.34,8,NCAA MOUNTAIN WEST,Colorado State,,,,Pending,,Pending,4934387
-2026,Bowl,Bowl,15,2026-BOWL-MusicCityBowl,Music City Bowl,,,1331775106527006720,NCAA PAC 12,12,UCLA,lmerkouSaints,8,1477.86,11,NCAA OHIO VALLEY,North Alabama,,,,Pending,,Pending,4934387
-2026,Bowl,Bowl,15,2026-BOWL-MusicCityBowl,Music City Bowl,,,1331774544905510912,NCAA OHIO VALLEY,11,North Alabama,Romantryert,7,1707.06,12,NCAA PAC 12,UCLA,,,,Pending,,Pending,4934387
-2026,Bowl,Bowl,15,2026-BOWL-AlohaBowl,Aloha Bowl,,,1331774454493122560,NCAA WILD,12,UNC Charlotte,DBGiants,8,1466.88,6,NCAA BIG SKY,Montana State,,,,Pending,,Pending,4934387
-2026,Bowl,Bowl,15,2026-BOWL-AlohaBowl,Aloha Bowl,,,1316899756005412864,NCAA BIG SKY,6,Montana State,Elwayluva7,7,1611.14,12,NCAA WILD,UNC Charlotte,,,,Pending,,Pending,4934387
-2026,Bowl,Bowl,15,2026-BOWL-GasparillaBowl,Gasparilla Bowl,,,1331775206619885568,NCAA BIG EAST & CO.,5,UCONN,NastyS8ntChance,8,1550.94,8,NCAA USA,Arkansas State,,,,Pending,,Pending,4934387
-2026,Bowl,Bowl,15,2026-BOWL-GasparillaBowl,Gasparilla Bowl,,,1331774695346823168,NCAA USA,8,Arkansas State,krichknowsbest,8,1494.9,5,NCAA BIG EAST & CO.,UCONN,,,,Pending,,Pending,4934387
-2026,Bowl,Bowl,15,2026-BOWL-CelebrationBowl,Celebration Bowl,,,1331774630620332032,NCAA HISTORICALLY BLACK,11,Tuskegee,Jerryb83,7,1391.48,8,NCAA IVY,Colgate,,,,Pending,,Pending,4934387
-2026,Bowl,Bowl,15,2026-BOWL-CelebrationBowl,Celebration Bowl,,,1331774741488369664,NCAA IVY,8,Colgate,PhilupMynuts,6,1547.08,11,NCAA HISTORICALLY BLACK,Tuskegee,,,,Pending,,Pending,4934387
+2026,Bowl,Bowl,15,2026-BOWL-TangerineBowl,Tangerine Bowl,,,1331774915392577536,NCAA ACC,8,Boston College,eperedetto,7,1413.82,3,NCAA PIONEER,Murray State,124.4,145.88,145.88,Win,21.48,Final,4934387
+2026,Bowl,Bowl,15,2026-BOWL-TangerineBowl,Tangerine Bowl,,,1331774804222545920,NCAA PIONEER,3,Murray State,MyFingerPoints,6,1535.88,8,NCAA ACC,Boston College,145.88,124.4,124.4,Loss,21.48,Final,4934387
+2026,Bowl,Bowl,15,2026-BOWL-IndependenceBowl,Independence Bowl,,,1316899936696016896,NCAA BIG 10,2,Nebraska,EthanH,7,1643.8,8,NCAA BIG 12,West Virginia,102.18,138.28,138.28,Win,36.1,Final,4934387
+2026,Bowl,Bowl,15,2026-BOWL-IndependenceBowl,Independence Bowl,,,1331774880181399552,NCAA BIG 12,8,West Virginia,alicho,7,1482.44,2,NCAA BIG 10,Nebraska,138.28,102.18,102.18,Loss,36.1,Final,4934387
+2026,Bowl,Bowl,15,2026-BOWL-NewOrleansBowl,New Orleans Bowl,,,1331775206619885568,NCAA BIG EAST & CO.,6,Coastal Carolina,joonbug,7,1687.16,1,NCAA SUN BELT,Temple,107.98,151.48,151.48,Win,43.5,Final,4934387
+2026,Bowl,Bowl,15,2026-BOWL-NewOrleansBowl,New Orleans Bowl,,,1331774846710849536,NCAA SUN BELT,1,Temple,bruceble,8,1492.42,6,NCAA BIG EAST & CO.,Coastal Carolina,151.48,107.98,107.98,Loss,43.5,Final,4934387
+2026,Bowl,Bowl,15,2026-BOWL-HolidayBowl,Holiday Bowl,,,1331774599196585984,NCAA MOUNTAIN WEST,8,Colorado State,bkoldham,7,1596.32,2,NCAA SEC,LSU,155.24,151.08,151.08,Loss,4.16,Final,4934387
+2026,Bowl,Bowl,15,2026-BOWL-HolidayBowl,Holiday Bowl,,,1331775170712444928,NCAA SEC,2,LSU,errand,8,1474.34,8,NCAA MOUNTAIN WEST,Colorado State,151.08,155.24,155.24,Win,4.16,Final,4934387
+2026,Bowl,Bowl,15,2026-BOWL-MusicCityBowl,Music City Bowl,,,1331775106527006720,NCAA PAC 12,12,UCLA,lmerkouSaints,8,1477.86,11,NCAA OHIO VALLEY,North Alabama,162.74,129.78,129.78,Loss,32.96,Final,4934387
+2026,Bowl,Bowl,15,2026-BOWL-MusicCityBowl,Music City Bowl,,,1331774544905510912,NCAA OHIO VALLEY,11,North Alabama,Romantryert,7,1707.06,12,NCAA PAC 12,UCLA,129.78,162.74,162.74,Win,32.96,Final,4934387
+2026,Bowl,Bowl,15,2026-BOWL-AlohaBowl,Aloha Bowl,,,1331774454493122560,NCAA WILD,12,UNC Charlotte,DBGiants,8,1466.88,6,NCAA BIG SKY,Montana State,103.1,156.4,156.4,Win,53.3,Final,4934387
+2026,Bowl,Bowl,15,2026-BOWL-AlohaBowl,Aloha Bowl,,,1316899756005412864,NCAA BIG SKY,6,Montana State,Elwayluva7,7,1611.14,12,NCAA WILD,UNC Charlotte,156.4,103.1,103.1,Loss,53.3,Final,4934387
+2026,Bowl,Bowl,15,2026-BOWL-GasparillaBowl,Gasparilla Bowl,,,1331775206619885568,NCAA BIG EAST & CO.,5,UCONN,NastyS8ntChance,8,1550.94,8,NCAA USA,Arkansas State,175.4,190.4,190.4,Win,15.0,Final,4934387
+2026,Bowl,Bowl,15,2026-BOWL-GasparillaBowl,Gasparilla Bowl,,,1331774695346823168,NCAA USA,8,Arkansas State,krichknowsbest,8,1494.9,5,NCAA BIG EAST & CO.,UCONN,190.4,175.4,175.4,Loss,15.0,Final,4934387
+2026,Bowl,Bowl,15,2026-BOWL-CelebrationBowl,Celebration Bowl,,,1331774630620332032,NCAA HISTORICALLY BLACK,11,Tuskegee,Jerryb83,7,1391.48,8,NCAA IVY,Colgate,155.1,110.28,110.28,Loss,44.82,Final,4934387
+2026,Bowl,Bowl,15,2026-BOWL-CelebrationBowl,Celebration Bowl,,,1331774741488369664,NCAA IVY,8,Colgate,PhilupMynuts,6,1547.08,11,NCAA HISTORICALLY BLACK,Tuskegee,110.28,155.1,155.1,Win,44.82,Final,4934387
 2026,Bowl,Bowl,14,2026-BOWL-PoinsettiaBowl,Poinsettia Bowl,,,1331774454493122560,NCAA WILD,2,James Madison,Hart123,7,1524.48,12,NCAA BIG 10,Michigan,163.46,164.88,164.88,Win,1.42,Final,4934387
 2026,Bowl,Bowl,14,2026-BOWL-PoinsettiaBowl,Poinsettia Bowl,,,1316899936696016896,NCAA BIG 10,12,Michigan,chrispychicken,6,1565.72,2,NCAA WILD,James Madison,164.88,163.46,163.46,Loss,1.42,Final,4934387
 2026,Bowl,Bowl,14,2026-BOWL-ArmedForcesBowl,Armed Forces Bowl,,,1331774630620332032,NCAA HISTORICALLY BLACK,6,Howard,DeanFalcon,7,1287.78,6,NCAA BIG 12,Texas,150.02,121.88,121.88,Loss,28.14,Final,4934387
@@ -253,11 +253,15 @@ Year,Round,Stage,Week,GameID,BowlName,PlayoffRound,Seed,LeagueID,LeagueName,Rost
 2026,Playoff,Sweet 16,14,2026-PO-R2-G07,,2,14,1331775170712444928,NCAA SEC,8,Kentucky,Stumpy44,10,1639.48,10,NCAA OHIO VALLEY,Monmouth,147.68,138.28,138.28,Loss,9.4,Final,
 2026,Playoff,Sweet 16,14,2026-PO-R2-G08,,2,27,1331774846710849536,NCAA SUN BELT,8,Memphis,yoboihawks,9,1543.9,5,NCAA IVY,Georgetown,147.36,136.08,136.08,Loss,11.28,Final,
 2026,Playoff,Sweet 16,14,2026-PO-R2-G08,,2,22,1331774741488369664,NCAA IVY,5,Georgetown,ccassidy,8,1824.36,8,NCAA SUN BELT,Memphis,136.08,147.36,147.36,Win,11.28,Final,
-2026,Playoff,Elite 8,15,2026-PO-R3-G01,Peach Bowl,3,1,1316899936696016896,NCAA BIG 10,11,Iowa,Schuflakka,10,1767.88,7,NCAA PAC 12,Arizona State,,,,Pending,,Pending,
-2026,Playoff,Elite 8,15,2026-PO-R3-G01,Peach Bowl,3,8,1331775106527006720,NCAA PAC 12,7,Arizona State,wrightc214,9,1767.62,11,NCAA BIG 10,Iowa,,,,Pending,,Pending,
-2026,Playoff,Elite 8,15,2026-PO-R3-G02,Fiesta Bowl,3,13,1331774599196585984,NCAA MOUNTAIN WEST,1,Hawaii,RicochetRay,8,1784.4,10,NCAA ACC,NC State,,,,Pending,,Pending,
-2026,Playoff,Elite 8,15,2026-PO-R3-G02,Fiesta Bowl,3,21,1331774915392577536,NCAA ACC,10,NC State,EerieHush,9,1603.0,1,NCAA MOUNTAIN WEST,Hawaii,,,,Pending,,Pending,
-2026,Playoff,Elite 8,15,2026-PO-R3-G03,Rose Bowl,3,2,1331775106527006720,NCAA PAC 12,4,Washington State,chzhead412,11,1751.46,11,NCAA IVY,Dartmouth,,,,Pending,,Pending,
-2026,Playoff,Elite 8,15,2026-PO-R3-G03,Rose Bowl,3,23,1331774741488369664,NCAA IVY,11,Dartmouth,jtheadrick98,9,1623.56,4,NCAA PAC 12,Washington State,,,,Pending,,Pending,
-2026,Playoff,Elite 8,15,2026-PO-R3-G04,Sugar Bowl,3,30,1331774544905510912,NCAA OHIO VALLEY,10,Monmouth,edgeofdefeat,9,1392.0,5,NCAA IVY,Georgetown,,,,Pending,,Pending,
-2026,Playoff,Elite 8,15,2026-PO-R3-G04,Sugar Bowl,3,22,1331774741488369664,NCAA IVY,5,Georgetown,ccassidy,8,1824.36,10,NCAA OHIO VALLEY,Monmouth,,,,Pending,,Pending,
+2026,Playoff,Elite 8,15,2026-PO-R3-G01,Peach Bowl,3,1,1316899936696016896,NCAA BIG 10,11,Iowa,Schuflakka,10,1767.88,7,NCAA PAC 12,Arizona State,133.08,171.98,171.98,Win,38.9,Final,
+2026,Playoff,Elite 8,15,2026-PO-R3-G01,Peach Bowl,3,8,1331775106527006720,NCAA PAC 12,7,Arizona State,wrightc214,9,1767.62,11,NCAA BIG 10,Iowa,171.98,133.08,133.08,Loss,38.9,Final,
+2026,Playoff,Elite 8,15,2026-PO-R3-G02,Fiesta Bowl,3,13,1331774599196585984,NCAA MOUNTAIN WEST,1,Hawaii,RicochetRay,8,1784.4,10,NCAA ACC,NC State,119.74,146.44,146.44,Win,26.7,Final,
+2026,Playoff,Elite 8,15,2026-PO-R3-G02,Fiesta Bowl,3,21,1331774915392577536,NCAA ACC,10,NC State,EerieHush,9,1603.0,1,NCAA MOUNTAIN WEST,Hawaii,146.44,119.74,119.74,Loss,26.7,Final,
+2026,Playoff,Elite 8,15,2026-PO-R3-G03,Rose Bowl,3,2,1331775106527006720,NCAA PAC 12,4,Washington State,chzhead412,11,1751.46,11,NCAA IVY,Dartmouth,176.74,161.7,161.7,Loss,15.04,Final,
+2026,Playoff,Elite 8,15,2026-PO-R3-G03,Rose Bowl,3,23,1331774741488369664,NCAA IVY,11,Dartmouth,jtheadrick98,9,1623.56,4,NCAA PAC 12,Washington State,161.7,176.74,176.74,Win,15.04,Final,
+2026,Playoff,Elite 8,15,2026-PO-R3-G04,Sugar Bowl,3,30,1331774544905510912,NCAA OHIO VALLEY,10,Monmouth,edgeofdefeat,9,1392.0,5,NCAA IVY,Georgetown,157.04,130.54,130.54,Loss,26.5,Final,
+2026,Playoff,Elite 8,15,2026-PO-R3-G04,Sugar Bowl,3,22,1331774741488369664,NCAA IVY,5,Georgetown,ccassidy,8,1824.36,10,NCAA OHIO VALLEY,Monmouth,130.54,157.04,157.04,Win,26.5,Final,
+2026,Playoff,Final Four,16,2026-PO-R4-G01,Orange Bowl,4,1,1316899936696016896,NCAA BIG 10,11,Iowa,Schuflakka,10,1767.88,1,NCAA MOUNTAIN WEST,Hawaii,,,,Pending,,Pending,
+2026,Playoff,Final Four,16,2026-PO-R4-G01,Orange Bowl,4,13,1331774599196585984,NCAA MOUNTAIN WEST,1,Hawaii,RicochetRay,8,1784.4,11,NCAA BIG 10,Iowa,,,,Pending,,Pending,
+2026,Playoff,Final Four,16,2026-PO-R4-G02,Cotton Bowl,4,23,1331774741488369664,NCAA IVY,11,Dartmouth,jtheadrick98,9,1623.56,5,NCAA IVY,Georgetown,,,,Pending,,Pending,
+2026,Playoff,Final Four,16,2026-PO-R4-G02,Cotton Bowl,4,22,1331774741488369664,NCAA IVY,5,Georgetown,ccassidy,8,1824.36,11,NCAA IVY,Dartmouth,,,,Pending,,Pending,

@@ -5,3 +5,5 @@ Year,AnnouncementID,Event,SentAt,Devices,Test
 2026,2026-w13-guillotine,guillotine,2026-12-08T09:39:53Z,5,False
 2026,2026-w13-results,results,2026-12-15T09:38:57Z,5,False
 2026,2026-w14-guillotine,guillotine,2026-12-15T09:38:58Z,5,False
+2026,2026-w15-results,results,2026-12-22T09:38:24Z,4,False
+2026,2026-w15-guillotine,results,2026-12-22T09:38:24Z,4,False
