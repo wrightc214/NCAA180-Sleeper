@@ -154,6 +154,8 @@ def main():
     ap.add_argument("--redraw", action="store_true")
     ap.add_argument("--from-history", action="store_true", help="replay: use that year's actual group draws")
     ap.add_argument("--data-dir")
+    ap.add_argument("--if-ready", action="store_true",
+                    help="weekly run (5.59): do nothing until bowls are published; never publish a draft")
     a = ap.parse_args()
     year = a.year or ps.current_season()
     season_path, field_path, draft_dir = ps.paths(a)
@@ -165,7 +167,12 @@ def main():
     yr = season[season["Year"].astype(str) == str(year)]
     bowls = yr[yr["Round"] == "Bowl"]
     if bowls.empty:
+        if a.if_ready:
+            print(f"NIT {year}: bowls not published yet; nothing to do.")
+            return
         sys.exit("FATAL: bowls must be published before the NIT can be drawn")
+    if a.if_ready and (a.publish or a.redraw):
+        sys.exit("--if-ready never publishes or redraws")
     field = pd.read_csv(field_path, dtype=str)
     field = field[field["Year"].astype(str) == str(year)]
     taken = set(zip(field["LeagueID"], field["RosterID"])) | set(zip(bowls["LeagueID"], bowls["RosterID"].astype(str)))
