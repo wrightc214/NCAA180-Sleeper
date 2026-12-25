@@ -12,10 +12,12 @@ def send(year, league_id, image, caption, *, token, intended_league=None, before
         raise SystemExit("The SLEEPER_SESSION_TOKEN Actions secret is missing.")
 
     try:
+        # Sleeper started rejecting anonymous uploads (401) around Dec 21, 2026: send the session token.
+        # The header goes in on stdin so the token never appears in the process arguments.
         uploaded = json.loads(subprocess.check_output([
-            "curl", "--fail", "--silent", "--show-error", "--max-time", "25",
+            "curl", "--fail", "--silent", "--show-error", "--max-time", "25", "--header", "@-",
             "--form", f"file=@{image};type=image/png", "https://api.sleeper.app/upload",
-        ]))
+        ], input=f"Authorization: {token}\n".encode()))
     except (subprocess.CalledProcessError, ValueError):
         raise SystemExit("Sleeper image upload failed before the chat post.") from None
     urls = [uploaded["url"], uploaded["url_original"]]

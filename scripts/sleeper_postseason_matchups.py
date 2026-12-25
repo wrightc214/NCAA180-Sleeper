@@ -320,12 +320,13 @@ def main():
         reason = "app bracket export validation" if app_export_issues else "card validation"
         raise SystemExit("Postseason delivery blocked by " + reason + ":\n" + "\n".join(issues))
 
-    # A card can be relevant to a conference with no matchup of its own this week.
+    # A card can be relevant to a conference with no matchup of its own this week: send the cards
+    # alone, no text post (CW, 2026-12-25: no "follow the postseason" message for leagues with no games).
     paired = {league_id for _, league_id, *_ in posts}
-    for league_id in sorted(photos.keys() - paired):
+    card_only = sorted(photos.keys() - paired)
+    for league_id in card_only:
         heading = f"NCAA 180 Postseason · Week {week} · {league_names[league_id]}"
-        posts.append((f"{year}/{week}/{league_id}", league_id, heading,
-                      ["Follow the NCAA 180 postseason in this week's cards."], POSTSEASON_URL))
+        posts.append((f"{year}/{week}/{league_id}", league_id, heading, [], POSTSEASON_URL))
 
     if args.test_source:
         matches = [post for post in posts if league_names[post[1]] == args.test_source]
@@ -364,7 +365,7 @@ def main():
 
     deliveries = []
     for key, league_id, heading, sections, footer in posts:
-        if publish and league_id in legacy:
+        if league_id in card_only or (publish and league_id in legacy):
             deliveries.append((key, league_id, []))
             continue
         record = records.get(key) if publish else None
@@ -423,7 +424,8 @@ def main():
             if all(item.get("status") == "sent" for item in parts):
                 records[key]["status"] = "sent"
             save_state(records, f"Confirm Sleeper matchup post {part_key}")
-        if publish and (league_id in legacy or records.get(key, {}).get("status") == "sent"):
+        if publish and (league_id in legacy or league_id in card_only
+                        or records.get(key, {}).get("status") == "sent"):
             failures += cards.deliver(year, key, league_id, photos.get(league_id, ()),
                                       token, records, save_state, before_attempt=pace_league)
         elif not publish:
