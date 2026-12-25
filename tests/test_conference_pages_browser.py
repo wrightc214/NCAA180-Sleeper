@@ -326,7 +326,11 @@ class ConferencePageBrowser(unittest.TestCase):
             mine = [g for g in wk.get("games", []) if any(str(x["LeagueID"]) == acc for x in g["sides"])]
             # two-team games (playoff, bowls) are listed; NIT groups aren't on this page today
             self.assertEqual(page.locator("#cf-games .cf-game").count(), len([g for g in mine if len(g["sides"]) == 2]))
-        self.assertIn("Conditional postseason swings are unavailable", page.inner_text("#cf-matchups-note"))
+        # The note follows the data too: a conference with no game this week says so (Dec 25: ACC had
+        # none in week 16 once North Carolina went out of the NIT).
+        note = page.inner_text("#cf-matchups-note")
+        self.assertTrue("Conditional postseason swings are unavailable" in note
+                        or "No current or upcoming matchups for ACC" in note, note)
         self.assertIn("fold", page.get_attribute("#cf-standings", "class"))
         self.assertGreaterEqual(page.locator("#cf-standings > .snap-btn").count(), 1)
         self.assertIn("BotConsensus", page.inner_text("#cf-standings"))
