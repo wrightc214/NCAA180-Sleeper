@@ -246,8 +246,12 @@ def main():
     parser.add_argument("--hold", default="")
     parser.add_argument("--release", default="")
     parser.add_argument("--test-source", default="", metavar="CONFERENCE")
+    # One-off catch-up (CW, 2026-12-25): send one event's current-week pairings to its leagues as a
+    # separate text post, after the week's combined post already went out without it.
+    parser.add_argument("--supplement", default="", choices=("",) + EVENTS)
     args = parser.parse_args()
-    if sum((args.scheduled, args.review, bool(args.hold), bool(args.release), bool(args.test_source))) > 1:
+    if sum((args.scheduled, args.review, bool(args.hold), bool(args.release), bool(args.test_source),
+            bool(args.supplement))) > 1:
         parser.error("select one notification stage")
     if args.scheduled and datetime.now(ZoneInfo("America/New_York")).weekday() != 2:
         return
@@ -276,7 +280,7 @@ def main():
             for row in csv.DictReader(source)
             if row["Year"] == year and row["LeagueID"].isdigit() and row["LeagueID"] != TEST_LEAGUE
         }
-    publish = args.scheduled or bool(args.release)
+    publish = args.scheduled or bool(args.release) or bool(args.supplement)
     token = os.environ.pop("SLEEPER_SESSION_TOKEN", "")
     if (publish or args.test_source) and not token:
         raise SystemExit("The SLEEPER_SESSION_TOKEN Actions secret is missing.")
@@ -284,11 +288,13 @@ def main():
     handle_for = sleeper_handles.lookup(lambda url: fetch_json(url))
 
     rows = postseason.read_season().to_dict("records")
+    if args.supplement:
+        rows = [row for row in rows if row["Round"] == args.supplement]
     playoff = config["postseason"]["playoff"]
     first_week = int(playoff["first_week"])
     all_bowl_weeks = week == first_week
     cut_line = ""
-    if all_bowl_weeks and any(
+    if not args.supplement and all_bowl_weeks and any(
         row["Year"] == year and row["Week"] == str(week)
         and row["Round"] == "Playoff" and row["Status"] == "Pending" for row in rows
     ):
@@ -300,10 +306,15 @@ def main():
     rounds = playoff.get("rounds", ())
     stage_index = week - first_week
     stage = rounds[stage_index] if 0 <= stage_index < len(rounds) else ""
-    photos, issues = cards.select(
-        year, week, league_names, rows, stage,
-        quad_weeks=(first_week, first_week + 1), all_bowl_weeks=all_bowl_weeks,
-    )
+    if args.supplement:
+        photos, issues = {}, []
+        posts = [(f"{key}/supplement/{args.supplement.lower()}", league_id, f"{heading} · {args.supplement} update",
+                  sections, footer) for key, league_id, heading, sections, footer in posts]
+    else:
+        photos, issues = cards.select(
+            year, week, league_names, rows, stage,
+            quad_weeks=(first_week, first_week + 1), all_bowl_weeks=all_bowl_weeks,
+        )
     app_export_issues = [issue for issue in issues if issue.startswith("app export:")]
     if publish and ((week == first_week and issues) or app_export_issues):
         reason = "app bracket export validation" if app_export_issues else "card validation"
