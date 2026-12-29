@@ -600,12 +600,22 @@
           "requested_handle": "ethanh",
           "seed": 5
         },
-        "winner": null,
-        "frozen": false,
-        "score_a": 0.0,
-        "score_b": 0.0,
-        "snapshot_a": null,
-        "snapshot_b": null
+        "winner": {
+          "league_id": "1316899936696016896",
+          "roster_id": "2",
+          "league": "NCAA BIG 10",
+          "team": "Nebraska",
+          "user_id": "438178170542223360",
+          "username": "ethanh",
+          "display_name": "EthanH",
+          "requested_handle": "ethanh",
+          "seed": 5
+        },
+        "frozen": true,
+        "score_a": 135.46,
+        "score_b": 150.9,
+        "snapshot_a": 135.46,
+        "snapshot_b": 150.9
       },
       {
         "a": {
@@ -630,22 +640,52 @@
           "requested_handle": "romantryert",
           "seed": 3
         },
-        "winner": null,
-        "frozen": false,
-        "score_a": 0.0,
-        "score_b": 0.0,
-        "snapshot_a": null,
-        "snapshot_b": null
+        "winner": {
+          "league_id": "1331774544905510912",
+          "roster_id": "11",
+          "league": "NCAA OHIO VALLEY",
+          "team": "North Alabama",
+          "user_id": "638193564806897664",
+          "username": "romantryert",
+          "display_name": "Romantryert",
+          "requested_handle": "romantryert",
+          "seed": 3
+        },
+        "frozen": true,
+        "score_a": 140.64,
+        "score_b": 157.84,
+        "snapshot_a": 140.64,
+        "snapshot_b": 157.84
       }
     ],
     [
       {
-        "a": null,
-        "b": null,
+        "a": {
+          "league_id": "1316899936696016896",
+          "roster_id": "2",
+          "league": "NCAA BIG 10",
+          "team": "Nebraska",
+          "user_id": "438178170542223360",
+          "username": "ethanh",
+          "display_name": "EthanH",
+          "requested_handle": "ethanh",
+          "seed": 5
+        },
+        "b": {
+          "league_id": "1331774544905510912",
+          "roster_id": "11",
+          "league": "NCAA OHIO VALLEY",
+          "team": "North Alabama",
+          "user_id": "638193564806897664",
+          "username": "romantryert",
+          "display_name": "Romantryert",
+          "requested_handle": "romantryert",
+          "seed": 3
+        },
         "winner": null,
         "frozen": false,
-        "score_a": null,
-        "score_b": null,
+        "score_a": 0.0,
+        "score_b": 0.0,
         "snapshot_a": null,
         "snapshot_b": null
       }

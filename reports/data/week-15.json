@@ -2,9 +2,9 @@
  "week": 15,
  "phase": "post",
  "round": "Elite 8",
- "avg": 144.04,
- "median": 148.76,
- "games": 12,
+ "avg": 139.4,
+ "median": 142.08,
+ "games": 16,
  "top_scores": [
   {
    "Team": "UCONN",
@@ -128,7 +128,7 @@
   },
   {
    "Lg": "Ivy",
-   "Avg": 162.96
+   "Avg": 160.03
   },
   {
    "Lg": "Wild",
@@ -139,10 +139,6 @@
    "Avg": 155.24
   },
   {
-   "Lg": "Big Ten",
-   "Avg": 155.13
-  },
-  {
    "Lg": "Mountain West",
    "Avg": 148.76
   },
@@ -151,28 +147,32 @@
    "Avg": 146.64
   },
   {
-   "Lg": "Pac-12",
-   "Avg": 141.52
+   "Lg": "Big Ten",
+   "Avg": 139.15
   },
   {
-   "Lg": "ACC",
-   "Avg": 132.81
+   "Lg": "Pac-12",
+   "Avg": 137.1
   },
   {
    "Lg": "Pioneer",
    "Avg": 124.4
   },
   {
-   "Lg": "HBCU",
-   "Avg": 110.28
-  },
-  {
-   "Lg": "Sun Belt",
-   "Avg": 107.98
+   "Lg": "ACC",
+   "Avg": 124.07
   },
   {
    "Lg": "Big Sky",
-   "Avg": 103.1
+   "Avg": 117.7
+  },
+  {
+   "Lg": "HBCU",
+   "Avg": 116.64
+  },
+  {
+   "Lg": "Sun Belt",
+   "Avg": 115.18
   },
   {
    "Lg": "Big 12",
@@ -225,14 +225,14 @@
    "Outcome": "Win"
   },
   "lucky": {
-   "Team": "Nebraska",
-   "Lg": "Big Ten",
-   "Owner": "EthanH",
-   "P": 138.28,
-   "Opp": "West Virginia",
-   "PA": 102.18,
-   "Margin": 36.1,
-   "Game": "Independence Bowl",
+   "Team": "Tulane",
+   "Lg": "Sun Belt",
+   "Owner": "claym89",
+   "P": 122.38,
+   "Opp": "Penn State",
+   "PA": 107.2,
+   "Margin": 15.18,
+   "Game": "Quarterfinal 2 \u00b7 NIT Quarterfinal",
    "Outcome": "Win"
   },
   "badbeat": {

@@ -97,3 +97,10 @@ Year,Week,Award,Team,League,Opponent,Value,ValueLabel
 2026,15,HighestScore,NastyS8ntChance,NCAA BIG EAST & CO.,krichknowsbest,190.4,points
 2026,15,LowestScore,alicho,NCAA BIG 12,EthanH,102.18,points
 2026,15,LuckyWin,EthanH,NCAA BIG 10,alicho,138.28,points (won anyway)
+2026,16,BadBeat,Frankeen,NCAA BIG 12,vinceA762,137.54,points (lost anyway)
+2026,16,BenchTragedy,egbdf,NCAA SEC,linkoftime1,210.78,bench points left on the bench
+2026,16,BiggestBlowout,claym89,NCAA SUN BELT,wblack2012,69.82,point margin
+2026,16,ClosestGame,deadheadshane,NCAA BIG 12,Vikes1819,1.84,point margin
+2026,16,HighestScore,claym89,NCAA SUN BELT,wblack2012,174.42,points
+2026,16,LowestScore,egbdf,NCAA SEC,linkoftime1,96.68,points
+2026,16,LuckyWin,linkoftime1,NCAA BIG 10,egbdf,112.64,points (won anyway)

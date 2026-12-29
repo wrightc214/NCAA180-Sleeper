@@ -1,0 +1,320 @@
+{
+ "week": 16,
+ "phase": "post",
+ "round": "Final Four",
+ "avg": 129.57,
+ "median": 125.01,
+ "games": 9,
+ "top_scores": [
+  {
+   "Team": "Tulane",
+   "Lg": "Sun Belt",
+   "Owner": "claym89",
+   "P": 174.42,
+   "Opp": "Alcorn State",
+   "PA": 104.6,
+   "Margin": 69.82,
+   "Game": "Semifinal 1 \u00b7 NIT Semifinal",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Portland State",
+   "Lg": "Big Sky",
+   "Owner": "Vitus",
+   "P": 156.3,
+   "Opp": "Georgia State",
+   "PA": 128.6,
+   "Margin": 27.7,
+   "Game": "Citrus Bowl",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Iowa",
+   "Lg": "Big Ten",
+   "Owner": "Schuflakka",
+   "P": 156.08,
+   "Opp": "Hawaii",
+   "PA": 119.84,
+   "Margin": 36.24,
+   "Game": "Orange Bowl \u00b7 Final Four",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Pittsburgh",
+   "Lg": "Big East",
+   "Owner": "vinceA762",
+   "P": 145.2,
+   "Opp": "Kansas State",
+   "PA": 137.54,
+   "Margin": 7.66,
+   "Game": "Liberty Bowl",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Cornell",
+   "Lg": "Ivy",
+   "Owner": "cobrapanther99",
+   "P": 143.28,
+   "Opp": "Davidson",
+   "PA": 120.0,
+   "Margin": 23.28,
+   "Game": "Alamo Bowl",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Kansas State",
+   "Lg": "Big 12",
+   "Owner": "Frankeen",
+   "P": 137.54,
+   "Opp": "Pittsburgh",
+   "PA": 145.2,
+   "Margin": -7.66,
+   "Game": "Liberty Bowl",
+   "Outcome": "Loss"
+  },
+  {
+   "Team": "Dartmouth",
+   "Lg": "Ivy",
+   "Owner": "jtheadrick98",
+   "P": 129.24,
+   "Opp": "Georgetown",
+   "PA": 126.28,
+   "Margin": 2.96,
+   "Game": "Cotton Bowl \u00b7 Final Four",
+   "Outcome": "Win"
+  },
+  {
+   "Team": "Georgia State",
+   "Lg": "CUSA",
+   "Owner": "JustTouchdown1221",
+   "P": 128.6,
+   "Opp": "Portland State",
+   "PA": 156.3,
+   "Margin": -27.7,
+   "Game": "Citrus Bowl",
+   "Outcome": "Loss"
+  },
+  {
+   "Team": "Georgetown",
+   "Lg": "Ivy",
+   "Owner": "ccassidy",
+   "P": 126.28,
+   "Opp": "Dartmouth",
+   "PA": 129.24,
+   "Margin": -2.96,
+   "Game": "Cotton Bowl \u00b7 Final Four",
+   "Outcome": "Loss"
+  },
+  {
+   "Team": "Fresno State",
+   "Lg": "Mountain West",
+   "Owner": "Vikes1819",
+   "P": 123.74,
+   "Opp": "Texas A&M",
+   "PA": 121.9,
+   "Margin": 1.84,
+   "Game": "Gator Bowl",
+   "Outcome": "Win"
+  }
+ ],
+ "leagues": [
+  {
+   "Lg": "Sun Belt",
+   "Avg": 174.42
+  },
+  {
+   "Lg": "Big Sky",
+   "Avg": 156.3
+  },
+  {
+   "Lg": "Big East",
+   "Avg": 145.2
+  },
+  {
+   "Lg": "Big Ten",
+   "Avg": 134.36
+  },
+  {
+   "Lg": "Big 12",
+   "Avg": 129.72
+  },
+  {
+   "Lg": "Ivy",
+   "Avg": 129.53
+  },
+  {
+   "Lg": "CUSA",
+   "Avg": 128.6
+  },
+  {
+   "Lg": "Mountain West",
+   "Avg": 121.79
+  },
+  {
+   "Lg": "Pioneer",
+   "Avg": 120.0
+  },
+  {
+   "Lg": "Pac-12",
+   "Avg": 116.6
+  },
+  {
+   "Lg": "HBCU",
+   "Avg": 104.6
+  },
+  {
+   "Lg": "SEC",
+   "Avg": 96.68
+  }
+ ],
+ "awards": {
+  "high": {
+   "Team": "Tulane",
+   "Lg": "Sun Belt",
+   "Owner": "claym89",
+   "P": 174.42,
+   "Opp": "Alcorn State",
+   "PA": 104.6,
+   "Margin": 69.82,
+   "Game": "Semifinal 1 \u00b7 NIT Semifinal",
+   "Outcome": "Win"
+  },
+  "low": {
+   "Team": "Auburn",
+   "Lg": "SEC",
+   "Owner": "egbdf",
+   "P": 96.68,
+   "Opp": "Minnesota",
+   "PA": 112.64,
+   "Margin": -15.96,
+   "Game": "Sun Bowl",
+   "Outcome": "Loss"
+  },
+  "blowout": {
+   "Team": "Tulane",
+   "Lg": "Sun Belt",
+   "Owner": "claym89",
+   "P": 174.42,
+   "Opp": "Alcorn State",
+   "PA": 104.6,
+   "Margin": 69.82,
+   "Game": "Semifinal 1 \u00b7 NIT Semifinal",
+   "Outcome": "Win"
+  },
+  "closest": {
+   "Team": "Fresno State",
+   "Lg": "Mountain West",
+   "Owner": "Vikes1819",
+   "P": 123.74,
+   "Opp": "Texas A&M",
+   "PA": 121.9,
+   "Margin": 1.84,
+   "Game": "Gator Bowl",
+   "Outcome": "Win"
+  },
+  "lucky": {
+   "Team": "Minnesota",
+   "Lg": "Big Ten",
+   "Owner": "linkoftime1",
+   "P": 112.64,
+   "Opp": "Auburn",
+   "PA": 96.68,
+   "Margin": 15.96,
+   "Game": "Sun Bowl",
+   "Outcome": "Win"
+  },
+  "badbeat": {
+   "Team": "Kansas State",
+   "Lg": "Big 12",
+   "Owner": "Frankeen",
+   "P": 137.54,
+   "Opp": "Pittsburgh",
+   "PA": 145.2,
+   "Margin": -7.66,
+   "Game": "Liberty Bowl",
+   "Outcome": "Loss"
+  },
+  "bench": {
+   "Team": "Auburn",
+   "Lg": "SEC",
+   "Owner": "egbdf",
+   "P": 96.68,
+   "Opp": "Minnesota",
+   "PA": 112.64,
+   "Margin": -15.96,
+   "Game": "Sun Bowl",
+   "Outcome": "Loss",
+   "Bench": 210.78
+  },
+  "ybs": {
+   "Team": "Auburn",
+   "Lg": "SEC",
+   "Owner": "egbdf",
+   "P": 96.68,
+   "Opp": "Minnesota",
+   "PA": 112.64,
+   "Margin": -15.96,
+   "Game": "Sun Bowl",
+   "Outcome": "Loss",
+   "Max": 162.58,
+   "Left": 65.9
+  },
+  "exceed": {
+   "Team": "Tulane",
+   "Lg": "Sun Belt",
+   "Owner": "claym89",
+   "P": 174.42,
+   "Opp": "Alcorn State",
+   "PA": 104.6,
+   "Margin": 69.82,
+   "Game": "Semifinal 1 \u00b7 NIT Semifinal",
+   "Outcome": "Win",
+   "Proj": 132.41,
+   "Over": 42.01
+  }
+ },
+ "players": [
+  {
+   "Pos": "QB",
+   "Name": "Josh Allen",
+   "NFL": "BUF",
+   "Pts": 26.14,
+   "Started": 15
+  },
+  {
+   "Pos": "RB",
+   "Name": "Samaje Perine",
+   "NFL": "CIN",
+   "Pts": 31.6,
+   "Started": 8
+  },
+  {
+   "Pos": "WR",
+   "Name": "George Pickens",
+   "NFL": "DAL",
+   "Pts": 31.3,
+   "Started": 11
+  },
+  {
+   "Pos": "TE",
+   "Name": "Isaiah Likely",
+   "NFL": "NYG",
+   "Pts": 22.6,
+   "Started": 14
+  },
+  {
+   "Pos": "K",
+   "Name": "Cam Little",
+   "NFL": "JAX",
+   "Pts": 18.0,
+   "Started": 10
+  },
+  {
+   "Pos": "DEF",
+   "Name": "Cleveland Browns",
+   "NFL": "CLE",
+   "Pts": 19.0,
+   "Started": 4
+  }
+ ]
+}
