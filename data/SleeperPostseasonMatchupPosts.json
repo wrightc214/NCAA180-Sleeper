@@ -1683,5 +1683,10 @@
     "client_id": "16ac3bb5-c20f-57e2-b48f-d76ab48de9d7",
     "message_id": "1444085329073041408",
     "status": "sent"
+  },
+  "2026/17/1331774846710849536/card-nit-final": {
+    "caption": "NIT \u00b7 Final \u00b7 Week 17",
+    "client_id": "6da93ece-efc1-5770-851d-83b4505542c0",
+    "status": "pending"
   }
 }
