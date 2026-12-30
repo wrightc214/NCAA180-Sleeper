@@ -1755,5 +1755,10 @@
     "client_id": "86e1dc05-d3f9-5aea-b661-4e96b56ce50c",
     "message_id": "1444086201928671232",
     "status": "sent"
+  },
+  "2026/17/1331775206619885568/card-e8": {
+    "caption": "Elite 8 & Beyond \u00b7 Week 17",
+    "client_id": "cf85be63-e5d9-5c29-8d5c-9d6f06f75497",
+    "status": "pending"
   }
 }
