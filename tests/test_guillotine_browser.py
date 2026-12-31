@@ -44,7 +44,7 @@ class GuillotineBrowserTests(unittest.TestCase):
         fixture = json.loads((root / 'tests/fixtures/scoreboard-week06.json').read_text())
         base6 = json.loads((root / 'data/scoreboard/2026/week-06.json').read_text())
         index = json.loads((root / 'data/scoreboard/index.json').read_text())
-        idx = {**index, 'week': week, 'weeks': index['weeks'] + [13, 14]}
+        idx = {**index, 'week': week, 'weeks': index['weeks'] + [13, 14, week]}
         base = {**base6, 'week': week, 'odds': [], 'event': 'postseason', 'games': []}
         teams = sorted({p['team'] for p in base6['player_info'].values() if p['team']})
         shots = os.environ.get('GUILLOTINE_SHOTS')
@@ -152,3 +152,63 @@ class GuillotineBrowserTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def _tied_gd(index, resolved=False):
+    """Weeks 13-17 frozen; two teams tied for first in week 17 (the last week); week 18 breaks it."""
+    gd = _gd(index, live=True)
+    teams = gd['teams']
+    for i, t in enumerate(teams):
+        t['status'], t['out'] = 'out', 13
+        t['scores'] = {'13': 100 - i * 0.1}
+    a, b = teams[0], teams[1]
+    for t in (a, b):
+        t['out'] = None
+        t['status'] = 'tied'
+        t['scores'] = {str(w): 150.0 for w in range(13, 18)}
+    weeks = [{'week': w, 'field': 2, 'advance': 1, 'advanced': 2, 'cutline': 150.0, 'added': 0, 'final': True}
+             for w in range(13, 17)]
+    weeks.append({'week': 17, 'field': 2, 'advance': 1, 'advanced': 0, 'cutline': 150.0, 'added': 0,
+                  'final': False, 'tied': 2, 'tiebreak_week': 18})
+    gd.update(status='live', next_week=18, weeks=weeks)
+    if resolved:
+        a['status'], a['tb'] = 'champion', 131.2
+        b['status'], b['out'], b['tb'] = 'out', 17, 120.4
+        weeks[-1].update(final=True, advanced=1)
+        gd.update(status='final', next_week=None, champions=[{'l': a['l'], 'r': a['r'], 'team': a['team']}])
+    return gd, a, b
+
+
+@unittest.skipUnless(os.environ.get('RUN_SCOREBOARD_BROWSER_TESTS') == '1', 'opt-in browser checks')
+class GuillotineTiebreakBrowserTests(GuillotineBrowserTests):
+    """CW, 2026-12-31: the Tiebreaker tab shows only while the last week is tied and unresolved."""
+    test_live_week = test_not_mnf_manual_only = test_frozen_week_and_eliminated = None
+
+    def test_tiebreak_pending_has_its_own_tab(self):
+        index = json.loads((Path(__file__).resolve().parents[1] / 'data/scoreboard/index.json').read_text())
+        gd, a, b = _tied_gd(index)
+        pre = {'period': 0, 'displayClock': '0:00', 'type': {'state': 'pre', 'completed': False}}
+
+        def check(page, fetched, gd, width):
+            nav = page.locator('nav.gl-weeks').inner_text()
+            self.assertIn('Tiebreaker', nav)
+            self.assertEqual(page.locator('nav.gl-weeks a[aria-current="page"]').inner_text(), 'Wk 18 · Tiebreaker')
+            self.assertEqual(page.locator('.live-t .gl-r').count(), 2)
+            self.assertEqual(page.locator('.gl-k span').first.inner_text().lower(), 'tied')
+            self.assertIn('Tiebreaker.', page.locator('#board').inner_text())
+            self.assertEqual(sorted(set(fetched)), sorted({a['l'], b['l']}))
+            self.assertIn('Final.png', page.locator('#gl-logo').get_attribute('src'))
+        self.run_page(gd, 18, pre, 'tiebreak', check)
+
+    def test_resolved_tiebreak_has_no_tab(self):
+        index = json.loads((Path(__file__).resolve().parents[1] / 'data/scoreboard/index.json').read_text())
+        gd, a, b = _tied_gd(index, resolved=True)
+        pre = {'period': 0, 'displayClock': '0:00', 'type': {'state': 'pre', 'completed': False}}
+
+        def check(page, fetched, gd, width):
+            self.assertNotIn('Tiebreaker', page.locator('nav.gl-weeks').inner_text())
+            board = page.locator('.fz-t').inner_text()
+            self.assertIn('Champion', board)
+            self.assertIn('131.20', board)
+            self.assertIn('120.40', board)
+        self.run_page(gd, 17, pre, 'tiebreak-done', check)

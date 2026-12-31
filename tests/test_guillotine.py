@@ -97,7 +97,7 @@ class CutTests(unittest.TestCase):
         rows, s = gl.run(2026, None, pts, {17}, ids, g, now="t")
         self.assertEqual(s["champions"], [])
         self.assertFalse(s["finished"])
-        self.assertEqual(s["next_week"], 17)
+        self.assertEqual(s["next_week"], 18)  # the tiebreak week is live
         self.assertEqual({r["Status"] for r in rows if r["RosterID"] != "3"}, {"Tied"})
         self.assertEqual(len(s["alive"]), 3)
         pts[18] = {("L", "0"): 80.0, ("L", "1"): 120.0, ("L", "2"): 70.0}

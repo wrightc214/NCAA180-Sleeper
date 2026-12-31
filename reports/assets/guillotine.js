@@ -20,7 +20,9 @@
     try{const r=await fetch(url,{signal:abort.signal,cache:'no-cache'});if(!r.ok)throw Error(`HTTP ${r.status}`);return await r.json();}
     finally{clearTimeout(t);signal?.removeEventListener('abort',cancel);}
   }
-  const wkName=(w,short)=>ScoreboardCore.weekLabel(cfg,w,short);
+  // Tiebreaker (CW, 2026-12-31): its tab exists only while the last week is tied and unresolved.
+  const isTb=w=>!!gd&&w===gd.tiebreak_week&&w>gd.last_week;
+  const wkName=(w,short)=>isTb(w)?(short?`Wk ${w} · Tiebreaker`:`Week ${w} · Tiebreaker`):ScoreboardCore.weekLabel(cfg,w,short);
   // Replay pages (guillotine-<year>.html, Dev only): a past season's leagues have other Sleeper IDs, so
   // colors/logos/labels come from this season's league of the same name; the team name is the one played.
   const replaySrc=document.getElementById('board')?.dataset.src||'';
@@ -62,7 +64,7 @@
       for(const comp of ev.competitions||[])for(const side of comp.competitors||[]){const a=side.team?.abbreviation;games[({WSH:'WAS',LA:'LAR',JAC:'JAX'})[a]||a]=game;}
     }return games;
   }
-  const alive=()=>gd.teams.filter(t=>t.status==='alive');
+  const alive=()=>gd.teams.filter(t=>isTb(week)?t.status==='tied':t.status==='alive');
   const liveWeek=()=>gd.next_week;
   const frozen=w=>(gd.weeks||[]).find(x=>x.week===w);
   // ---------- paint ----------
@@ -141,11 +143,15 @@
     return `<span><button type="button" data-gl-sort="${column}" aria-label="${label}${active?`, sorted ${direction}`:''}" style="font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit">${label}${active?` <span aria-hidden="true">${sortDirection===1?'↑':'↓'}</span>`:''}</button></span>`;
   }
   function liveView(){
-    const L=liveRows(),last=week>=gd.last_week,n=L.items.length;
+    const L=liveRows(),last=week>=gd.last_week,n=L.items.length,tb=isTb(week);
+    // A final last week (or tiebreaker) with a tie at the top: show Tied, not 100% for each.
+    if(last&&L.allFinal){const top=Math.max(...L.items.filter(x=>x.m).map(x=>x.m.actual));
+      const tops=L.items.filter(x=>x.m&&x.m.actual>=top-G.EPS);
+      if(tops.length>1)L.items.forEach(x=>{x.tied=tops.includes(x);if(x.tied)x.odds=null;});}
     liveState={started:L.started,allFinal:!!L.allFinal};
     const label=last?'% to win':'% to survive';
     const head=`<section class="gl-head card">
-      <div class="gl-k"><b>${n}</b><span>alive</span></div>
+      <div class="gl-k"><b>${n}</b><span>${tb?'tied':'alive'}</span></div>
       <div class="gl-k"><b>${L.K}</b><span>${last?'champion':'survive'}</span></div>
       <div class="gl-k"><b>${L.cur==null?'—':L.cur.toFixed(2)}</b><span>${last?'leading score':'current cut line'}</span></div>
       <div class="gl-k proj"><b>${L.proj==null?'—':L.proj.toFixed(1)}</b><span>${last?'projected winning score':'projected cut line'}</span></div></section>`;
@@ -178,12 +184,13 @@
       const cls=[m&&m.live?'live':'',mineRow?'mine':''].filter(Boolean).join(' ');
       rows+=`<div class="gl-r ${cls}"${mineRow?myRowStyle(x.t):''}>${icon(x.t)}<span class="gl-t">${esc(ident(x.t).name)}<small>${esc(lname(lid(x.t)))} · ${esc(x.t.owner)}${mineRow?myLabel:''}${m?.incomplete?' · stats incomplete':''}</small></span>
         <span class="gl-n sc">${m&&(m.played||m.final)?m.actual.toFixed(2):'–'}</span><span class="gl-n pj">${m?x.proj.toFixed(1):'–'}</span>
-        <span class="gl-n mn">${m?Math.round(m.minutes):'–'}</span><span class="gl-n od"${oddsStyle}>${warning}${esc(pct(x.odds))}</span></div>`;
+        <span class="gl-n mn">${m?Math.round(m.minutes):'–'}</span><span class="gl-n od"${oddsStyle}>${warning}${x.tied?'Tied':esc(pct(x.odds))}</span></div>`;
     });
     const state=L.allFinal?'Final · waiting for the weekly run to lock the cut':L.started?'Live':'Preview · Tuesday projections';
     const line=baseline?`<p class="gl-state">${esc(wkName(week))} · ${esc(state)}${L.missing?` · ${L.missing} team${L.missing===1?'':'s'} not loaded`:''}</p>`:'';
+    const lw=frozen(gd.last_week),tbNote=tb&&lw?`<p class="gl-state"><b>Tiebreaker.</b> ${esc(L.items.map(x=>ident(x.t).name).join(' and '))} tied at ${Number(lw.cutline).toFixed(2)} in ${esc(wkName(gd.last_week))}. The higher ${esc(ScoreboardCore.weekLabel(cfg,week))} score wins ${esc(gd.name)}; still tied, they are co-champions.</p>`:'';
     const legend=hasBubble?`<p class="gl-state">Shading or ! indicates less than a 50% chance to ${last?'win':'survive'}.</p>`:'';
-    return `${head}${line}${legend}
+    return `${head}${tbNote}${line}${legend}
       <div class="gl-table live-t"><div class="gl-h"><span></span>${sortHeader('team','Team')}${sortHeader('score','Score')}${sortHeader('projection',L.started&&!L.allFinal?'Live proj':'Proj')}${sortHeader('minutes','Min left')}${sortHeader('odds',label)}</div>${rows}</div>`;
   }
   function frozenView(w){
@@ -195,13 +202,15 @@
       if(!drawn&&!through&&!last){rows+=`<div class="gl-cut final" aria-hidden="true"><span>Cut line · ${Number(f.cutline).toFixed(2)}</span></div>`;drawn=true;}
       const result=through?(last?'Champion':'Survived'):last&&t.status==='tied'?'Tied':t.out===w?'Out':'';
       const mark=isMine(t)&&(through||result==='Out')?resultMark(through):'';
-      rows+=`<div class="gl-r${through?'':' gone'}${isMine(t)?' mine':''}"${isMine(t)?myRowStyle(t):''}>${icon(t)}<span class="gl-t">${esc(ident(t).name)}<small>${esc(lname(lid(t)))} · ${esc(t.owner)}${isMine(t)?myLabel:''}${added?' · added after stat corrections':''}</small></span><span class="gl-n sc">${t.scores[w].toFixed(2)}</span><span class="gl-w">${mark}${result}</span></div>`;
+      rows+=`<div class="gl-r${through?'':' gone'}${isMine(t)?' mine':''}"${isMine(t)?myRowStyle(t):''}>${icon(t)}<span class="gl-t">${esc(ident(t).name)}<small>${esc(lname(lid(t)))} · ${esc(t.owner)}${isMine(t)?myLabel:''}${added?' · added after stat corrections':''}${last&&t.tb!=null?` · Tiebreaker (${esc(ScoreboardCore.weekLabel(cfg,gd.tiebreak_week,true))}): ${Number(t.tb).toFixed(2)}`:''}</small></span><span class="gl-n sc">${t.scores[w].toFixed(2)}</span><span class="gl-w">${mark}${result}</span></div>`;
     });
-    const head=`<section class="gl-head card"><div class="gl-k"><b>${f.field}</b><span>played</span></div><div class="gl-k"><b>${f.advanced}</b><span>${last?'champion':'survived'}</span></div><div class="gl-k"><b>${Number(f.cutline).toFixed(2)}</b><span>${last?'winning score':'cut line'}</span></div>${f.added?`<div class="gl-k"><b>${f.added}</b><span>added by stat corrections</span></div>`:''}</section>`;
-    return `${head}<p class="gl-state">${esc(wkName(w))} · Final</p><div class="gl-table fz-t"><div class="gl-h"><span></span><span>Team</span><span>Score</span><span></span></div>${rows}</div>`;
+    const pending=last&&f.tied&&!f.final;
+    const head=`<section class="gl-head card"><div class="gl-k"><b>${f.field}</b><span>played</span></div><div class="gl-k"><b>${pending?f.tied:f.advanced}</b><span>${pending?'tied':last?(f.advanced>1?'co-champions':'champion'):'survived'}</span></div><div class="gl-k"><b>${Number(f.cutline).toFixed(2)}</b><span>${last?'winning score':'cut line'}</span></div>${f.added?`<div class="gl-k"><b>${f.added}</b><span>added by stat corrections</span></div>`:''}</section>`;
+    const tbLine=pending?` · tied for first · the <a href="?week=${gd.tiebreak_week}">${esc(wkName(gd.tiebreak_week))}</a> decides it`:'';
+    return `${head}<p class="gl-state">${esc(wkName(w))} · Final${tbLine}</p><div class="gl-table fz-t"><div class="gl-h"><span></span><span>Team</span><span>Score</span><span></span></div>${rows}</div>`;
   }
   // CW's logos: the round logo for the week on screen; the plain wordmark before the first week.
-  function logoFor(w){const L=gd.logos||{},src=L.weeks?.[String(w)]||L.wordmark||'';return src?'../'+src.split(' ').join('%20'):'';}
+  function logoFor(w){const L=gd.logos||{},src=L.weeks?.[String(w)]||(isTb(w)&&L.weeks?.[String(gd.last_week)])||L.wordmark||'';return src?'../'+src.split(' ').join('%20'):'';}
   function paint(){
     const lg=$('gl-logo'),src=logoFor(gd.status==='upcoming'&&!frozen(week)&&!baseline?null:week);
     if(lg&&src&&lg.getAttribute('src')!==src){lg.setAttribute('src',src);lg.alt=`${gd.name} · ${wkName(week)}`;}
