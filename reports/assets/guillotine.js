@@ -190,7 +190,8 @@
     const line=baseline?`<p class="gl-state">${esc(wkName(week))} · ${esc(state)}${L.missing?` · ${L.missing} team${L.missing===1?'':'s'} not loaded`:''}</p>`:'';
     const lw=frozen(gd.last_week),tbNote=tb&&lw?`<p class="gl-state"><b>Tiebreaker.</b> ${esc(L.items.map(x=>ident(x.t).name).join(' and '))} tied at ${Number(lw.cutline).toFixed(2)} in ${esc(wkName(gd.last_week))}. The higher ${esc(ScoreboardCore.weekLabel(cfg,week))} score wins ${esc(gd.name)}; still tied, they are co-champions.</p>`:'';
     const legend=hasBubble?`<p class="gl-state">Shading or ! indicates less than a 50% chance to ${last?'win':'survive'}.</p>`:'';
-    return `${head}${tbNote}${line}${legend}
+    const tbLink=tb?`<p class="gl-state"><a href="scoreboard.html?week=${week}&amp;post=GUILLOTINE-TB-${gd.season}">Open the tiebreaker scoreboard →</a> lineups and live scoring, like any head-to-head game.</p>`:'';
+    return `${head}${tbNote}${tbLink}${line}${legend}
       <div class="gl-table live-t"><div class="gl-h"><span></span>${sortHeader('team','Team')}${sortHeader('score','Score')}${sortHeader('projection',L.started&&!L.allFinal?'Live proj':'Proj')}${sortHeader('minutes','Min left')}${sortHeader('odds',label)}</div>${rows}</div>`;
   }
   function frozenView(w){
