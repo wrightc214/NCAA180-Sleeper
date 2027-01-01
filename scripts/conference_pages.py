@@ -710,6 +710,8 @@ def _active_event_lookup(nav_path=NAV_CONFIG, feed_glob="data/scoreboard/*/*.jso
                 if not league or not roster:
                     continue
                 team_status = str(entrant.get("status") or "Status unavailable")
+                if team_status == "tied":
+                    team_status = "alive"  # tied for the title, still playing the tiebreak week (CW, 2026-12-31)
                 detail = (f"Eliminated after Week {entrant['out']}" if entrant.get("out") is not None
                           else team_status.replace("_", " ").title())
                 record = {"name": name, "status": status, "roster": roster,

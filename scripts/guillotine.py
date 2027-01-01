@@ -158,7 +158,9 @@ def run(year, frozen, points, done, ids, g, now=None):
     played = [x["week"] for x in weeks]
     next_week = None if finished else (max(played) + 1 if played else first)
     if next_week is not None and next_week > last:
-        next_week = last  # last week final but tied, waiting on the tiebreak week
+        # Last week final but tied: the tiebreak week is the live week (CW, 2026-12-31: the page shows a
+        # Tiebreaker tab only then).
+        next_week = tb
     if not weeks:
         alive = set(ids)
     elif finished:
@@ -196,7 +198,9 @@ def page_json(year, g, rows, summary, ids):
         teams.append({"l": k[0], "r": k[1], "team": i["Team"], "owner": i["OwnerName"], "league": i["LeagueName"],
                       "status": st, "out": summary["out_week"].get(k), "scores": by.get(k, {}),
                       "added": sorted(int(r["Week"]) for r in rows if (str(r["LeagueID"]), str(r["RosterID"])) == k
-                                      and r["AddedByCorrection"] == "1")})
+                                      and r["AddedByCorrection"] == "1"),
+                      "tb": next((float(r["TiebreakScore"]) for r in rows if r["TiebreakScore"] != ""
+                                  and (str(r["LeagueID"]), str(r["RosterID"])) == k), None)})
     return {"season": int(year), "name": g.get("name", "The Guillotine"), "first_week": int(g["first_week"]),
             "last_week": int(g["last_week"]), "tiebreak_week": int(g.get("tiebreak_week", int(g["last_week"]) + 1)),
             "logos": g.get("logos", {}), "status": "final" if summary["finished"] else "live" if summary["weeks"] else "upcoming",

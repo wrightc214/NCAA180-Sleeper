@@ -169,7 +169,29 @@ def post_games(season, wk):
         return {}
     d = pd.read_csv(f, dtype=str, keep_default_na=False)
     d = d[(d["Year"] == str(season)) & (d["Week"] == str(wk)) & d["Round"].isin(["Playoff", "Bowl", "NIT"])]
-    return {g: x.to_dict("records") for g, x in d.groupby("GameID", sort=False)}
+    games = {g: x.to_dict("records") for g, x in d.groupby("GameID", sort=False)}
+    games.update(guillotine_tiebreak(season, wk))
+    return games
+
+
+def guillotine_tiebreak(season, wk):
+    """The Guillotine tiebreaker as a regular head-to-head game (CW, 2026-12-31): only while the last
+    week is tied and `wk` is the tiebreak week. Lives in the scoreboard only (Games page, frozen odds),
+    never in Postseason_Season.csv, so it stays out of the Cup, Sleeper game posts and records."""
+    f = f"data/scoreboard/{season}/guillotine.json"
+    if not os.path.exists(f):
+        return {}
+    with open(f, encoding="utf-8") as fh:
+        gd = json.load(fh)
+    tb = int(gd.get("tiebreak_week") or 0)
+    if wk != tb or tb <= int(gd.get("last_week") or 0) or gd.get("next_week") != tb or gd.get("champions"):
+        return {}
+    tied = [t for t in gd.get("teams", []) if t.get("status") == "tied"]
+    if len(tied) < 2:
+        return {}
+    gid = f"GUILLOTINE-TB-{season}"
+    return {gid: [{"Round": "Guillotine", "Stage": "Tiebreaker", "GameID": gid, "BowlName": "", "PlayoffRound": "",
+                   "Seed": "", "LeagueID": str(t["l"]), "RosterID": str(t["r"]), "Team": t["team"]} for t in tied]}
 
 
 def chance_top(projs, sd=None, steps=2000):

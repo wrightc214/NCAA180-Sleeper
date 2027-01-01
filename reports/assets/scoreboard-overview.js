@@ -16,8 +16,8 @@
   // Postseason weeks 13+ (CW, 2026-11-04): games come from the frozen baseline (published pairings), cross-league.
   const isPost=()=>baseline?.event==='postseason';
   const PR=r=>(cfg.postseason?.playoff?.rounds||['First Round','Sweet 16','Elite 8','Final Four','National Championship'])[Number(r)-1];
-  const SECT=[['Playoff','Playoff'],['Bowl','Bowls'],['NIT','NIT']];
-  function gLabel(g){if(g.round==='Playoff')return [PR(g.playoff_round)||'Playoff',g.bowl].filter(Boolean).join(' · ');
+  const SECT=[['Playoff','Playoff'],['Bowl','Bowls'],['NIT','NIT'],['Guillotine','The Guillotine']];
+  function gLabel(g){if(g.round==='Guillotine')return `The Guillotine · ${g.stage||'Tiebreaker'}`;if(g.round==='Playoff')return [PR(g.playoff_round)||'Playoff',g.bowl].filter(Boolean).join(' · ');
     if(g.round==='Bowl')return g.bowl||'Bowl';return `${g.stage||'NIT'}${g.sides.length>2?` · Group ${String(g.id).split('-').pop()}`:''}`;}
   function postSel(){const sel=$('league').value,gs=(baseline.games||[]).filter(g=>!sel||g.sides.some(x=>String(x.LeagueID)===sel));
     const race=(baseline.games||[]).filter(g=>g.round==='NIT'&&g.sides.length>2);

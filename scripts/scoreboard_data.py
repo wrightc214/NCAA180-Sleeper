@@ -141,7 +141,7 @@ def post_games(year, wk, path="data/PostseasonProjections_Historic.csv"):
 
 
 def post_game_order(game):
-    order = {"Playoff": 0, "Bowl": 1, "NIT": 2}
+    order = {"Playoff": 0, "Bowl": 1, "NIT": 2, "Guillotine": 3}
     return order.get(game["round"], 9), game["id"]
 
 

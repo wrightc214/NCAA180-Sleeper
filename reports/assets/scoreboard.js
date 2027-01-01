@@ -46,7 +46,8 @@
       const approved=cfg.postseason?.bowls?.approved_logos||[];
       if(g.round==='Playoff'&&String(g.playoff_round)===String(cfg.postseason?.playoff?.rounds?.length||5))out.unshift(logo('National Championship'));
       else if(g.bowl&&approved.includes(g.bowl))out.unshift(logo(g.bowl));
-      else if(g.round==='NIT')out.unshift({src:'../assets/logos/NIT.png',alt:'NIT'});}
+      else if(g.round==='NIT')out.unshift({src:'../assets/logos/NIT.png',alt:'NIT'});
+      else if(g.round==='Guillotine')out.unshift({src:'../assets/logos/Guillotine/Final.png',alt:'The Guillotine'});}
     return out;
   }
   function team(rid,lid=leagueId) {return index.leagues[lid]?.teams[String(rid)] || {name:`Roster ${rid}`,background:'#fff',text:'#14213a',primary:'#14213a',secondary:'#888'};}
@@ -161,7 +162,7 @@
   const ccgW=()=>cfg.schedule.ccg_week,wkName=w=>ScoreboardCore.weekLabel(cfg,w);
   const isPost=()=>baseline?.event==='postseason';
   const PR=r=>(cfg.postseason?.playoff?.rounds||[])[Number(r)-1]||'Playoff';
-  function gLabel(g){if(g.round==='Playoff')return [PR(g.playoff_round),g.bowl].filter(Boolean).join(' · ');
+  function gLabel(g){if(g.round==='Guillotine')return `The Guillotine · ${g.stage||'Tiebreaker'}`;if(g.round==='Playoff')return [PR(g.playoff_round),g.bowl].filter(Boolean).join(' · ');
     if(g.round==='Bowl')return g.bowl||'Bowl';return `${g.stage||'NIT'}${g.sides.length>2?` · Group ${String(g.id).split('-').pop()}`:''}`;}
   const postSide=r=>postGame?.sides.find(x=>String(x.RosterID)===String(r.roster_id)&&String(x.LeagueID)===String(r.leagueId));
   function postList(){const sel=$('league').value;return (baseline.games||[]).filter(g=>!sel||sel==='all'||g.sides.some(x=>String(x.LeagueID)===sel));}

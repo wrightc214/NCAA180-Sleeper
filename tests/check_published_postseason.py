@@ -78,6 +78,8 @@ def check(root, finished_week=None):
         actual = {}
         for game in data["games"]:
             gid = game["id"]
+            if game.get("round") == "Guillotine":
+                continue  # scoreboard-only Guillotine tiebreaker (CW, 2026-12-31); not a published pairing
             sides = {(str(side["LeagueID"]), str(side["RosterID"])) for side in game["sides"]}
             if gid in actual or len(sides) != len(game["sides"]):
                 raise ValueError(f"Week {week}: duplicate scoreboard game or side in {gid}")
